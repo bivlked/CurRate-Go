@@ -663,8 +663,10 @@ input.control.amount-input {
   margin-bottom: var(--spacing-md);
 }
 
-.about-icon svg {
-  filter: drop-shadow(0 2px 4px rgba(0, 120, 212, 0.3));
+.about-icon img {
+  display: block;
+  margin: 0 auto;
+  filter: drop-shadow(0 2px 4px rgba(74, 42, 22, 0.25));
 }
 
 .about-title {

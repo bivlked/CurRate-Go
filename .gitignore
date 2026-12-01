@@ -38,6 +38,7 @@ Thumbs.db
 bin/
 dist/
 build/*
+!build/appicon.png
 !build/windows/
 build/windows/*
 !build/windows/icon.ico
@@ -72,9 +73,6 @@ frontend/node_modules/
 wails.json.backup
 .wails/
 build/bin/
-# Allow application icon
-!build/windows/
-!build/windows/icon.ico
 
 # Personal notes
 notes.md
