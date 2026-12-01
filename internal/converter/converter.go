@@ -199,7 +199,7 @@ func (c *Converter) getRateInternal(ctx context.Context, currency models.Currenc
 		c.cache.Set(currency, normalizedDate, rate, actualDate)
 
 		// 2) По фактической дате - чтобы избежать повторных сетевых запросов
-		//    Например: запрос на воскресенье вернет пятницу, затем запрос на пятницу
+		//    Например: запрос на воскресенье вернет курс от субботы, затем запрос на субботу
 		//    найдет данные в кэше без нового обращения к API ЦБ РФ
 		if !actualDate.Equal(normalizedDate) {
 			c.cache.Set(currency, actualDate, rate, actualDate)
@@ -227,7 +227,8 @@ func (c *Converter) GetRate(ctx context.Context, currency models.Currency, date 
 		return 0, time.Time{}, err
 	}
 
-	// Фактическая дата нужна превью: на выходные ЦБ отдаёт курс пятницы
+	// Фактическая дата нужна превью: на выходные ЦБ отдаёт последний
+	// установленный курс со своей датой (обычно субботней)
 	return c.getRateInternal(ctx, currency, normalizedDate)
 }
 
