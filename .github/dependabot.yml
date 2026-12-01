@@ -8,14 +8,17 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 5
-    reviewers:
-      - "bivlked"
     labels:
       - "dependencies"
       - "go"
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      # golang.org/x/* обновляются пачкой и иначе конфликтуют в go.sum
+      golang-x:
+        patterns:
+          - "golang.org/x/*"
     ignore:
       # Игнорируем обновления до major версий (требуют ручной проверки)
       - dependency-name: "*"
@@ -29,8 +32,10 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 3
-    reviewers:
-      - "bivlked"
+    groups:
+      actions:
+        patterns:
+          - "*"
     labels:
       - "dependencies"
       - "github-actions"

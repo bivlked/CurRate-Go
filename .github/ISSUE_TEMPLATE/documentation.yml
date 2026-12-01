@@ -1,0 +1,18 @@
+name: Ошибка в документации
+description: Неточность, устаревший текст или битая ссылка в README и docs
+labels: ["documentation"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Где
+      description: Файл, раздел или ссылка на строку.
+      placeholder: README.md, раздел «Частые вопросы»
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что не так и как правильно
+    validations:
+      required: true

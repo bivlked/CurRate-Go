@@ -16,7 +16,7 @@ rules:
     forbid-in-block-mappings: false
     forbid-in-flow-mappings: false
   new-lines:
-    type: platform
+    type: unix
   brackets:
     max-spaces-inside: 0
   trailing-spaces: enable

@@ -1,0 +1,21 @@
+name: Идея или пожелание
+description: Чего не хватает в программе
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу хотите решить
+      description: Расскажите, что делаете и где программа мешает или не помогает.
+      placeholder: Каждый месяц пересчитываю десяток сумм на одну дату, приходится вводить их по одной.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Как это могло бы выглядеть
+      description: Не обязательно. Если есть идея, опишите или приложите набросок.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Как обходитесь сейчас

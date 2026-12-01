@@ -1,0 +1,57 @@
+name: Ошибка
+description: Программа считает неверно, падает или ведёт себя странно
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что пишете. Чем точнее описание, тем быстрее я найду причину.
+        Об уязвимостях пишите не сюда, а приватно: https://github.com/bivlked/CurRate-Go/security/advisories/new
+  - type: textarea
+    id: what
+    attributes:
+      label: Что случилось
+      description: Что вы делали и что пошло не так.
+      placeholder: Выбрал 03.11.2026, USD, сумму 1500 и нажал «Конвертировать». Появилось ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что ожидали
+      placeholder: Ожидал 123 553,80 ₽, то есть 1500 × 82,3692.
+    validations:
+      required: true
+  - type: input
+    id: inputs
+    attributes:
+      label: Дата, валюта и сумма
+      description: Если ошибка в расчёте, это главное для повторения.
+      placeholder: 03.11.2026, USD, 1500
+  - type: dropdown
+    id: version
+    attributes:
+      label: Версия программы
+      description: Видна в окне «О программе» (кнопка «Инфо»).
+      options:
+        - 2.1.0
+        - 2.0.1
+        - 2.0.0 или старше
+        - собрал из исходников
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - другая
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Скриншот или текст ошибки
+      description: Можно перетащить картинку прямо сюда.

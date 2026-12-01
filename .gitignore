@@ -25,7 +25,6 @@ go.work
 .idea/
 .vscode/
 .cursor/
-cursor-memory-bank/
 *.swp
 *.swo
 *~
@@ -78,8 +77,6 @@ build/bin/
 notes.md
 TODO.md
 
-# Memory Bank (local documentation, should not be on GitHub)
-memory-bank/
 
 # Cache (data cache, not code)
 .cache/

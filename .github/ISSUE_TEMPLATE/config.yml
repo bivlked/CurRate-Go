@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Вопросы и обсуждения
+  - name: Вопрос или обсуждение
     url: https://github.com/bivlked/CurRate-Go/discussions
-    about: Задавайте вопросы и обсуждайте идеи в GitHub Discussions вместо создания issue.
-  - name: Уязвимость безопасности
-    url: https://github.com/bivlked/CurRate-Go/security/policy
-    about: Сообщайте об уязвимостях ответственно через нашу Политику безопасности.
+    about: Если это не ошибка, а вопрос или мысль, лучше напишите в Discussions.
+  - name: Уязвимость
+    url: https://github.com/bivlked/CurRate-Go/security/advisories/new
+    about: Сообщите приватно, не в открытом issue.

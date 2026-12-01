@@ -117,7 +117,7 @@ func TestGetOrCreateUserID_ReadError(t *testing.T) {
 	tmpDir := t.TempDir()
 	t.Setenv("APPDATA", tmpDir)
 
-	// Создаём user.json как директорию — ReadFile вернёт ошибку, но не os.IsNotExist
+	// Создаём user.json как директорию - ReadFile вернёт ошибку, но не os.IsNotExist
 	appDir := filepath.Join(tmpDir, "CurRate")
 	if err := os.MkdirAll(filepath.Join(appDir, "user.json"), 0700); err != nil {
 		t.Fatal(err)
@@ -163,12 +163,12 @@ func TestGenerateUUID(t *testing.T) {
 		t.Fatalf("expected 5 parts, got %d: %s", len(parts), uuid)
 	}
 
-	// Проверяем версию (4) — третья группа начинается с '4'
+	// Проверяем версию (4) - третья группа начинается с '4'
 	if parts[2][0] != '4' {
 		t.Errorf("expected version 4 (third group starts with '4'), got %s", parts[2])
 	}
 
-	// Проверяем вариант RFC 4122 — четвёртая группа начинается с '8', '9', 'a', 'b'
+	// Проверяем вариант RFC 4122 - четвёртая группа начинается с '8', '9', 'a', 'b'
 	firstChar := parts[3][0]
 	if firstChar != '8' && firstChar != '9' && firstChar != 'a' && firstChar != 'b' {
 		t.Errorf("expected RFC 4122 variant (fourth group starts with 8/9/a/b), got %c", firstChar)

@@ -73,12 +73,12 @@ func fetchXML(ctx context.Context, url string) (io.ReadCloser, error) {
 
 		lastErr = err
 
-		// Если контекст отменён — выходим немедленно
+		// Если контекст отменён - выходим немедленно
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
 
-		// Не повторяем запрос при ошибках клиента (4xx) — повторный запрос вернет тот же результат
+		// Не повторяем запрос при ошибках клиента (4xx) - повторный запрос вернет тот же результат
 		// Возвращаем оригинальную ошибку без обёртки ErrMaxRetries
 		if errors.Is(err, ErrInvalidStatus) {
 			return nil, lastErr
@@ -119,8 +119,8 @@ func doRequest(ctx context.Context, client *http.Client, url string) (*http.Resp
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
 		// Разделяем клиентские (4xx) и серверные (5xx) ошибки:
-		// 4xx — не ретраим (проблема в запросе, повторный вызов не поможет)
-		// 5xx и прочие — ретраим (временная проблема сервера)
+		// 4xx - не ретраим (проблема в запросе, повторный вызов не поможет)
+		// 5xx и прочие - ретраим (временная проблема сервера)
 		if resp.StatusCode >= 400 && resp.StatusCode < 500 {
 			return nil, fmt.Errorf("%w: %d %s", ErrInvalidStatus, resp.StatusCode, resp.Status)
 		}

@@ -1,246 +1,171 @@
-# CurRate-Go 🔄
-
-> **Конвертер валют на основе официальных курсов ЦБ РФ**  
-> Go реализация проекта [CurRate](https://github.com/bivlked/CurRate) с современной архитектурой, XML API и desktop UI
-
-[![Build](https://github.com/bivlked/CurRate-Go/actions/workflows/build.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/build.yml)
-[![Tests](https://github.com/bivlked/CurRate-Go/actions/workflows/test.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/test.yml)
-[![Lint](https://github.com/bivlked/CurRate-Go/actions/workflows/lint.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/lint.yml)
-[![Security](https://github.com/bivlked/CurRate-Go/actions/workflows/security.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/security.yml)
-[![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go)](https://github.com/bivlked/CurRate-Go/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total)](https://github.com/bivlked/CurRate-Go/releases)
-[![Go Version](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat&logo=go)](https://go.dev/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Coverage](https://img.shields.io/badge/coverage->90%25-brightgreen)](https://github.com/bivlked/CurRate-Go)
-[![Go Report Card](https://goreportcard.com/badge/github.com/bivlked/CurRate-Go)](https://goreportcard.com/report/github.com/bivlked/CurRate-Go)
-
 <div align="center">
-  <img src="docs/Screenshot01.png" alt="Конвертация USD" width="320">
-  &nbsp;&nbsp;
-  <img src="docs/Screenshot02.png" alt="Конвертация EUR" width="320">
+
+<img src="docs/images/logo.png" alt="Логотип CurRate-Go: бобёр с монетой и надпись «КУРсы ВАлют»" width="260">
+
+# CurRate-Go
+
+**Конвертер долларов и евро в рубли по официальному курсу ЦБ РФ на любую дату.**
+Один портативный exe для Windows 10 и 11, без установки и без регистрации.
+
+[![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F)](https://github.com/bivlked/CurRate-Go/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9)](https://github.com/bivlked/CurRate-Go/releases)
+[![Tests](https://github.com/bivlked/CurRate-Go/actions/workflows/test.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/test.yml)
+[![Build](https://github.com/bivlked/CurRate-Go/actions/workflows/build.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/build.yml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/bivlked/CurRate-Go)](https://goreportcard.com/report/github.com/bivlked/CurRate-Go)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+### [⬇ Скачать CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
+
+<sub>около 4 МБ · Windows 10 (22H2) и 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">все файлы релиза</a></sub>
+
 </div>
 
----
+<p align="center">
+  <img src="docs/images/screenshot-start.png" alt="CurRate-Go при запуске: курс доллара ЦБ РФ на сегодня, календарь и логотип" width="300">
+  &nbsp;&nbsp;
+  <img src="docs/images/screenshot-result.png" alt="CurRate-Go: 1500 долларов в рублях по курсу ЦБ РФ и сравнение с курсом на референсную дату" width="300">
+</p>
 
-## 📋 О проекте
+## Зачем это
 
-**CurRate-Go** - это высокопроизводительный конвертер валют, написанный на Go, который получает актуальные курсы валют с официального XML API Центрального Банка России. Проект является функциональной миграцией Python-версии [CurRate](https://github.com/bivlked/CurRate) v3.0.0 с улучшенной архитектурой и производительностью.
+Я часто пересчитываю суммы в долларах и евро в рубли по курсу ЦБ на конкретную дату: для актов, счетов, отчётов. Открывать сайт ЦБ, искать курс и считать на калькуляторе надоело, поэтому сделал маленькую программу. Выбираешь дату, вводишь сумму, получаешь строку, которую можно сразу вставить в документ:
 
-### ✨ Ключевые особенности
-
-- 🚀 **Высокая производительность**: ~5-10 мс на запрос (в 10 раз быстрее HTML парсинга)
-- 🔒 **Надежность**: Официальный XML API ЦБ РФ вместо HTML scraping
-- 💾 **Умное кэширование**: LRU кэш с TTL для минимизации запросов
-- 🔄 **Retry логика**: Exponential backoff (1s, 2s, 4s) для отказоустойчивости
-- 🌐 **Поддержка кодировок**: Автоматическая конвертация windows-1251 → UTF-8
-- 🧪 **>90% покрытие тестами**: Unit + интеграционные тесты
-- 📱 **Современный UI**: Desktop приложение на Wails v2 с карточным дизайном Windows 11
-
----
-
-## 🚀 Быстрый старт
-
-### Требования
-
-- **Go 1.27** - [Скачать](https://go.dev/dl/)
-- **Git** - [Скачать](https://git-scm.com/)
-- (Опционально) **Wails CLI** для сборки desktop UI - [Установка](https://wails.io/docs/gettingstarted/installation)
-
-### Установка
-
-```bash
-# Клонировать репозиторий
-git clone https://github.com/bivlked/CurRate-Go.git
-cd CurRate-Go
-
-# Установить зависимости
-go mod download
-
-# Запустить тесты
-go test ./...
-
-# Запустить desktop приложение (режим разработки)
-wails dev
-
-# Собрать desktop приложение для production
-wails build
+```
+123 553,80 руб. ($1 500,00 по курсу 82,3692)
 ```
 
-### Первый запуск (GUI)
+## Возможности
 
-1. Запустите приложение: `wails dev` (режим разработки) или `build/bin/CurRate.exe` (production)
-2. Выберите дату в календаре или введите вручную (формат: ДД.ММ.ГГГГ)
-3. Выберите валюту: USD или EUR
-4. Введите сумму для конвертации
-5. Нажмите "Конвертировать"
-6. Результат отобразится в формате: `"80 722,00 руб. ($1 000,00 по курсу 80,7220)"`
-7. Используйте кнопку "Копировать в буфер" для копирования результата
+- **Курс ЦБ РФ на любую дату**, за которую Банк России публиковал курс: доллар с начала 1990-х, евро с 1999 года. Данные берутся из официального XML API ЦБ.
+- **Выходные и праздники.** ЦБ не устанавливает курс на эти дни, поэтому программа берёт курс последнего рабочего дня и пишет, за какую дату он на самом деле.
+- **Референсная дата.** Вторая дата для сравнения: программа покажет, насколько курс выше или ниже, в рублях и процентах, и на сколько рублей изменилась сама сумма.
+- **Точный расчёт до копейки.** Деньги считаются десятичной арифметикой, без ошибок округления float.
+- **Копирование одной кнопкой** в формате для документов.
+- **Календарь** с выходными, ввод даты с клавиатуры, кнопка «Сегодня».
+- **Работает быстро.** Однажды полученный курс хранится в памяти 24 часа, повторный расчёт мгновенный. При сбое сети программа повторяет запрос до трёх раз.
+- **Портативность.** Один exe без установщика, настроек и записей в реестр.
 
-> **⚠️ Примечание о Windows SmartScreen:**
-> При первом запуске Windows может показать предупреждение "Windows защитила ваш компьютер". Это нормально для новых приложений без коммерческой подписи. Нажмите **"Подробнее"** → **"Выполнить в любом случае"**. Приложение безопасно — исходный код полностью открыт.
+## Как пользоваться
 
-**Подробнее:** См. [Руководство пользователя](docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md)
+1. Скачайте [CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe) и запустите.
+2. Выберите валюту (USD или EUR) и дату: в календаре или с клавиатуры в формате ДД.ММ.ГГГГ.
+3. Введите сумму и нажмите Enter или «Конвертировать».
+4. Нажмите «Копировать», чтобы забрать результат в буфер обмена.
 
-> **💡 Примечание для разработчиков:**
-> CurRate-Go - это desktop приложение. Для использования программы установите `.exe` файл или запустите через `wails dev`.
-> Если вы хотите расширить функциональность или создать свою версию, см. [Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md) и [API документацию](docs/11-WAILS-GUI-API-ДОКУМЕНТАЦИЯ.md).
+Подробное описание каждого элемента окна есть в [руководстве пользователя](docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md).
 
----
+## Частые вопросы
 
-## 🖥️ Desktop GUI
+<details>
+<summary><b>Windows пишет «Windows защитила ваш компьютер». Это опасно?</b></summary>
 
-**CurRate-Go Desktop** - это современное настольное приложение с графическим интерфейсом, построенное на Wails v2.17.1.
+Нет. Так SmartScreen реагирует на любую программу без платной цифровой подписи. Нажмите «Подробнее», затем «Выполнить в любом случае». Исходный код открыт, а exe собирается из него в GitHub Actions, см. раздел [«Проверка файла»](#проверка-файла).
+</details>
 
-### Ключевые особенности GUI
+<details>
+<summary><b>Нужен ли интернет?</b></summary>
 
-- 🎨 **Интуитивный интерфейс** - простой и понятный дизайн в одном окне
-- 📅 **Визуальный календарь** - выбор даты с автоматическим выделением выходных красным цветом
-- ⌨️ **Ручной ввод даты** - альтернатива календарю для быстрого ввода
-- 💱 **Выбор валюты** - переключатель USD/EUR
-- 📈 **Референсная дата** - курс на выбранную дату сравнивается с курсом на референсную: «Выше референса на 0,6369 ₽ (0,80%)» с красной или синей стрелкой; в результате видно, на сколько рублей сумма больше или меньше, чем по референсу
-- 📋 **Копирование в буфер** - результат одним кликом
-- ⚡ **Мгновенные результаты** - благодаря LRU кэшу
-- 💾 **Компактный размер** - всего ~8-10 МБ (с UPX компрессией)
-- ℹ️ **Информация о программе** - модальное окно с информацией об авторе и версии
-- ⭐ **Обратная связь** - возможность "послать звезду" автору через Telegram
+Да, курс каждый раз берётся с сайта ЦБ РФ. Уже полученные курсы программа помнит до закрытия, но не дольше 24 часов.
+</details>
 
-**Статус:** ✅ Реализовано и готово к использованию
+<details>
+<summary><b>Почему курс за другую дату?</b></summary>
 
-**Документация:**
-- [Руководство пользователя](docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md) - Как использовать приложение
-- [Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md) - Как разрабатывать и собирать
-- [API документация](docs/11-WAILS-GUI-API-ДОКУМЕНТАЦИЯ.md) - Справочник по API
-- [Архитектура GUI](docs/12-WAILS-GUI-АРХИТЕКТУРА.md) - Архитектурный дизайн
+ЦБ устанавливает курс только на рабочие дни. Для субботы, воскресенья и праздников действует курс последнего рабочего дня, и программа так и пишет: «Курс фактически за ...».
+</details>
 
----
+<details>
+<summary><b>Нужно ли что-то устанавливать?</b></summary>
 
-## 📚 Документация
+Нужен Microsoft Edge WebView2 Runtime. В Windows 11 и в обновлённой Windows 10 он уже есть. Если его нет, программа предложит скачать его с сайта Microsoft.
+</details>
 
-Полная техническая документация доступна в папке `docs/`:
+<details>
+<summary><b>Что отправляет кнопка «Послать звезду!»?</b></summary>
 
-### Основные документы
+Только по нажатию и только мне в Telegram: версию программы, случайный ID и время. ID создаётся при первой отправке и лежит в `%APPDATA%\CurRate\user.json`, по нему я вижу, что звёзды от разных людей. Больше программа никуда ничего не отправляет, кроме запросов курса к ЦБ.
+</details>
 
-- **[Архитектура](docs/ARCHITECTURE.md)** - Архитектура системы, слои, потоки данных
-- **[Производительность](docs/PERFORMANCE.md)** - Benchmarks, оптимизации, сравнение
-- **[Тестирование](docs/TESTING.md)** - Покрытие тестами, запуск тестов, best practices
-- **[Roadmap](docs/ROADMAP.md)** - Планы развития и этапы разработки
+## Проверка файла
 
-### Backend & Core
+Рядом с exe в каждом релизе лежит `checksums.txt` с SHA256. Проверить в PowerShell:
 
-- **[Техническое задание](docs/01-ТЕХНИЧЕСКОЕ-ЗАДАНИЕ.md)** - Требования и спецификации
-- **[Технологический стек](docs/02-ТЕХНОЛОГИЧЕСКИЙ-СТЕК.md)** - Технологии и зависимости
-- **[Архитектурный дизайн](docs/03-АРХИТЕКТУРНЫЙ-ДИЗАЙН.md)** - Детальная архитектура
-- **[План разработки](docs/04-ПЛАН-РАЗРАБОТКИ.md)** - Этапы и прогресс
+```powershell
+(Get-FileHash .\CurRate.exe -Algorithm SHA256).Hash
+```
 
-### Desktop GUI (Wails v2)
+Начиная с релиза после v2.1.0, к exe прилагается аттестация сборки GitHub. Она подтверждает, что файл собран в GitHub Actions из этого репозитория. Проверка через [GitHub CLI](https://cli.github.com/):
 
-- **[Руководство пользователя](docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md)** - Как использовать приложение
-- **[Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md)** - Как разрабатывать и собирать
-- **[API документация](docs/11-WAILS-GUI-API-ДОКУМЕНТАЦИЯ.md)** - Справочник API (Go ↔ JavaScript)
-- **[Архитектура GUI](docs/12-WAILS-GUI-АРХИТЕКТУРА.md)** - Архитектурный дизайн GUI
+```powershell
+gh attestation verify CurRate.exe -R bivlked/CurRate-Go
+```
 
-### Безопасность и подпись кода
+## Для разработчиков
 
-- **[SignPath Code Signing](docs/13-SIGNPATH-CODE-SIGNING.md)** - Настройка подписи кода через SignPath Foundation
+Нужны Go 1.27 и Wails CLI той же версии, что библиотека в `go.mod` (сейчас v2.17.1):
 
----
+```bash
+git clone https://github.com/bivlked/CurRate-Go.git
+cd CurRate-Go
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
-## 🤝 Contributing
+wails dev                            # запуск с горячей перезагрузкой
+go test -race ./...                  # тесты Go
+node --test tests/frontend/*.test.js # тесты интерфейса
+wails build -clean                   # сборка build/bin/CurRate.exe
+```
 
-Мы рады вашему вкладу! См. **[CONTRIBUTING.md](CONTRIBUTING.md)** для подробной информации о:
+Устроено просто: Go получает и разбирает XML ЦБ, кэширует курсы и считает суммы, а интерфейс написан на чистом HTML, CSS и JavaScript без фреймворков и npm-зависимостей.
 
-- Настройке окружения разработки
-- Стандартах кода (Go, JavaScript)
-- Процессе создания Pull Request
-- Требованиях к коммитам (Conventional Commits)
-- Процессе ревью кода
-- Тестировании и покрытии тестами
+| Пакет | Что делает |
+|-------|------------|
+| `internal/parser` | HTTP-клиент к API ЦБ, разбор XML в windows-1251, повторы при сбоях |
+| `internal/converter` | Расчёт сумм с точным округлением до копейки, форматирование результата |
+| `internal/cache` | LRU-кэш курсов с TTL 24 часа |
+| `internal/app` | Методы, которые вызывает интерфейс, и понятные тексты ошибок |
+| `internal/window` | Подгонка высоты окна под рабочую область монитора |
+| `internal/telegram` | Кнопка «Послать звезду!» |
+| `frontend/` | Интерфейс: календарь, поля, строка сравнения |
 
-**Быстрый старт для контрибьюторов:**
+Документация:
 
-1. Fork проекта
-2. Создайте feature branch (`git checkout -b feature/AmazingFeature`)
-3. Внесите изменения и следуйте стандартам проекта
-4. Запустите тесты (`go test ./...`)
-5. Commit изменения с conventional commits (`git commit -m 'feat: add AmazingFeature'`)
-6. Push в branch (`git push origin feature/AmazingFeature`)
-7. Откройте Pull Request
+- [Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md): окружение, сборка, отладка
+- [API между Go и JavaScript](docs/11-WAILS-GUI-API-ДОКУМЕНТАЦИЯ.md)
+- [Архитектура](docs/ARCHITECTURE.md) и [тестирование](docs/TESTING.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md): как предложить изменение
+- [CHANGELOG.md](CHANGELOG.md): история версий
 
----
+Остальные документы, включая исходное техническое задание и планы 2025 года, лежат в [`docs/`](docs/).
 
-## 🔒 Security
+## Безопасность
 
-Если вы обнаружили уязвимость безопасности, пожалуйста, **не создавайте публичный Issue**. Вместо этого ознакомьтесь с нашей **[Политикой безопасности](SECURITY.md)** и сообщите об уязвимости ответственно.
+Об уязвимости лучше сообщить приватно, через [Security advisories](https://github.com/bivlked/CurRate-Go/security/advisories/new), а не в открытом issue. Подробности в [SECURITY.md](SECURITY.md).
 
-**Важно:** Мы серьезно относимся к безопасности и благодарим всех, кто сообщает об уязвимостях ответственно.
+## Политика подписи кода
 
----
+Сейчас `CurRate.exe` не подписан. Я планирую подключить бесплатную подпись от [SignPath Foundation](https://signpath.org/) для open source проектов. Когда она заработает, здесь будет написано:
 
-## 📝 История изменений
+- подписываются только релизы, собранные в GitHub Actions из этого репозитория;
+- подпись ставится автоматически в процессе сборки, вручную файлы не подписываются;
+- релиз подтверждает автор проекта, [@bivlked](https://github.com/bivlked).
 
-См. [CHANGELOG.md](CHANGELOG.md) для подробной истории изменений.
+Программа не собирает данные о пользователе. Единственное исключение - кнопка «Послать звезду!», см. [частые вопросы](#частые-вопросы).
 
-**Последние обновления:**
-- **v2.1.0** (2026-12-01) - Логотип на стартовом экране, точный расчёт сумм с долями копейки, Go 1.27
-- **v2.0.1** (2026-11-08) - Окно вмещает интерфейс без прокрутки и не выходит за край низкого экрана
-- **v2.0.0** (2026-10-24) - Референсная дата и сравнение курсов, переработанный интерфейс
-- **v1.2.1** (2026-10-23) - Точное округление до копеек, исправления интерфейса и сборки, Wails 2.17
-- **v1.2.0** (2026-02-14) - Аудит кода, укрепление надежности, пропагация context.Context
-- **v1.1.0** (2026-01-11) - Новый UI, модальное окно "О программе", интеграция с Telegram
-- **v1.0.0** (2025-12-25) - Первый стабильный релиз с полным функционалом
+## Автор и лицензия
 
----
+Иван Бондарев ([@bivlked](https://github.com/bivlked)). Код распространяется по лицензии [MIT](LICENSE).
 
-## 🔗 Связанные проекты
+Это Go-версия моей программы [CurRate на Python](https://github.com/bivlked/CurRate). Курсы предоставляет [Банк России](https://www.cbr.ru/development/sxml/), интерфейс работает на [Wails](https://wails.io/).
 
-- **[CurRate (Python)](https://github.com/bivlked/CurRate)** - Оригинальная версия на Python
-- **[ЦБ РФ API](https://www.cbr.ru/scripts/XML_daily.asp)** - Официальный API курсов валют
+Если программа пригодилась, поставьте звезду репозиторию или нажмите «Послать звезду!» в окне «О программе».
 
 ---
 
-## 👨‍💻 Автор
+<details>
+<summary><b>In English</b></summary>
 
-**Иван Бондарев** ([@bivlked](https://github.com/bivlked))
+**CurRate-Go** is a free portable Windows desktop app that converts US dollars and euros to Russian rubles at the official exchange rate of the Central Bank of Russia (CBR) for any date. It fetches rates from the CBR XML API, handles weekends and holidays, compares the rate with a reference date and copies a ready-to-paste result line. Built with Go and Wails v2, single exe, about 4 MB, Windows 10 and 11.
 
-- Компания: New Digital Technologies Ltd.
-- Местоположение: Казахстан
-- GitHub: [@bivlked](https://github.com/bivlked)
+[Download CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
 
----
-
-## 📄 Лицензия
-
-Этот проект лицензирован под **MIT License** - см. файл [LICENSE](LICENSE) для деталей.
-
----
-
-## 🔏 Code Signing Policy
-
-Бесплатная подпись кода предоставлена [SignPath Foundation](https://signpath.org/) в рамках программы поддержки Open Source проектов.
-
-**Политика подписи:**
-- Все официальные релизы подписаны сертификатом SignPath Foundation
-- Подпись создается автоматически в доверенной среде сборки (GitHub Actions)
-- Origin verification гарантирует, что подписанные файлы соответствуют исходному коду в репозитории
-
-[![SignPath](https://img.shields.io/badge/Code%20Signing-SignPath%20Foundation-blue)](https://signpath.org/)
-
----
-
-## 🙏 Благодарности
-
-- **Центральный Банк РФ** за предоставление публичного API курсов валют
-- **Wails Team** за отличный фреймворк для Go desktop приложений
-- **Go Team** за великолепный язык и стандартную библиотеку
-- **[SignPath Foundation](https://signpath.org/)** за бесплатную подпись кода для Open Source
-- Сообщество **Go** за вдохновение и best practices
-
----
-
-<div align="center">
-
-**Сделано с ❤️ используя Go**
-
-[⬆ Наверх](#currate-go-)
-
-</div>
+</details>
