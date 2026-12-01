@@ -7,12 +7,12 @@
 
 ## 🎯 ГЛАВНЫЕ РЕШЕНИЯ
 
-### Выбранный язык: **Go (Golang) 1.26**
+### Выбранный язык: **Go (Golang) 1.27**
 
 **Почему Go:**
 - Баланс размера exe (5-10 MB) и функциональности
 - Простой для команды со смешанным опытом
-- Современный desktop GUI (Wails v2.11.0)
+- Современный desktop GUI (Wails v2.17.1)
 - Быстрая разработка и компиляция
 - Один exe без зависимостей
 
@@ -46,7 +46,7 @@
 **Объем:** ~50 страниц
 **Содержание:**
 - Обоснование выбора Go
-- Библиотеки: Wails v2.11.0 (GUI), encoding/xml (XML парсинг), golang.org/x/text (кодировки)
+- Библиотеки: Wails v2.17.1 (GUI), encoding/xml (XML парсинг), golang.org/x/text (кодировки)
 - Инструменты: golangci-lint, delve, UPX
 - Команды сборки и тестирования
 - Структура зависимостей
@@ -54,8 +54,9 @@
 **Ключевые библиотеки:**
 ```go
 require (
-    github.com/wailsapp/wails/v2 v2.11.0
-    golang.org/x/text v0.34.0
+    github.com/wailsapp/wails/v2 v2.17.1
+    golang.org/x/sys v0.50.0
+    golang.org/x/text v0.44.0
 )
 ```
 
@@ -182,7 +183,7 @@ CurRate-Go/
 ### Проект:
 - **Строк кода:** ~2000-2500
 - **Модулей:** 6 (app, converter, parser, cache, models, telegram)
-- **Зависимостей:** 2 прямых (Wails v2.11.0, golang.org/x/text)
+- **Зависимостей:** 2 прямых (Wails v2.17.1, golang.org/x/text)
 - **Тестов:** 50+ (покрытие >90%)
 
 ### Результат:
