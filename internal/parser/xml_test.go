@@ -566,3 +566,17 @@ func TestParseXML_OversizedResponse(t *testing.T) {
 		t.Errorf("ParseXML() error = %v, want ErrXMLTooLarge", err)
 	}
 }
+
+// Номинал USD не разобрался, других курсов нет: тоже сбой формата ответа
+func TestParseXML_InvalidNominalOnly(t *testing.T) {
+	date := testPastDateUTC()
+	xmlData := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<ValCurs Date="%s" name="Foreign Currency Market">
+    <Valute ID="R01235"><NumCode>840</NumCode><CharCode>USD</CharCode><Nominal>один</Nominal><Name>Доллар США</Name><Value>80,7220</Value></Valute>
+</ValCurs>`, formatCBRDate(date))
+
+	_, err := ParseXML(strings.NewReader(xmlData), date)
+	if !errors.Is(err, ErrInvalidXMLRate) || !errors.Is(err, ErrInvalidNominal) {
+		t.Fatalf("ошибка = %v, want ErrInvalidXMLRate и ErrInvalidNominal", err)
+	}
+}
