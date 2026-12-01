@@ -1,0 +1,52 @@
+name: Docs
+
+# Быстрые проверки без сети на каждый PR и push в main:
+# ссылки и якоря в .md, тире, запрещённые метки в коммитах и тексте PR.
+# Внешние ссылки проверяет links.yml по расписанию.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Links, anchors and dashes
+        run: python3 scripts/check-docs.py
+
+  markers:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Commits and added lines
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/check-markers.sh "$BASE" "$HEAD"
+
+      - name: Pull request title and body
+        env:
+          # Через окружение, а не в командной строке: текст пишет автор PR.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          bad=0
+          printf '%s\n' "$PR_TITLE" | bash scripts/check-markers.sh --text "заголовок PR" || bad=1
+          printf '%s\n' "$PR_BODY" | bash scripts/check-markers.sh --text "описание PR" || bad=1
+          exit "$bad"
