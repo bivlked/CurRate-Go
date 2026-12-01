@@ -2,7 +2,7 @@
 
 > **Как я планирую подключить бесплатную подпись кода для CurRate-Go**
 
-> **Текущее состояние (2026-12-01):** заявка в SignPath Foundation пока не одобрена, релизы CurRate-Go **не подписаны**. Шаблон workflow с подписью лежит в [`docs/release-with-signing.yml.template`](release-with-signing.yml.template) и не используется. Проверить, что `CurRate.exe` собран в GitHub Actions из этого репозитория, уже можно через build attestation (см. [ниже](#-что-есть-уже-сейчас-build-attestation)).
+> **Текущее состояние (2026-12-01):** заявка в SignPath Foundation пока не одобрена, релизы CurRate-Go **не подписаны**. Шаблон workflow с подписью лежит в [`docs/release-with-signing.yml.template`](release-with-signing.yml.template) и не используется. Проверить, что `CurRate.exe` собран в GitHub Actions из этого репозитория, можно будет через build attestation, начиная с релиза после v2.1.0 (см. [ниже](#-что-уже-настроено-build-attestation)).
 
 ---
 
@@ -160,9 +160,9 @@ git commit -m "feat: подпись релизов через SignPath"
 
 ---
 
-## ✅ Что есть уже сейчас: build attestation
+## ✅ Что уже настроено: build attestation
 
-Release workflow уже публикует для `CurRate.exe` подтверждение происхождения сборки (GitHub build provenance attestation). Это не подпись Authenticode и SmartScreen её не учитывает, но она показывает, что файл собран в GitHub Actions из этого репозитория. Проверка (нужен GitHub CLI):
+Начиная с релиза после v2.1.0, release workflow публикует для `CurRate.exe` подтверждение происхождения сборки (GitHub build provenance attestation). Это не подпись Authenticode и SmartScreen её не учитывает, но она показывает, что файл собран в GitHub Actions из этого репозитория. У v2.1.0 и более ранних релизов аттестации нет, проверка для них не пройдёт. Проверка (нужен GitHub CLI):
 
 ```powershell
 gh attestation verify CurRate.exe -R bivlked/CurRate-Go
@@ -213,7 +213,7 @@ SignPath использует **Origin Verification** для гарантии т
 | Этап | Статус |
 |------|--------|
 | Раздел о подписи в README | ✅ Есть |
-| Build attestation в релизах | ✅ Работает |
+| Build attestation в релизах | ✅ Настроена, со следующего релиза после v2.1.0 |
 | Одобрение SignPath | ⏳ Пока нет |
 | Настройка GitHub | ⏳ После одобрения |
 | Первый подписанный релиз | ⏳ После одобрения |
