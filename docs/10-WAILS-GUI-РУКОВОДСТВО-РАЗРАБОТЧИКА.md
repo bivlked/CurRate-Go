@@ -28,7 +28,7 @@
 
 ## Введение
 
-Это техническое руководство для разработчиков, работающих над desktop GUI версией CurRate-Go, построенной на Wails v2.11.0.
+Это техническое руководство для разработчиков, работающих над desktop GUI версией CurRate-Go, построенной на Wails v2.17.1.
 
 ### Что такое Wails
 
@@ -63,11 +63,11 @@
 
 | Компонент | Технология | Версия |
 |-----------|------------|--------|
-| **Framework** | Wails | v2.11.0 |
-| **Backend** | Go | 1.26 |
+| **Framework** | Wails | v2.17.1 |
+| **Backend** | Go | 1.27 |
 | **Frontend** | Vanilla JS | ES6+ |
 | **UI Rendering** | WebView2 | Latest (Windows) |
-| **Build Tool** | Wails CLI | v2.11.0 |
+| **Build Tool** | Wails CLI | v2.17.1 |
 | **Package Manager** | Go modules | - |
 
 ---
@@ -78,7 +78,7 @@
 
 | Компонент | Требование |
 |-----------|------------|
-| **Go** | 1.26 |
+| **Go** | 1.27 |
 | **OS** | Windows 10 (22H2+) / Windows 11 |
 | **IDE** | VS Code / GoLand / любой с Go поддержкой |
 | **Git** | 2.30+ |
@@ -100,7 +100,7 @@
 ```bash
 # Проверить версию Go
 go version
-# Ожидается: go version go1.26
+# Ожидается: go version go1.27
 
 # Проверить Git
 git --version
@@ -137,7 +137,7 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 
 # Проверить установку
 wails version
-# Ожидается: v2.11.0 или выше
+# Ожидается: v2.17.1 или выше
 ```
 
 **Добавить Wails в PATH (если нужно):**
@@ -157,7 +157,7 @@ wails doctor
 **Ожидаемый вывод:**
 
 ```
-Wails CLI v2.11.0
+Wails CLI v2.17.1
 
 Scanning system - Please wait (this may take a long time)...
 
@@ -165,12 +165,12 @@ Scanning system - Please wait (this may take a long time)...
 OS:           Windows 11 x64
 Version:      22H2 (Build: 22621)
 ID:           windows
-Go Version:   go1.26
+Go Version:   go1.27
 Platform:     windows
 Architecture: amd64
 
 # Wails
-Version:      v2.11.0
+Version:      v2.17.1
 
 # Dependencies
 Dependency            Package Name    Status      Version
@@ -805,7 +805,7 @@ wails build -clean -ldflags "-s -w -X 'github.com/bivlked/CurRate-Go/internal/te
 ### Процесс сборки
 
 ```
-Wails CLI v2.11.0
+Wails CLI v2.17.1
 • Building application...
   - Minifying frontend assets...
   - Compiling Go code...
@@ -1640,7 +1640,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v4
         with:
-          go-version: '1.26'
+          go-version: '1.27'
 
       - name: Install Wails
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
@@ -1683,7 +1683,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v4
         with:
-          go-version: '1.26'
+          go-version: '1.27'
 
       - name: Install Wails
         run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
@@ -1720,7 +1720,7 @@ git push origin v1.0.0
 
 ### Быстрый старт для нового разработчика
 
-1. **Установить инструменты:** Go 1.26, Wails CLI
+1. **Установить инструменты:** Go 1.27, Wails CLI
    - **Примечание:** Node.js и npm не требуются, так как фронтенд - статический vanilla JavaScript
 2. **Клонировать репозиторий:** `git clone ...`
 3. **Запустить в dev режиме:** `wails dev`
