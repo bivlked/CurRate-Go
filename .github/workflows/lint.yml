@@ -20,7 +20,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
-          go-version: '1.26'
+          go-version: '1.27'
           # свежий патч Go, а не отстающий кэш раннера (security-фиксы stdlib)
           check-latest: true
           cache-dependency-path: go.sum
@@ -28,5 +28,7 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          # Закреплённая версия: CI и локальный линтер совпадают, новые проверки
+          # приходят осознанным обновлением, а не сами
+          version: v2.15
           args: --timeout=5m

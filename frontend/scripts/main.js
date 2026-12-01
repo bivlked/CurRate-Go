@@ -487,6 +487,8 @@ async function performConvert() {
 
         if (response.success) {
             renderResult(response);
+            // Логотип стоит на месте результата только до первой конвертации
+            document.getElementById('start-logo')?.classList.add('hidden');
             resultCard.classList.remove('hidden');
             showSuccess('Конвертация выполнена успешно', 2000);
         } else {
