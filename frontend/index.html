@@ -43,7 +43,7 @@
             </div>
 
             <div class="date-labels">
-                <label class="field-label" for="ref-date-input" title="Референсная дата">Реф. дата</label>
+                <label class="field-label" for="ref-date-input" title="Референсная дата. Двойной щелчок по дню в календаре делает его референсным">Реф. дата</label>
                 <span class="field-label" id="ref-rate-label">Реф. курс</span>
             </div>
             <div class="date-row">
@@ -51,6 +51,7 @@
                     type="text"
                     id="ref-date-input"
                     class="control date-input"
+                    title="Референсная дата. Двойной щелчок по дню в календаре делает его референсным"
                     placeholder="ДД.ММ.ГГГГ"
                     maxlength="10"
                     autocomplete="off"
@@ -93,10 +94,11 @@
             Конвертировать
         </button>
 
-        <!-- Логотип на месте результата: виден до первой успешной конвертации -->
-        <div id="start-logo" class="start-logo" aria-hidden="true">
-            <img src="images/logo.webp" alt="" width="365" height="380" draggable="false">
-        </div>
+        <!-- Логотип на месте результата: виден до первой успешной конвертации,
+             щелчок открывает «О программе» -->
+        <button type="button" id="start-logo" class="start-logo" title="О программе" aria-label="О программе">
+            <img src="images/logo.webp" alt="" width="376" height="380" draggable="false">
+        </button>
 
         <!-- Карточка результата -->
         <div class="card result-card hidden" id="result-card">

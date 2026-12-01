@@ -372,10 +372,10 @@ function initAboutButton() {
 
     if (!aboutBtn || !aboutModal) return;
 
-    // Открытие модального окна
-    aboutBtn.addEventListener('click', () => {
-        aboutModal.showModal();
-    });
+    // Открытие модального окна: кнопкой «Инфо» и щелчком по логотипу
+    const openAbout = () => aboutModal.showModal();
+    aboutBtn.addEventListener('click', openAbout);
+    document.getElementById('start-logo')?.addEventListener('click', openAbout);
 
     // Закрытие по кнопке ×
     if (closeBtn) {

@@ -478,6 +478,18 @@ input.control.amount-input {
   max-height: 190px;
   display: flex;
   justify-content: center;
+  /* Кнопка без своего оформления: щелчок по логотипу открывает «О программе» */
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+
+.start-logo:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .start-logo img {

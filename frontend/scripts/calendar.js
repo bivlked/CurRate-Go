@@ -5,6 +5,9 @@
 let currentDate = new Date();
 let selectedDate = null;
 let referenceDate = null; // обводится рамкой в календаре
+// Дата курса до первого щелчка по дню: если щелчок окажется началом
+// двойного клика, selectReferenceDate вернёт её на место
+let dateBeforeClick = null;
 
 /**
  * Инициализация календаря
@@ -101,7 +104,8 @@ function renderCalendar() {
         if (isFuture) classes += ' disabled';
 
         const title = isReference ? ' title="Референсная дата"' : '';
-        html += `<div class="${classes}" data-date="${formatDate(date)}"${title} ${isFuture ? '' : 'onclick="selectDate(this)"'}>${day}</div>`;
+        const handlers = isFuture ? '' : 'onclick="selectDate(this, event)" ondblclick="selectReferenceDate(this)"';
+        html += `<div class="${classes}" data-date="${formatDate(date)}"${title} ${handlers}>${day}</div>`;
     }
     
     html += '</div>';
@@ -135,18 +139,56 @@ function renderCalendar() {
 /**
  * Выбирает дату в календаре
  * @param {HTMLElement} element - Элемент дня календаря
+ * @param {MouseEvent} [event] - Событие щелчка: detail - номер щелчка в серии
  */
-function selectDate(element) {
+function selectDate(element, event) {
     const dateStr = element.getAttribute('data-date');
     if (!dateStr) return;
     
     const dateInput = document.getElementById('date-input');
     if (!dateInput || !parseDate(dateStr)) return;
 
+    // Второй щелчок двойного клика дату курса не трогает: этот день станет
+    // референсным в selectReferenceDate
+    if (event && event.detail > 1) return;
+    dateBeforeClick = dateInput.value;
+
     // Тот же путь, что ручной ввод: обработчик input поля (main.js) проверит
     // дату, отметит её в календаре, запросит курс и снимет прежнюю ошибку
     dateInput.value = dateStr;
     dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+/**
+ * Двойной клик по дню: этот день становится референсной датой
+ * @param {HTMLElement} element - Элемент дня календаря
+ */
+function selectReferenceDate(element) {
+    const dateStr = element.getAttribute('data-date');
+    const refInput = document.getElementById('ref-date-input');
+    if (!dateStr || !refInput || !parseDate(dateStr)) return;
+
+    // Первый щелчок двойного клика уже поставил этот день датой курса.
+    // Возвращаем прежнюю дату курса, иначе обе даты совпадут и сравнивать
+    // будет нечего
+    const dateInput = document.getElementById('date-input');
+    const shownMonth = currentDate;
+    if (dateInput && dateBeforeClick !== null && dateInput.value === dateStr) {
+        dateInput.value = dateBeforeClick;
+        dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    dateBeforeClick = null;
+
+    // Тот же путь, что ручной ввод референсной даты
+    refInput.value = dateStr;
+    refInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // Возврат даты курса перелистнул бы календарь на её месяц, и только что
+    // отмеченный день пропал бы из виду: остаёмся на месяце, где щёлкнули
+    if (currentDate !== shownMonth) {
+        currentDate = shownMonth;
+        renderCalendar();
+    }
 }
 
 /**

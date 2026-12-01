@@ -16,7 +16,10 @@ const mainSrc = fs.readFileSync(path.join(scripts, 'main.js'), 'utf8');
 function fakeElement() {
     const classes = new Set();
     const attrs = {};
+    const handlers = {};
     return {
+        addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); },
+        fire: (type, e = {}) => (handlers[type] || []).forEach(fn => fn(e)),
         value: '',
         textContent: '',
         title: '',
@@ -37,8 +40,13 @@ function setup() {
     const ids = ['date-input', 'ref-date-input', 'rate-preview', 'rate-value', 'ref-rate-preview',
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
-        'result-ref', 'result-ref-text', 'start-logo'];
+        'result-ref', 'result-ref-text', 'start-logo', 'about-btn', 'about-modal'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
+    const modal = els['about-modal'];
+    modal.opened = 0;
+    modal.showModal = () => { modal.opened++; };
+    modal.close = () => {};
+    modal.querySelector = () => null;
     const currency = { value: 'USD' };
     const calls = []; // ответы GetRate, которые тест разрешает вручную
 
@@ -300,4 +308,13 @@ test('performConvert: логотип скрывается при первом р
     await run('performConvert()');
     assert.ok(els['start-logo'].classList.contains('hidden'));
     assert.ok(!els['result-card'].classList.contains('hidden'));
+});
+
+test('окно «О программе» открывают кнопка «Инфо» и щелчок по логотипу', () => {
+    const { els, run } = setup();
+    run('initAboutButton()');
+    els['start-logo'].fire('click');
+    assert.equal(els['about-modal'].opened, 1);
+    els['about-btn'].fire('click');
+    assert.equal(els['about-modal'].opened, 2);
 });
