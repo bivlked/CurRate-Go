@@ -81,7 +81,7 @@ type ConvertResponse struct {
 type RateResponse struct {
 	Success    bool    `json:"success"`    // Успешность операции
 	Rate       float64 `json:"rate"`       // Курс валюты (если success=true)
-	ActualDate string  `json:"actualDate"` // Фактическая дата курса "DD.MM.YYYY" (на выходные - прошлый рабочий день)
+	ActualDate string  `json:"actualDate"` // Фактическая дата курса "DD.MM.YYYY" (на выходные - дата последнего установленного курса)
 	Error      string  `json:"error"`      // Сообщение об ошибке (если success=false)
 }
 
