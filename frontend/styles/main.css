@@ -121,6 +121,11 @@ body {
   margin: 0 auto;
   padding: var(--spacing-sm);
   padding-bottom: 24px; /* место под строку состояния (24px) */
+  /* Колонка на всю высоту окна: логотип занимает оставшееся место.
+     У прямых потомков только нижние отступы, раскладка та же, что у блока */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
 /* ===== Карточки ===== */
@@ -465,6 +470,33 @@ input.control.amount-input {
   height: var(--control-h-lg);
   margin-bottom: var(--spacing-sm);
   font-size: var(--font-size-base);
+}
+
+/* ===== Логотип до первой конвертации ===== */
+/* Занимает свободное место под кнопкой, но не больше 190px: на месяце
+   в 6 недель он меньше, и стартовый экран остаётся без прокрутки */
+.start-logo {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 190px;
+  display: flex;
+  justify-content: center;
+}
+
+.start-logo img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* На низком экране (окно уменьшено до рабочей области) места под кнопкой
+   почти нет: крошечный логотип хуже, чем никакого */
+@media (max-height: 739px) {
+  .start-logo {
+    display: none;
+  }
 }
 
 /* ===== Результат ===== */
