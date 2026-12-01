@@ -786,7 +786,7 @@ $env:TELEGRAM_CHAT_ID = "ваш_chat_id"
 #### Ручная сборка с Telegram
 
 ```bash
-wails build -clean -ldflags "-s -w -X 'github.com/bivlked/CurRate-Go/internal/telegram.botToken=ТОКЕН' -X 'github.com/bivlked/CurRate-Go/internal/telegram.chatID=CHAT_ID'"
+wails build -clean -ldflags "-s -w -X 'github.com/bivlked/currate-go/internal/telegram.botToken=ТОКЕН' -X 'github.com/bivlked/currate-go/internal/telegram.chatID=CHAT_ID'"
 ```
 
 **Примечание:** При сборке без токена приложение будет работать, но кнопка "Послать звезду" вернёт ошибку "Telegram интеграция не настроена".
