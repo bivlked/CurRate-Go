@@ -1194,7 +1194,7 @@ func TestConvert_NilProvider_USD(t *testing.T) {
 }
 
 func TestConvert_ProviderReturnsNilData(t *testing.T) {
-	// Провайдер возвращает (nil, nil) — нарушение контракта интерфейса
+	// Провайдер возвращает (nil, nil) - нарушение контракта интерфейса
 	mockProvider := &MockRateProvider{
 		rateData: nil,
 		err:      nil,

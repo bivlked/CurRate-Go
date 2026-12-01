@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: write
+  # аттестация сборки: подпись Sigstore через OIDC и запись в API аттестаций
+  id-token: write
+  attestations: write
 
 jobs:
   release:
@@ -111,12 +114,18 @@ jobs:
           Write-Host "SHA256: $line"
           $line | Out-File -FilePath "build\bin\checksums.txt" -Encoding ascii -NoNewline
 
+      - name: Attest build provenance
+        # Пользователь проверяет: gh attestation verify CurRate.exe -R bivlked/CurRate-Go
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: build/bin/CurRate.exe
+
       - name: Prepare Release Notes
         id: release-notes
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF_NAME
-          $releaseNotesFile = "release-notes-$tag.md"
+          $releaseNotesFile = ".github/release-notes/release-notes-$tag.md"
           if (Test-Path $releaseNotesFile) {
             $releaseNotes = Get-Content -Path $releaseNotesFile -Raw -Encoding utf8
           } else {

@@ -10,16 +10,15 @@
   "frontend:dev:serverUrl": "",
   "assetdir": "frontend",
   "wailsjsdir": "frontend/wailsjs",
-  "version": "2.11.0",
   "author": {
     "name": "Ivan Bondarev",
-    "email": "bivlked@example.com"
+    "email": "biv@lesnet.ru"
   },
   "info": {
     "companyName": "BiV",
     "productName": "CurRate-Go",
     "productVersion": "2.1.0",
-    "copyright": "© 2024-2026 BiV",
+    "copyright": "© 2025-2026 BiV",
     "comments": "Конвертер валют на основе официальных курсов ЦБ РФ"
   },
   "nsisType": "multiple",
@@ -28,11 +27,8 @@
   "garble": false,
   "upx": false,
   "upxflags": "",
-  "_comment_upx": "UPX compression disabled by default. Use build.bat prod-upx for UPX compression",
   "ldflags": "-s -w",
-  "_comment_ldflags": "Production optimization: -s (strip symbol table), -w (omit DWARF symbol table)",
   "windows": {
     "icon": "build/windows/icon.ico"
   }
 }
-

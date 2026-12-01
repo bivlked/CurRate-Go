@@ -32,7 +32,7 @@ func GetOrCreateUserID() (string, error) {
 		appData = filepath.Join(homeDir, ".config")
 	}
 
-	// Создаем директорию приложения (0700 — доступ только владельцу)
+	// Создаем директорию приложения (0700 - доступ только владельцу)
 	appDir := filepath.Join(appData, "CurRate")
 	if err := os.MkdirAll(appDir, 0700); err != nil {
 		return "", fmt.Errorf("не удалось создать директорию: %w", err)
@@ -45,10 +45,10 @@ func GetOrCreateUserID() (string, error) {
 	data, readErr := os.ReadFile(userFile)
 	if readErr != nil {
 		if !os.IsNotExist(readErr) {
-			// Файл существует, но не читается (I/O ошибка, нет прав) — не генерируем новый ID молча
+			// Файл существует, но не читается (I/O ошибка, нет прав) - не генерируем новый ID молча
 			return "", fmt.Errorf("не удалось прочитать данные пользователя: %w", readErr)
 		}
-		// Файла нет — продолжаем генерацию нового ID
+		// Файла нет - продолжаем генерацию нового ID
 	} else {
 		var userData UserData
 		if err := json.Unmarshal(data, &userData); err == nil && uuidRegex.MatchString(userData.UserID) {

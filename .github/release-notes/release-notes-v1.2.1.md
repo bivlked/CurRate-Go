@@ -98,9 +98,9 @@
 
 ## Документация
 
-- **[README.md](README.md)** - обзор проекта и быстрый старт
-- **[CHANGELOG.md](CHANGELOG.md)** - полная история изменений
-- **[Тестирование](docs/TESTING.md)** - покрытие и запуск тестов, включая frontend
+- **[README.md](https://github.com/bivlked/CurRate-Go/blob/main/README.md)** - обзор проекта и быстрый старт
+- **[CHANGELOG.md](https://github.com/bivlked/CurRate-Go/blob/main/CHANGELOG.md)** - полная история изменений
+- **[Тестирование](https://github.com/bivlked/CurRate-Go/blob/main/docs/TESTING.md)** - покрытие и запуск тестов, включая frontend
 
 ---
 

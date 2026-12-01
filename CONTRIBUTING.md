@@ -1,6 +1,6 @@
 # Руководство для контрибьюторов
 
-Спасибо за интерес к проекту CurRate-Go! Это руководство поможет вам начать работу с проектом.
+Спасибо за интерес к CurRate-Go! Проект я веду один, и здесь собрано то, что нужно знать перед первым pull request.
 
 ---
 
@@ -40,7 +40,9 @@ CurRate-Go - это конвертер валют на Go с desktop GUI на Wa
 - **Go 1.27** - [Скачать](https://go.dev/dl/)
 - **Git 2.30+** - [Скачать](https://git-scm.com/)
 - **Windows 10 (22H2+) / Windows 11** - для тестирования GUI
-- **(Опционально) Wails CLI** - для разработки GUI - [Установка](https://wails.io/docs/gettingstarted/installation)
+- **Node.js 18+** - для тестов frontend
+- **Wails CLI v2.17.1** - для сборки и `wails dev` - [Установка](https://wails.io/docs/gettingstarted/installation)
+- **gcc (MinGW-w64)** - только для `go test -race`: race-детектору нужен cgo
 
 ### Установка
 
@@ -64,10 +66,11 @@ CurRate-Go - это конвертер валют на Go с desktop GUI на Wa
    # Все тесты должны пройти успешно
    ```
 
-4. **(Опционально) Установить Wails CLI:**
+4. **Установить Wails CLI той же версии, что в `go.mod`:**
    ```bash
-   go install github.com/wailsapp/wails/v2/cmd/wails@latest
+   go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
    ```
+   Другая версия CLI при `wails dev` и `wails build` перепишет версию библиотеки в `go.mod`.
 
 ---
 
@@ -94,7 +97,7 @@ func Convert(amount float64, currency models.Currency, date time.Time) (*models.
 
 ### JavaScript (Frontend)
 
-- **Vanilla JS:** Не используем фреймворки (React, Vue и т.д.)
+- **Vanilla JS:** без фреймворков (React, Vue и т.п.)
 - **Стиль:** Следуйте существующему стилю кода
 - **Комментарии:** Комментарии на русском языке (для UI логики)
 - **Форматирование:** Используйте единообразное форматирование
@@ -139,20 +142,22 @@ git checkout -b fix/your-bug-fix
 ### Шаг 3: Запустить тесты
 
 ```bash
-# Запустить все тесты
-go test ./...
+# Go-тесты с race-детектором (нужен gcc, cgo)
+go test -race ./...
 
-# Запустить тесты с покрытием
+# Тесты frontend
+node --test tests/frontend/*.test.js
+
+# Покрытие
 go test -coverprofile=coverage.out ./...
 go tool cover -html=coverage.out
 ```
 
-**Требование:** Покрытие тестами должно быть >= 95% для новых изменений.
+**Требование:** изменение не должно снижать покрытие пакета, который оно затрагивает. Новый код - с тестами.
 
 ### Шаг 4: Проверить линтером
 
 ```bash
-# Если golangci-lint установлен локально
 golangci-lint run
 ```
 
@@ -172,13 +177,13 @@ golangci-lint run
    git push origin feature/your-feature-name
    ```
 3. Создайте Pull Request на GitHub
-4. Заполните шаблон PR (если есть)
+4. Заполните шаблон PR
 
 ### Чеклист перед PR:
 
 - [ ] Код отформатирован (`go fmt`)
-- [ ] Тесты проходят (`go test ./...`)
-- [ ] Покрытие тестами >= 95% для новых изменений
+- [ ] Тесты проходят (`go test -race ./...`, `node --test tests/frontend/*.test.js`)
+- [ ] Покрытие затронутых пакетов не снизилось
 - [ ] Линтер не находит ошибок
 - [ ] Документация обновлена
 - [ ] Коммиты следуют [conventional commits](#требования-к-коммитам)
@@ -188,7 +193,7 @@ golangci-lint run
 
 ## Требования к коммитам
 
-Используем [Conventional Commits](https://www.conventionalcommits.org/) для единообразия и автоматизации.
+Я использую [Conventional Commits](https://www.conventionalcommits.org/). Описание коммита можно писать по-русски.
 
 ### Формат коммита
 
@@ -252,13 +257,13 @@ chore: обновить зависимости Go
 ### Критерии одобрения
 
 - ✅ Код соответствует стандартам проекта
-- ✅ Тесты проходят и покрытие >= 95%
+- ✅ Тесты проходят, покрытие затронутых пакетов не снизилось
 - ✅ Линтер не находит ошибок
 - ✅ Документация обновлена
 - ✅ Коммиты следуют conventional commits
 - ✅ Нет конфликтов с основной веткой
 
-После одобрения PR может быть смержен.
+После одобрения я мержу PR сам. Ветка `main` защищена: нужны зелёные проверки CI `build`, `test` и `lint`.
 
 ---
 
@@ -269,6 +274,9 @@ chore: обновить зависимости Go
 ```bash
 # Все тесты
 go test ./...
+
+# С race-детектором, как в CI (нужен gcc, cgo)
+go test -race ./...
 
 # Тесты с подробным выводом
 go test -v ./...
@@ -283,7 +291,7 @@ node --test tests/frontend/*.test.js
 
 ### Требования к тестам
 
-- **Покрытие:** >= 95% для новых изменений
+- **Покрытие:** не снижать покрытие пакета
 - **Стиль:** Table-driven tests для множественных случаев
 - **Именование:** `Test<FunctionName>_<Scenario>`
 - **Изоляция:** Тесты должны быть независимыми
@@ -311,9 +319,9 @@ func TestFetchRates_RealAPI(t *testing.T) {
 }
 ```
 
-Запуск:
+Запуск (ходит в настоящий API ЦБ РФ):
 ```bash
-go test -tags=integration ./...
+go test -tags integration ./internal/parser/
 ```
 
 ---
@@ -373,7 +381,7 @@ act -l
 # Тестирование lint workflow
 act -W .github/workflows/lint.yml push
 
-# Тестирование test workflow (частично, так как использует windows-latest)
+# Тестирование test workflow (только ubuntu-часть матрицы)
 act -W .github/workflows/test.yml push
 ```
 
@@ -389,7 +397,7 @@ act pull_request          # Тестирование PR event
 
 1. **Windows workflows не будут работать полностью:**
    - `build.yml` использует `windows-latest` - не будет работать в act
-   - `test.yml` использует `windows-latest` - не будет работать в act
+   - `test.yml` гоняет матрицу ubuntu + windows - windows-часть в act не запустится
    - `release.yml` использует `windows-latest` - не будет работать в act
 
 2. **Linux workflows работают частично:**
@@ -399,7 +407,7 @@ act pull_request          # Тестирование PR event
 3. **Рекомендации:**
    - Используйте `act` для проверки синтаксиса и базовой логики workflows
    - Для полного тестирования Windows workflows используйте GitHub Actions на GitHub
-   - Для проверки YAML синтаксиса используйте `yamllint` (см. раздел выше)
+   - Для проверки синтаксиса YAML подойдёт `yamllint` или `actionlint`
 
 ### Примеры
 
@@ -432,7 +440,8 @@ act -W .github/workflows/lint.yml push
 - [Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md) - подробное руководство по разработке
 - [API документация](docs/11-WAILS-GUI-API-ДОКУМЕНТАЦИЯ.md) - справочник по API
 - [Архитектура](docs/12-WAILS-GUI-АРХИТЕКТУРА.md) - архитектурная документация
-- [Техническое задание](docs/01-ТЕХНИЧЕСКОЕ-ЗАДАНИЕ.md) - требования и спецификации
+- [Тестирование](docs/TESTING.md) - как устроены тесты и покрытие
+- [Техническое задание](docs/archive/01-ТЕХНИЧЕСКОЕ-ЗАДАНИЕ.md) - исходные требования (архив, декабрь 2025)
 
 ### Внешние ресурсы
 
@@ -445,7 +454,7 @@ act -W .github/workflows/lint.yml push
 
 ## Вопросы?
 
-Если у вас есть вопросы, создайте [Issue](https://github.com/bivlked/CurRate-Go/issues) или свяжитесь с мейнтейнерами проекта.
+Если есть вопросы, создайте [Issue](https://github.com/bivlked/CurRate-Go/issues), я отвечу там.
 
 Спасибо за ваш вклад в CurRate-Go! 🎉
 

@@ -63,7 +63,7 @@ type Valute struct {
 // date - дата курсов (используется для установки даты в ExchangeRate)
 func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 	// Читаем весь XML в память с ограничением размера
-	// Читаем maxXMLSize+1 байт: если прочитано больше лимита — явная ошибка
+	// Читаем maxXMLSize+1 байт: если прочитано больше лимита - явная ошибка
 	r = io.LimitReader(r, maxXMLSize+1)
 	xmlData, err := io.ReadAll(r)
 	if err != nil {

@@ -25,7 +25,6 @@ go.work
 .idea/
 .vscode/
 .cursor/
-cursor-memory-bank/
 *.swp
 *.swo
 *~
@@ -38,6 +37,7 @@ Thumbs.db
 bin/
 dist/
 build/*
+!build/appicon.png
 !build/windows/
 build/windows/*
 !build/windows/icon.ico
@@ -72,16 +72,11 @@ frontend/node_modules/
 wails.json.backup
 .wails/
 build/bin/
-# Allow application icon
-!build/windows/
-!build/windows/icon.ico
 
 # Personal notes
 notes.md
 TODO.md
 
-# Memory Bank (local documentation, should not be on GitHub)
-memory-bank/
 
 # Cache (data cache, not code)
 .cache/

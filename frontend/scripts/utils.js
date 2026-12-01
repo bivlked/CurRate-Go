@@ -252,7 +252,7 @@ function parseAmount(str) {
             if (parts[1].length === 3 && /^[1-9]\d{0,2}$/.test(parts[0])) {
                 normalized = cleaned.replace(',', '');
             } else {
-                // Иначе — десятичный разделитель (1,5 → 1.5)
+                // Иначе - десятичный разделитель (1,5 → 1.5)
                 normalized = cleaned.replace(',', '.');
             }
         } else {
@@ -273,7 +273,7 @@ function parseAmount(str) {
             if (parts[1].length === 3 && /^[1-9]\d{0,2}$/.test(parts[0])) {
                 normalized = cleaned.replace('.', '');
             } else {
-                // Иначе — десятичный разделитель (1.5 → 1.5)
+                // Иначе - десятичный разделитель (1.5 → 1.5)
                 normalized = cleaned;
             }
         } else {

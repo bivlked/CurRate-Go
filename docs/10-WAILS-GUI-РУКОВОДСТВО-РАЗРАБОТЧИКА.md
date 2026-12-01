@@ -32,7 +32,7 @@
 
 ### Что такое Wails
 
-**Wails** — это фреймворк для создания desktop приложений с использованием Go для backend и HTML/CSS/JavaScript для frontend. Wails использует WebView2 (на Windows) для рендеринга UI, что даёт:
+**Wails** - это фреймворк для создания desktop приложений с использованием Go для backend и HTML/CSS/JavaScript для frontend. Wails использует WebView2 (на Windows) для рендеринга UI, что даёт:
 
 - ✅ Нативную производительность Go backend
 - ✅ Современный HTML/CSS/JS frontend без Electron
@@ -129,15 +129,15 @@ go mod download
 
 ### Шаг 2: Установить Wails CLI
 
-**Важно:** Wails CLI — это основной инструмент для разработки и сборки.
+**Важно:** Wails CLI - это основной инструмент для разработки и сборки.
 
 ```bash
-# Установить последнюю версию Wails
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+# Установить Wails CLI той же версии, что в go.mod
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
 # Проверить установку
 wails version
-# Ожидается: v2.17.1 или выше
+# Ожидается: v2.17.1
 ```
 
 **Добавить Wails в PATH (если нужно):**
@@ -225,59 +225,54 @@ golangci-lint --version
 
 ## Структура проекта Wails
 
-После создания GUI проекта структура будет следующей:
+Структура репозитория:
 
 ```
 CurRate-Go/
-├── main_gui.go                  # Entry point (GUI приложение)
+├── main_gui.go                  # Точка входа: настройки окна Wails, Bind(App)
 │
 ├── internal/                    # Бизнес-логика
+│   ├── app/                     # Backend для GUI: App struct, Go ↔ JS bindings
 │   ├── models/                  # Модели данных
-│   ├── parser/                  # XML парсер ЦБ РФ
-│   ├── cache/                   # LRU кэш
-│   └── converter/               # Конвертер валют
+│   ├── parser/                  # HTTP-клиент и XML-парсер ЦБ РФ
+│   ├── cache/                   # LRU кэш с TTL
+│   ├── converter/               # Конвертер валют, форматирование
+│   ├── telegram/                # Кнопка звезды (Telegram Bot API)
+│   └── window/                  # Подгонка высоты окна под рабочую область монитора
 │
-├── pkg/utils/                   # Утилиты
-│
-├── internal/app/               # 🆕 GUI код (Wails)
-│   └── app.go                   # 🆕 Backend: App struct, Go ↔ JS bindings
-│
-├── main_gui.go                  # 🆕 Entry point для GUI версии
-│
-├── frontend/                    # 🆕 Frontend код
-│   ├── index.html               # 🆕 Главный HTML
+├── frontend/                    # Frontend (vanilla JS, без сборки)
+│   ├── index.html
+│   ├── images/                  # Логотип и иконка
 │   ├── scripts/
-│   │   ├── main.js              # 🆕 Основная логика JS
-│   │   ├── calendar.js          # 🆕 Календарь с выделением выходных
-│   │   └── utils.js             # 🆕 Утилиты (форматирование, валидация)
+│   │   ├── main.js              # Основная логика
+│   │   ├── calendar.js          # Календарь с выделением выходных
+│   │   ├── status-bar.js        # Строка статуса
+│   │   └── utils.js             # Форматирование, валидация, разбор суммы
 │   ├── styles/
-│   │   ├── main.css             # 🆕 Основные стили
-│   │   └── calendar.css         # 🆕 Стили календаря
-│   └── wailsjs/                 # 🆕 Автогенерируемые Wails bindings
+│   │   ├── main.css
+│   │   └── calendar.css
+│   └── wailsjs/                 # Автогенерируемые Wails bindings
 │
-├── build/                       # 🆕 Конфигурация сборки
-│   ├── windows/
-│   │   ├── icon.ico             # 🆕 Иконка для Windows
-│   │   └── wails.exe.manifest   # 🆕 Манифест приложения
-│   ├── darwin/                  # macOS (если будет сборка)
-│   └── linux/                   # Linux (если будет сборка)
+├── tests/frontend/              # Тесты frontend (node --test)
 │
-├── wails.json                   # 🆕 Конфигурация Wails
+├── build/
+│   ├── appicon.png
+│   └── windows/icon.ico
+│
+├── wails.json                   # Конфигурация Wails
 ├── go.mod
 ├── go.sum
-├── .gitignore
 ├── README.md
 └── docs/
-    ├── 01-ТЕХНИЧЕСКОЕ-ЗАДАНИЕ.md
+    ├── 09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md
+    ├── 10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md    # Этот документ
     ├── ...
-    ├── 08-WAILS-GUI-ПЛАН.md
-    ├── 09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md    # Этот документ
-    └── 10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md    # 🔥 Вы здесь
+    └── archive/                 # Исторические документы декабря 2025
 ```
 
 ### Ключевые файлы
 
-#### `wails.json` — Конфигурация проекта
+#### `wails.json` - Конфигурация проекта
 
 ```json
 {
@@ -290,19 +285,19 @@ CurRate-Go/
   "wailsjsdir": "frontend/wailsjs",
   "author": {
     "name": "Ivan Bondarev",
-    "email": "your-email@example.com"
+    "email": "biv@lesnet.ru"
   },
   "info": {
-    "companyName": "New Digital Technologies Ltd.",
+    "companyName": "BiV",
     "productName": "CurRate-Go",
-    "productVersion": "1.0.0",
-    "copyright": "© 2025 Ivan Bondarev",
-    "comments": "Currency converter based on CBR RF official rates"
+    "productVersion": "2.1.0",
+    "copyright": "© 2025-2026 BiV",
+    "comments": "Конвертер валют на основе официальных курсов ЦБ РФ"
   }
 }
 ```
 
-#### `main_gui.go` — Entry point GUI приложения
+#### `main_gui.go` - Entry point GUI приложения
 
 ```go
 package main
@@ -372,7 +367,7 @@ func main() {
 }
 ```
 
-#### `internal/app/app.go` — Backend структура
+#### `internal/app/app.go` - Backend структура
 
 ```go
 package main
@@ -387,7 +382,7 @@ import (
 	"github.com/bivlked/currate-go/internal/models"
 )
 
-// App struct — основной backend для GUI
+// App struct - основной backend для GUI
 type App struct {
 	ctx       context.Context
 	converter *converter.Converter
@@ -405,14 +400,14 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 }
 
-// ConvertRequest — запрос на конвертацию из JS
+// ConvertRequest - запрос на конвертацию из JS
 type ConvertRequest struct {
 	Amount   float64 `json:"amount"`   // Сумма для конвертации
 	Currency string  `json:"currency"` // "USD" или "EUR"
 	Date     string  `json:"date"`     // "DD.MM.YYYY"
 }
 
-// ConvertResponse — ответ на конвертацию для JS
+// ConvertResponse - ответ на конвертацию для JS
 type ConvertResponse struct {
 	Success   bool    `json:"success"`
 	Result    string  `json:"result"`    // Форматированная строка
@@ -473,7 +468,7 @@ func handleError(err error) string {
 }
 ```
 
-#### `frontend/scripts/main.js` — Frontend логика
+#### `frontend/scripts/main.js` - Frontend логика
 
 ```javascript
 // Глобальные переменные
@@ -622,12 +617,12 @@ function validateAmount() {
 
 ## Запуск в режиме разработки
 
-Режим разработки (`wails dev`) — это главный инструмент для разработки GUI. Он обеспечивает:
+Режим разработки (`wails dev`) - это главный инструмент для разработки GUI. Он обеспечивает:
 
-- 🔄 **Hot Reload** — изменения в frontend применяются мгновенно
-- 🐛 **DevTools** — встроенные инструменты отладки браузера
-- 📝 **Логирование** — подробные логи Go backend в консоли
-- ⚡ **Быстрый старт** — автоматическая перекомпиляция Go кода
+- 🔄 **Hot Reload** - изменения в frontend применяются мгновенно
+- 🐛 **DevTools** - встроенные инструменты отладки браузера
+- 📝 **Логирование** - подробные логи Go backend в консоли
+- ⚡ **Быстрый старт** - автоматическая перекомпиляция Go кода
 
 ### Команда запуска
 
@@ -674,11 +669,11 @@ DEB | [App] Application started
 - Или нажмите **F12**
 
 **Возможности DevTools:**
-- Console — логи JavaScript, ошибки
-- Network — запросы к backend (Go методы)
-- Elements — инспекция HTML/CSS
-- Sources — отладка JS с breakpoints
-- Performance — профилирование производительности
+- Console - логи JavaScript, ошибки
+- Network - запросы к backend (Go методы)
+- Elements - инспекция HTML/CSS
+- Sources - отладка JS с breakpoints
+- Performance - профилирование производительности
 
 ### Логирование
 
@@ -850,7 +845,7 @@ wails build -clean -upx -ldflags "-s -w"
 
 ### Создание установщика (Windows)
 
-Для создания установщика (`.msi` или `.exe`) можно использовать **NSIS** или **Inno Setup**.
+Релизы CurRate выходят без установщика: в релизе только `CurRate.exe` и `checksums.txt`. Если установщик понадобится для своей сборки, подойдут **NSIS** или **Inno Setup**.
 
 **Пример с Inno Setup:**
 
@@ -860,11 +855,11 @@ wails build -clean -upx -ldflags "-s -w"
 ```ini
 [Setup]
 AppName=CurRate-Go
-AppVersion=1.0.0
+AppVersion=2.1.0
 DefaultDirName={pf}\CurRate-Go
 DefaultGroupName=CurRate-Go
 OutputDir=build\installer
-OutputBaseFilename=CurRate-Setup-v1.0.0
+OutputBaseFilename=CurRate-Setup-v2.1.0
 Compression=lzma2
 SolidCompression=yes
 
@@ -952,7 +947,7 @@ func (a *App) Convert(req ConvertRequest) ConvertResponse { ... }
 func (a *App) convert(req ConvertRequest) ConvertResponse { ... }
 ```
 
-**2. Проверить, что App привязан в `main.go`:**
+**2. Проверить, что App привязан в `main_gui.go`:**
 
 ```go
 Bind: []interface{}{
@@ -1325,33 +1320,6 @@ npx playwright test
 - Если появится необходимость в state management
 - Если потребуется роутинг между страницами
 
-### Структура кода: Монорепо vs Раздельные репозитории
-
-**Решение:** Монорепо — GUI и CLI в одном репозитории.
-
-**Причины:**
-
-1. **Общая бизнес-логика:**
-   - GUI и CLI используют одни и те же `internal/` пакеты
-   - Нет дублирования кода
-
-2. **Единый процесс релиза:**
-   - Версия CLI = версия GUI
-   - Одновременное тестирование
-
-3. **Упрощённая разработка:**
-   - Один `go.mod`, один набор зависимостей
-   - Изменения в `internal/` сразу доступны обоим
-
-**Структура:**
-
-```
-CurRate-Go/
-├── main_gui.go       # GUI entry point
-└── internal/         # Общая бизнес-логика
-    └── app/          # GUI backend (App struct)
-```
-
 ### Кэширование на уровне GUI
 
 **Решение:** Не добавлять дополнительный кэш в JavaScript, использовать только Go backend кэш.
@@ -1558,7 +1526,7 @@ setx PATH "%PATH%;%USERPROFILE%\go\bin"
    func (a *App) Convert(...) { } // ✅
    ```
 
-2. **App не привязан в main.go:**
+2. **App не привязан в main_gui.go:**
    ```go
    Bind: []interface{}{
        app, // Должен быть здесь
@@ -1614,6 +1582,8 @@ ls -lh build/bin/CurRate.exe
 
 ## CI/CD
 
+Ниже упрощённые примеры. Рабочие workflow проекта лежат в [`.github/workflows/`](../.github/workflows/): `build.yml`, `test.yml` (ubuntu с `-race` и windows), `lint.yml`, `security.yml` (CodeQL, govulncheck) и `release.yml` (UPX, `checksums.txt`, build attestation).
+
 ### GitHub Actions для автоматической сборки
 
 > ⚠️ **Примечание:** Раздел CI/CD описывает рекомендуемую конфигурацию. Реальные workflow-файлы могут отсутствовать в репозитории. Для добавления CI/CD следуйте примерам ниже.
@@ -1643,7 +1613,7 @@ jobs:
           go-version: '1.27'
 
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
       - name: Install dependencies
         run: |
@@ -1686,7 +1656,7 @@ jobs:
           go-version: '1.27'
 
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
 
       - name: Build
         run: wails build -clean -upx -ldflags "-s -w"
@@ -1703,8 +1673,8 @@ jobs:
 
 ```bash
 # Создать тег
-git tag v1.0.0
-git push origin v1.0.0
+git tag v2.1.0
+git push origin v2.1.0
 
 # GitHub Actions автоматически:
 # 1. Соберёт приложение

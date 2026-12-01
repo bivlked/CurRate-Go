@@ -31,6 +31,8 @@ go.sum text eol=lf
 *.exe binary
 *.ico binary
 *.png binary
+*.webp binary
+*.xlsx binary
 
 # Wails auto-generated - hide from GitHub language stats
 frontend/wailsjs/** linguist-generated

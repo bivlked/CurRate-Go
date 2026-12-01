@@ -58,7 +58,7 @@ Backend API реализован в `internal/app/app.go` через струк�
 ### Структура App
 
 ```go
-// App struct — основной контейнер для GUI backend
+// App struct - основной контейнер для GUI backend
 type App struct {
 	converter *converter.Converter
 }
@@ -71,7 +71,7 @@ func NewApp(conv *converter.Converter) *App
 ```
 
 **Параметры:**
-- `conv` — экземпляр конвертера валют (из `internal/converter`)
+- `conv` - экземпляр конвертера валют (из `internal/converter`)
 
 **Возвращает:**
 - Указатель на `*App`
@@ -90,7 +90,7 @@ func (a *App) Convert(req ConvertRequest) ConvertResponse
 
 #### Параметры
 
-**ConvertRequest** — структура запроса:
+**ConvertRequest** - структура запроса:
 
 ```go
 type ConvertRequest struct {
@@ -116,7 +116,7 @@ type ConvertRequest struct {
 
 #### Возвращаемое значение
 
-**ConvertResponse** — структура ответа:
+**ConvertResponse** - структура ответа:
 
 ```go
 type ConvertResponse struct {
@@ -193,7 +193,7 @@ type ConvertResponse struct {
 }
 ```
 
-**Пример 3: Ошибка — некорректная дата**
+**Пример 3: Ошибка - некорректная дата**
 
 Запрос:
 ```json
@@ -213,7 +213,7 @@ type ConvertResponse struct {
 }
 ```
 
-**Пример 4: Ошибка — дата в будущем**
+**Пример 4: Ошибка - дата в будущем**
 
 Запрос:
 ```json
@@ -233,7 +233,7 @@ type ConvertResponse struct {
 }
 ```
 
-**Пример 5: Ошибка — некорректная сумма**
+**Пример 5: Ошибка - некорректная сумма**
 
 Запрос:
 ```json
@@ -253,7 +253,7 @@ type ConvertResponse struct {
 }
 ```
 
-**Пример 6: Ошибка — неподдерживаемая валюта**
+**Пример 6: Ошибка - неподдерживаемая валюта**
 
 Запрос:
 ```json
@@ -320,12 +320,12 @@ func (a *App) GetRate(currencyStr string, dateStr string) RateResponse
 
 #### Параметры
 
-- `currencyStr` (string) — код валюты: "USD", "EUR" или "RUB"
-- `dateStr` (string) — дата в формате "DD.MM.YYYY"
+- `currencyStr` (string) - код валюты: "USD", "EUR" или "RUB"
+- `dateStr` (string) - дата в формате "DD.MM.YYYY"
 
 #### Возвращаемое значение
 
-**RateResponse** — структура ответа:
+**RateResponse** - структура ответа:
 
 ```go
 type RateResponse struct {
@@ -389,10 +389,10 @@ document.getElementById('date-input').addEventListener('change', async (e) => {
 
 Frontend API реализован в `frontend/scripts/` и состоит из четырёх основных модулей:
 
-1. **main.js** — основная логика приложения
-2. **calendar.js** — календарь с выделением выходных
-3. **status-bar.js** — управление строкой состояния
-4. **utils.js** — вспомогательные функции
+1. **main.js** - основная логика приложения
+2. **calendar.js** - календарь с выделением выходных
+3. **status-bar.js** - управление строкой состояния
+4. **utils.js** - вспомогательные функции
 
 ---
 
@@ -550,7 +550,7 @@ function setLoadingState(loading)
 
 **Параметры:**
 
-- `loading` (boolean) — `true` для активации состояния загрузки, `false` для деактивации
+- `loading` (boolean) - `true` для активации состояния загрузки, `false` для деактивации
 
 **Реализация:**
 
@@ -584,7 +584,7 @@ function showError(message)
 
 **Параметры:**
 
-- `message` (string) — текст сообщения об ошибке
+- `message` (string) - текст сообщения об ошибке
 
 **Реализация:**
 
@@ -647,8 +647,8 @@ class Calendar {
 
 **Параметры:**
 
-- `containerId` (string) — ID элемента для вставки календаря
-- `onDateSelect` (function) — Callback функция, вызываемая при выборе даты
+- `containerId` (string) - ID элемента для вставки календаря
+- `onDateSelect` (function) - Callback функция, вызываемая при выборе даты
 
 **Пример использования:**
 
@@ -693,8 +693,8 @@ renderDays(year, month)
 
 **Параметры:**
 
-- `year` (number) — год (например, 2025)
-- `month` (number) — месяц (0-11, где 0 = январь)
+- `year` (number) - год (например, 2025)
+- `month` (number) - месяц (0-11, где 0 = январь)
 
 **Ключевая логика:**
 
@@ -797,11 +797,11 @@ function formatDate(date)
 
 **Параметры:**
 
-- `date` (Date) — объект даты
+- `date` (Date) - объект даты
 
 **Возвращает:**
 
-- `string` — форматированная дата в формате `DD.MM.YYYY`
+- `string` - форматированная дата в формате `DD.MM.YYYY`
 
 **Реализация:**
 
@@ -835,11 +835,11 @@ function parseDate(dateString)
 
 **Параметры:**
 
-- `dateString` (string) — дата в формате `DD.MM.YYYY`
+- `dateString` (string) - дата в формате `DD.MM.YYYY`
 
 **Возвращает:**
 
-- `Date` — объект даты или `null` если формат некорректен
+- `Date` - объект даты или `null` если формат некорректен
 
 **Реализация:**
 
@@ -891,11 +891,11 @@ function validateAmount(value)
 
 **Параметры:**
 
-- `value` (any) — значение для валидации
+- `value` (any) - значение для валидации
 
 **Возвращает:**
 
-- `object` — `{ valid: boolean, error: string }`
+- `object` - `{ valid: boolean, error: string }`
 
 **Реализация:**
 
@@ -1183,9 +1183,9 @@ document.getElementById('amount-input').addEventListener('input', (e) => {
 
 **Планируется в будущих версиях:**
 
-- GBP — Фунт стерлингов (826)
-- CNY — Китайский юань (156)
-- JPY — Японская иена (392)
+- GBP - Фунт стерлингов (826)
+- CNY - Китайский юань (156)
+- JPY - Японская иена (392)
 
 ### Формат даты
 
@@ -1208,7 +1208,7 @@ document.getElementById('amount-input').addEventListener('input', (e) => {
 
 **Тип:** `float64`
 
-**Диапазон:** `0.01` — `999,999,999.99`
+**Диапазон:** `0.01` - `999,999,999.99`
 
 **Примеры корректных сумм:**
 
@@ -1231,11 +1231,11 @@ document.getElementById('amount-input').addEventListener('input', (e) => {
 
 ### Ключевые моменты
 
-1. **Все Go методы асинхронны** — используйте `async/await` в JavaScript
-2. **Валидация происходит на backend** — не полагайтесь только на frontend валидацию
-3. **Ошибки всегда в структурированном виде** — проверяйте `response.success`
-4. **Кэширование автоматическое** — повторные запросы мгновенны
-5. **Выходные дни выделяются красным** — важная особенность календаря
+1. **Все Go методы асинхронны** - используйте `async/await` в JavaScript
+2. **Валидация происходит на backend** - не полагайтесь только на frontend валидацию
+3. **Ошибки всегда в структурированном виде** - проверяйте `response.success`
+4. **Кэширование автоматическое** - повторные запросы мгновенны
+5. **Выходные дни выделяются красным** - важная особенность календаря
 
 ### Полезные ссылки
 

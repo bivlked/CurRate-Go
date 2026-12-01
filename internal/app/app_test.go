@@ -101,7 +101,7 @@ func TestConvert_BeforeStartup(t *testing.T) {
 	}
 	conv := createTestConverter(rateData, nil, 0, false)
 	app := NewApp(conv)
-	// Не вызываем Startup — a.ctx == nil
+	// Не вызываем Startup - a.ctx == nil
 
 	result := app.Convert(ConvertRequest{Amount: 100, Currency: "USD", Date: "15.01.2024"})
 	if result.Success {
@@ -122,7 +122,7 @@ func TestGetRate_BeforeStartup(t *testing.T) {
 	}
 	conv := createTestConverter(rateData, nil, 0, false)
 	app := NewApp(conv)
-	// Не вызываем Startup — a.ctx == nil
+	// Не вызываем Startup - a.ctx == nil
 
 	result := app.GetRate("USD", "15.01.2024")
 	if result.Success {

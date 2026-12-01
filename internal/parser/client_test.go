@@ -61,7 +61,7 @@ func TestFetchXML(t *testing.T) {
 			t.Fatal("Ожидалась ошибка для статуса 404")
 		}
 
-		// 4xx ошибки не ретраятся — должна быть ровно 1 попытка
+		// 4xx ошибки не ретраятся - должна быть ровно 1 попытка
 		if attemptCount != 1 {
 			t.Errorf("Ожидалась 1 попытка (без retry для 4xx), выполнено: %d", attemptCount)
 		}
@@ -71,7 +71,7 @@ func TestFetchXML(t *testing.T) {
 			t.Errorf("Ожидалась ошибка ErrInvalidStatus, получена: %v", err)
 		}
 
-		// 4xx НЕ должна содержать ErrMaxRetries — retry не выполнялся
+		// 4xx НЕ должна содержать ErrMaxRetries - retry не выполнялся
 		if errors.Is(err, ErrMaxRetries) {
 			t.Errorf("Ошибка 4xx не должна содержать ErrMaxRetries, получена: %v", err)
 		}
@@ -103,7 +103,7 @@ func TestFetchXML(t *testing.T) {
 			t.Fatal("Ожидалась ошибка для статуса 500")
 		}
 
-		// 5xx ошибки ретраятся — должно быть MaxRetries попыток
+		// 5xx ошибки ретраятся - должно быть MaxRetries попыток
 		if attemptCount != MaxRetries {
 			t.Errorf("Ожидалось %d попыток (retry для 5xx), выполнено: %d", MaxRetries, attemptCount)
 		}

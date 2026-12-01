@@ -106,7 +106,7 @@ func TestSendStar_Success(t *testing.T) {
 	chatID = "12345"
 
 	// Перехватываем HTTP-запросы через mockTransport,
-	// т.к. telegramAPI — константа и не может быть подменена
+	// т.к. telegramAPI - константа и не может быть подменена
 	var gotReq *http.Request
 	var gotBody sendMessageRequest
 	transport := &mockTransport{

@@ -6,7 +6,7 @@
 
 ## Обзор
 
-Проект имеет **test coverage >90%** с unit и интеграционными тестами.
+Общее покрытие Go-кода в `internal/` - **около 90%**. Плюс 30 тестов frontend на `node:test` и интеграционные тесты с живым API ЦБ РФ за build-тегом.
 
 ---
 
@@ -15,14 +15,17 @@
 | Модуль | Покрытие | Тесты | Статус |
 |--------|----------|-------|--------|
 | `internal/models` | 100.0% | ✅ | Полное покрытие |
-| `internal/converter` | 98.8% | ✅ | Почти полное покрытие |
-| `internal/parser` | 98.3% | ✅ | Почти полное покрытие |
+| `internal/converter` | 98.9% | ✅ | Почти полное покрытие |
 | `internal/cache` | 97.8% | ✅ | Почти полное покрытие |
-| `internal/app` | 86.2% | ✅ | Хорошее покрытие |
-| `internal/telegram` | 82.1% | ✅ | Хорошее покрытие |
-| **Общее** | **93.8%** | ✅ | Отличное покрытие |
+| `internal/parser` | 97.5% | ✅ | Почти полное покрытие |
+| `internal/app` | 86.1% | ✅ | Хорошее покрытие |
+| `internal/telegram` | 81.7% | ✅ | Хорошее покрытие |
+| `internal/window` | 48.7% | ✅ | Расчёт высоты покрыт полностью, вызовы Win32 требуют настоящего окна |
+| **Общее** | **89.5%** | ✅ | Около 90% |
 
-*Актуально на 2026-10-23. Проверить: `go test -cover ./internal/...`*
+*Замер 2026-12-01 на Windows: `go test -cover ./internal/...`, общий итог - `go test -coverprofile=coverage.out ./internal/...` и `go tool cover -func=coverage.out`. На Linux пакет `internal/window` собирается без Win32-кода, поэтому его процент там другой.*
+
+Тесты frontend: `node --test tests/frontend/*.test.js` - 30 тестов в трёх файлах (замер 2026-12-01).
 
 ---
 
@@ -70,8 +73,8 @@ node --test tests/frontend/*.test.js
 # Запустить интеграционные тесты с реальным API ЦБ РФ
 go test -v -tags=integration ./internal/parser
 
-# Запустить все тесты включая интеграционные
-go test -v -tags=integration ./internal/parser
+# Все тесты, включая интеграционные
+go test -v -tags=integration ./...
 ```
 
 **Примечание:** Интеграционные тесты делают реальные HTTP запросы к API ЦБ РФ. Используйте их осторожно, чтобы не превысить лимиты API.
@@ -102,6 +105,7 @@ go test -bench=. -cpuprofile=cpu.prof -memprofile=mem.prof ./...
 - Тесты кэша (`internal/cache`)
 - Тесты конвертера (`internal/converter`)
 - Тесты Telegram (`internal/telegram`)
+- Тесты подгонки высоты окна (`internal/window`)
 
 **Особенности:**
 - Быстрые (не требуют внешних зависимостей)
@@ -155,6 +159,7 @@ go test -bench=. -cpuprofile=cpu.prof -memprofile=mem.prof ./...
 ```
 internal/
 ├── app/
+│   ├── app_errors_e2e_test.go
 │   └── app_test.go
 ├── cache/
 │   ├── lru_test.go
@@ -176,11 +181,14 @@ internal/
 │   ├── xml_additional_test.go
 │   ├── xml_case_insensitive_test.go
 │   ├── xml_nominal_edge_cases_test.go
-│   ├── xml_ratedata_helpers_test.go
 │   └── xml_test.go
-└── telegram/
-    ├── telegram_test.go
-    └── userid_test.go
+├── telegram/
+│   ├── ldflags_paths_test.go
+│   ├── telegram_test.go
+│   └── userid_test.go
+└── window/
+    ├── fit_test.go
+    └── workarea_windows_test.go
 ```
 
 ---
@@ -329,6 +337,7 @@ if actual != expected {
 Тесты автоматически запускаются в GitHub Actions:
 
 - **При каждом push** в main
+- **Race-детектор:** `-race` требует cgo, локально на Windows нужен gcc (MinGW-w64)
 - **При каждом Pull Request**
 - **Матрица ОС:** Windows (`windows-latest`, без `-race`) + Ubuntu (`ubuntu-latest`, с `-race`)
 - **Параллелизм:** `-p 4` для ускорения тестов

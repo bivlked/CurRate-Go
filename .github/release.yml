@@ -6,6 +6,9 @@ changelog:
       - dependabot
       - dependabot[bot]
   categories:
+    - title: "Безопасность"
+      labels:
+        - security
     - title: "Новые возможности"
       labels:
         - enhancement
