@@ -37,7 +37,7 @@ function setup() {
     const ids = ['date-input', 'ref-date-input', 'rate-preview', 'rate-value', 'ref-rate-preview',
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
-        'result-ref', 'result-ref-text'];
+        'result-ref', 'result-ref-text', 'start-logo'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const currency = { value: 'USD' };
     const calls = []; // ответы GetRate, которые тест разрешает вручную
@@ -265,4 +265,25 @@ test('performConvert: недописанная референсная дата �
     assert.equal(sent.length, 2);
     assert.equal(sent[0].refDate, '');
     assert.equal(sent[1].refDate, '04.10.2026');
+});
+
+test('performConvert: логотип скрывается при первом результате, ошибка его не трогает', async () => {
+    const { els, run } = setup();
+    run(`
+        showError = () => {}; showSuccess = () => {}; clearStatus = () => {};
+        nextResp = { success: false, error: 'x' };
+        appInstance.Convert = () => Promise.resolve(nextResp);
+    `);
+    els['amount-input'].value = '1000';
+    els['date-input'].value = '05.10.2026';
+
+    await run('performConvert()');
+    assert.ok(!els['start-logo'].classList.contains('hidden'));
+
+    run(`nextResp = { success: true, result: 'x', sourceAmount: 1000, targetAmountRUB: 80000,
+        rate: 80, currency: 'USD', currencySymbol: '$', requestedDate: '05.10.2026',
+        actualDate: '05.10.2026', hasReference: false };`);
+    await run('performConvert()');
+    assert.ok(els['start-logo'].classList.contains('hidden'));
+    assert.ok(!els['result-card'].classList.contains('hidden'));
 });
