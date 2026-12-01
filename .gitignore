@@ -52,7 +52,6 @@ temp/
 # Secrets and credentials
 *.env
 *.env.*
-!*.env.example
 .env.local
 .env.*.local
 credentials.json
