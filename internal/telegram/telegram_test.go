@@ -1,6 +1,8 @@
 package telegram
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -86,7 +88,7 @@ func TestSendStar_NotConfigured(t *testing.T) {
 	chatID = ""
 
 	client := NewClient()
-	err := client.SendStar("user-123", "1.0.0")
+	err := client.SendStar(context.Background(), "user-123", "1.0.0")
 	if err == nil {
 		t.Fatal("expected error when not configured")
 	}
@@ -105,8 +107,14 @@ func TestSendStar_Success(t *testing.T) {
 
 	// Перехватываем HTTP-запросы через mockTransport,
 	// т.к. telegramAPI — константа и не может быть подменена
+	var gotReq *http.Request
+	var gotBody sendMessageRequest
 	transport := &mockTransport{
 		handler: func(req *http.Request) (*http.Response, error) {
+			gotReq = req
+			if err := json.NewDecoder(req.Body).Decode(&gotBody); err != nil {
+				t.Errorf("тело запроса не JSON: %v", err)
+			}
 			recorder := httptest.NewRecorder()
 			recorder.WriteHeader(http.StatusOK)
 			recorder.WriteString(`{"ok":true}`)
@@ -118,9 +126,55 @@ func TestSendStar_Success(t *testing.T) {
 		httpClient: &http.Client{Transport: transport},
 	}
 
-	err := client.SendStar("user-123", "1.0.0")
+	err := client.SendStar(context.Background(), "user-123", "1.0.0")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Сам запрос: POST на sendMessage с токеном в пути и JSON с чатом,
+	// разметкой, версией и ID пользователя
+	if gotReq == nil {
+		t.Fatal("запрос не отправлен")
+	}
+	if gotReq.Method != http.MethodPost || gotReq.URL.Path != "/bottest-token/sendMessage" {
+		t.Errorf("запрос %s %s, want POST /bottest-token/sendMessage", gotReq.Method, gotReq.URL.Path)
+	}
+	if ct := gotReq.Header.Get("Content-Type"); ct != "application/json" {
+		t.Errorf("Content-Type = %q, want application/json", ct)
+	}
+	if gotBody.ChatID != "12345" || gotBody.ParseMode != "Markdown" {
+		t.Errorf("chat_id = %q, parse_mode = %q", gotBody.ChatID, gotBody.ParseMode)
+	}
+	if !strings.Contains(gotBody.Text, "1.0.0") || !strings.Contains(gotBody.Text, "user-123") {
+		t.Errorf("текст без версии или ID пользователя: %q", gotBody.Text)
+	}
+}
+
+// Отменённый контекст (закрытие приложения) прерывает отправку
+func TestSendStar_ContextCanceled(t *testing.T) {
+	origToken := botToken
+	origChat := chatID
+	defer func() {
+		botToken = origToken
+		chatID = origChat
+	}()
+	botToken = "test-token"
+	chatID = "12345"
+
+	client := &Client{httpClient: &http.Client{Transport: &mockTransport{
+		handler: func(req *http.Request) (*http.Response, error) {
+			return nil, req.Context().Err()
+		},
+	}}}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := client.SendStar(ctx, "user-123", "1.0.0")
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("SendStar() error = %v, want context.Canceled", err)
+	}
+	if strings.Contains(err.Error(), "test-token") {
+		t.Errorf("токен в тексте ошибки: %v", err)
 	}
 }
 
@@ -148,7 +202,7 @@ func TestSendStar_HTTPError(t *testing.T) {
 		httpClient: &http.Client{Transport: transport},
 	}
 
-	err := client.SendStar("user-123", "1.0.0")
+	err := client.SendStar(context.Background(), "user-123", "1.0.0")
 	if err == nil {
 		t.Fatal("expected error on HTTP 403")
 	}
@@ -183,7 +237,7 @@ func TestSendStar_TransportErrorDoesNotLeakToken(t *testing.T) {
 		httpClient: &http.Client{Transport: transport},
 	}
 
-	err := client.SendStar("user-123", "1.0.0")
+	err := client.SendStar(context.Background(), "user-123", "1.0.0")
 	if err == nil {
 		t.Fatal("expected error on transport failure")
 	}
@@ -273,7 +327,7 @@ func TestSendStar_OKWithoutConfirmation(t *testing.T) {
 				},
 			}}}
 
-			if err := client.SendStar("user-123", "1.0.0"); err == nil {
+			if err := client.SendStar(context.Background(), "user-123", "1.0.0"); err == nil {
 				t.Fatal("expected error when Telegram did not confirm sending")
 			}
 		})
@@ -295,7 +349,7 @@ func TestSendStar_HTTPErrorBodyDoesNotLeakToken(t *testing.T) {
 		},
 	}}}
 
-	err := client.SendStar("user-123", "1.0.0")
+	err := client.SendStar(context.Background(), "user-123", "1.0.0")
 	if err == nil {
 		t.Fatal("expected error on HTTP 502")
 	}

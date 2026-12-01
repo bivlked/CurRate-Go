@@ -42,26 +42,38 @@ func decimalRat(x float64) *big.Rat {
 	return r
 }
 
+// maxExactKopecks - предел, до которого float64 хранит сумму с копейками
+// точно: 2^53 копеек. Выше шаг float64 больше копейки, и 807225000000000.81
+// превратился бы в ...0.8
+const maxExactKopecks = float64(1<<53) / 100
+
+// roundKopecks округляет точное значение до копеек (половина - от нуля)
+// и возвращает ближайший float64. В пределах maxExactKopecks его кратчайшая
+// запись совпадает с округлённым десятичным значением
+func roundKopecks(x *big.Rat) float64 {
+	rounded, _ := new(big.Rat).SetString(x.FloatString(2))
+	result, _ := rounded.Float64()
+	return result
+}
+
+// roundCents округляет введённую сумму до сотых десятично: 1234.567 -> 1234.57.
+// Конвертация идёт именно по этой сумме, её же показывает строка результата
+func roundCents(amount float64) float64 {
+	return roundKopecks(decimalRat(amount))
+}
+
 // multiplyKopecks перемножает сумму и курс точно и округляет до копеек
 // (половина копейки - вверх): 10 * 80.7225 = 807.225 -> 807.23.
 // Умножение float64 дало бы 807.2249999... и потерю копейки
 func multiplyKopecks(amount, rate float64) float64 {
-	product := new(big.Rat).Mul(decimalRat(amount), decimalRat(rate))
-	// FloatString(2) округляет половину от нуля; Float64 даёт ближайший
-	// float64 (для слишком большого произведения - ±Inf)
-	rounded, _ := new(big.Rat).SetString(product.FloatString(2))
-	result, _ := rounded.Float64()
-	return result
+	return roundKopecks(new(big.Rat).Mul(decimalRat(amount), decimalRat(rate)))
 }
 
 // SubtractKopecks возвращает разность двух сумм в рублях (a - b), посчитанную
 // десятично и округлённую до копеек: 80538.10 - 79901.20 = 636.90 ровно,
 // а float64 дал бы 636.9000000000087
 func SubtractKopecks(a, b float64) float64 {
-	diff := new(big.Rat).Sub(decimalRat(a), decimalRat(b))
-	rounded, _ := new(big.Rat).SetString(diff.FloatString(2))
-	result, _ := rounded.Float64()
-	return result
+	return roundKopecks(new(big.Rat).Sub(decimalRat(a), decimalRat(b)))
 }
 
 // divideNominal делит курс за nominal единиц на nominal десятично и

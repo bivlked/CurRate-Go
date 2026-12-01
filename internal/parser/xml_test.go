@@ -277,7 +277,7 @@ func TestParseXML_UsesXMLDate(t *testing.T) {
 	}
 }
 
-// TestParseXML_NoSupportedRates проверяет, что при отсутствии валидных курсов возвращается ошибка
+// TestParseXML_NoSupportedRates: USD и EUR есть, но ни один не разобрался - ошибка формата ответа
 func TestParseXML_NoSupportedRates(t *testing.T) {
 	date := testPastDateUTC()
 	dateStr := formatCBRDate(date)
@@ -310,11 +310,16 @@ func TestParseXML_NoSupportedRates(t *testing.T) {
 
 	_, err := ParseXML(reader, date)
 	if err == nil {
-		t.Fatal("Ожидалась ошибка ErrNoXMLRates")
+		t.Fatal("Ожидалась ошибка ErrInvalidXMLRate")
 	}
 
-	if !errors.Is(err, ErrNoXMLRates) {
-		t.Errorf("Ожидалась ошибка ErrNoXMLRates, получена %v", err)
+	// USD и EUR в ответе есть, но не разобрались: это сбой формата ответа,
+	// пользователь не должен увидеть «ЦБ не публиковал курс»
+	if !errors.Is(err, ErrInvalidXMLRate) {
+		t.Errorf("Ожидалась ошибка ErrInvalidXMLRate, получена %v", err)
+	}
+	if errors.Is(err, ErrNoXMLRates) {
+		t.Errorf("Ошибка не должна быть ErrNoXMLRates: %v", err)
 	}
 }
 

@@ -843,6 +843,79 @@ func TestConverter_Convert_AmountTooLarge(t *testing.T) {
 	}
 }
 
+// Сумма с тремя и более знаками после запятой считается по сумме, округлённой
+// до сотых: строка результата показывает $1 234,57, и проверка на калькуляторе
+// 1234.57 * 80 должна дать ровно итог. Раньше считалось по 1234.567 (98 765,36)
+func TestConverter_Convert_RoundsSourceAmountToCents(t *testing.T) {
+	date := testPastDateUTC()
+	rateData := models.NewRateData(date)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80, Nominal: 1, Date: date})
+	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
+
+	tests := []struct {
+		amount     float64
+		wantSource float64
+		wantTarget float64
+		wantStr    string
+	}{
+		{1234.567, 1234.57, 98765.60, "98 765,60 руб. ($1 234,57 по курсу 80,0000)"},
+		{1234.564, 1234.56, 98764.80, "98 764,80 руб. ($1 234,56 по курсу 80,0000)"},
+		{0.005, 0.01, 0.80, "0,80 руб. ($0,01 по курсу 80,0000)"},
+	}
+	for _, tt := range tests {
+		result, err := converter.Convert(context.Background(), tt.amount, models.USD, date)
+		if err != nil {
+			t.Fatalf("Convert(%v) error = %v", tt.amount, err)
+		}
+		if result.SourceAmount != tt.wantSource || result.TargetAmount != tt.wantTarget || result.FormattedStr != tt.wantStr {
+			t.Errorf("Convert(%v) = (%v, %v, %q), want (%v, %v, %q)", tt.amount,
+				result.SourceAmount, result.TargetAmount, result.FormattedStr, tt.wantSource, tt.wantTarget, tt.wantStr)
+		}
+	}
+}
+
+// Сумма меньше 0,01 после округления - ноль: такую конвертацию отвергаем,
+// а не показываем «$0,00 = 0,00 руб.»
+func TestConverter_Convert_AmountTooSmall(t *testing.T) {
+	date := testPastDateUTC()
+	rateData := models.NewRateData(date)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80, Nominal: 1, Date: date})
+	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
+
+	_, err := converter.Convert(context.Background(), 0.004, models.USD, date)
+	if !errors.Is(err, ErrAmountTooSmall) {
+		t.Fatalf("Convert(0.004) error = %v, want ErrAmountTooSmall", err)
+	}
+}
+
+// float64 хранит копейки точно только до 2^53/100 (около 9e13). Выше результат
+// терял бы копейки (807225000000000.81 -> ...0.8), поэтому такие суммы отвергаем
+func TestConverter_Convert_KopeckPrecisionLimit(t *testing.T) {
+	date := testPastDateUTC()
+	rateData := models.NewRateData(date)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80.7225, Nominal: 1, Date: date})
+	rateData.AddRate(models.ExchangeRate{Currency: models.EUR, Rate: 94.5, Nominal: 1, Date: date})
+	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
+	ctx := context.Background()
+
+	// Результат за пределом точности
+	if _, err := converter.Convert(ctx, 10000000000000.01, models.USD, date); !errors.Is(err, ErrAmountTooLarge) {
+		t.Errorf("Convert(1e13 USD) error = %v, want ErrAmountTooLarge", err)
+	}
+	// Сама сумма за пределом, даже в рублях по курсу 1
+	if _, err := converter.Convert(ctx, 1e14, models.RUB, date); !errors.Is(err, ErrAmountTooLarge) {
+		t.Errorf("Convert(1e14 RUB) error = %v, want ErrAmountTooLarge", err)
+	}
+	// В пределе копейки точные: 100 000 000 000,01 * 80,7225 = 8 072 250 000 000,81
+	result, err := converter.Convert(ctx, 100000000000.01, models.USD, date)
+	if err != nil {
+		t.Fatalf("Convert(1e11 USD) error = %v", err)
+	}
+	if want := "8 072 250 000 000,81 руб. ($100 000 000 000,01 по курсу 80,7225)"; result.FormattedStr != want {
+		t.Errorf("FormattedStr = %q, want %q", result.FormattedStr, want)
+	}
+}
+
 // Результат для экрана (TargetAmount) и строка для буфера обмена должны
 // совпадать до копейки: обе берутся из одного округлённого значения
 func TestConverter_Convert_RoundsToKopecks(t *testing.T) {

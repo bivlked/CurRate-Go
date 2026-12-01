@@ -589,6 +589,17 @@ func TestTranslateError(t *testing.T) {
 			want: "Сумма слишком велика",
 		},
 		{
+			name: "ErrAmountTooSmall",
+			err:  converter.ErrAmountTooSmall,
+			want: "Сумма должна быть не меньше 0,01",
+		},
+		{
+			// USD и EUR в ответе есть, но значения не разобрались
+			name: "ErrInvalidXMLRate в цепочке ErrFetchRates",
+			err:  fmt.Errorf("%w: %w", converter.ErrFetchRates, fmt.Errorf("parse: %w", parser.ErrInvalidXMLRate)),
+			want: "ЦБ РФ вернул некорректный ответ. Попробуйте позже.",
+		},
+		{
 			// EUR до 1999 года: ответ ЦБ есть, но курса валюты в нём нет
 			name: "ErrRateNotFound",
 			err:  fmt.Errorf("%w: EUR", converter.ErrRateNotFound),
