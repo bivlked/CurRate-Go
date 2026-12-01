@@ -12,7 +12,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'scr
 
 function loadUtils(globals = {}) {
     const context = vm.createContext({ ...globals });
-    vm.runInContext(source, context);
+    vm.runInContext(source, context, { filename: path.join(__dirname, '..', '..', 'frontend', 'scripts', 'utils.js') });
     return context;
 }
 

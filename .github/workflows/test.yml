@@ -42,7 +42,7 @@ jobs:
 
       - name: Run frontend tests
         if: matrix.os == 'ubuntu-latest'
-        run: node --test tests/frontend/*.test.js
+        run: node --test --experimental-test-coverage tests/frontend/*.test.js
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7
