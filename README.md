@@ -125,7 +125,7 @@ gh attestation verify CurRate.exe -R bivlked/CurRate-Go
 
 ## Для разработчиков
 
-Go получает и разбирает XML ЦБ, кэширует курсы и считает суммы. Интерфейс написан на чистом HTML, CSS и JavaScript без фреймворков и npm-зависимостей, окно даёт [Wails v2](https://wails.io/).
+Go получает и разбирает XML ЦБ, кэширует курсы и считает суммы. Интерфейс написан на чистом HTML, CSS и JavaScript без фреймворков и npm-зависимостей, окно даёт [Wails v2](https://v2.wails.io/).
 
 ```bash
 git clone https://github.com/bivlked/CurRate-Go.git
@@ -165,6 +165,6 @@ wails build -clean                                          # сборка build
 
 Иван Бондарев ([@bivlked](https://github.com/bivlked)). Код распространяется по лицензии [MIT](LICENSE).
 
-Это Go-версия моей программы [CurRate на Python](https://github.com/bivlked/CurRate). Курсы предоставляет [Банк России](https://www.cbr.ru/development/sxml/), интерфейс работает на [Wails](https://wails.io/).
+Это Go-версия моей программы [CurRate на Python](https://github.com/bivlked/CurRate). Курсы предоставляет [Банк России](https://www.cbr.ru/development/sxml/), интерфейс работает на [Wails](https://v2.wails.io/).
 
 Если программа пригодилась, поставьте звезду репозиторию или нажмите «Послать звезду!» в окне «О программе».

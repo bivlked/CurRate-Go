@@ -1,0 +1,37 @@
+name: External links
+
+# Внешние ссылки в документации. Не на каждый PR: чужие сайты падают сами по
+# себе, и красный PR из-за них только мешает. Раз в неделю, вручную и в PR,
+# которые меняют саму проверку.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/links.yml
+      - lychee.toml
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Живые документы: корень, docs/ и .github/ без подпапок. Архив планов
+      # docs/archive/ и тексты прошлых релизов .github/release-notes/ не
+      # проверяются: это история, ссылки в ней не правим.
+      - name: Check external links
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          args: --config lychee.toml --no-progress './*.md' 'docs/*.md' '.github/*.md'
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

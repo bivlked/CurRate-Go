@@ -18,6 +18,7 @@ go vet ./...
 go test -p 4 ./...                       # с gcc лучше go test -p 4 -race ./...
 node --test tests/frontend/*.test.js
 golangci-lint run
+python scripts/check-docs.py             # если меняли документы
 ```
 
 Если меняли `internal/parser`, прогоните и тест с живым API ЦБ: `go test -tags integration ./internal/parser/`. Подробнее о тестах - в [testing.md](docs/testing.md).
@@ -28,9 +29,10 @@ golangci-lint run
 - `gofmt` и линтер чистые;
 - если изменение видно пользователю, оно записано в `CHANGELOG.md` в раздел `[Unreleased]`;
 - если поменялось поведение, описанное в `docs/`, документ поправлен в том же PR;
+- в текстах дефис `-`, а не длинное или среднее тире: `check-docs.py` их не пропустит;
 - если менялся интерфейс, в PR есть скриншоты до и после.
 
-CI на PR гоняет тесты на Ubuntu (с `-race`) и Windows, сборку, линтер, CodeQL и govulncheck. Мержу, когда всё зелёное.
+CI на PR гоняет тесты на Ubuntu (с `-race`) и Windows, сборку, линтер, CodeQL, govulncheck и проверку документов. Мержу, когда всё зелёное.
 
 ## Код
 

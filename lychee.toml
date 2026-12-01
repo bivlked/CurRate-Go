@@ -1,0 +1,10 @@
+# Настройки проверки внешних ссылок (.github/workflows/links.yml).
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+# 429: сайт просит не спешить, ссылка при этом живая.
+accept = ["200..=299", "429"]
+# Форма security advisory без входа в GitHub отвечает ошибкой.
+exclude = [
+  '^https://github\.com/bivlked/CurRate-Go/security/advisories/new',
+]

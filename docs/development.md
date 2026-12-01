@@ -8,7 +8,7 @@
 |------------|--------|-------|
 | Windows | 10 (22H2) или 11 | Сборка и запуск exe |
 | [Go](https://go.dev/dl/) | 1.27 | Компилятор, версия задана в `go.mod` |
-| [Wails CLI](https://wails.io/docs/gettingstarted/installation) | та же, что `wailsapp/wails/v2` в `go.mod`, сейчас v2.17.1 | Сборка и запуск в режиме разработки |
+| [Wails CLI](https://v2.wails.io/docs/gettingstarted/installation) | та же, что `wailsapp/wails/v2` в `go.mod`, сейчас v2.17.1 | Сборка и запуск в режиме разработки |
 | WebView2 Runtime | любая актуальная | Окно программы, в Windows 11 уже есть |
 | [Node.js](https://nodejs.org/) | 20 или новее | Тесты интерфейса, npm не нужен |
 | [golangci-lint](https://golangci-lint.run/) | v2.15, как в CI | Линтер |
@@ -117,6 +117,7 @@ go test -p 4 ./...                                  # тесты Go
 go test -p 4 -race ./...                            # с детектором гонок, нужен gcc
 node --test tests/frontend/*.test.js                # тесты интерфейса
 golangci-lint run                                   # линтер
+python scripts/check-docs.py                        # ссылки, якоря и тире в документах
 go test -tags integration ./internal/parser/        # с живым API ЦБ, если менялся parser
 ```
 
@@ -132,6 +133,8 @@ go test -tags integration ./internal/parser/        # с живым API ЦБ, е
 | `build.yml` | push в main, PR | `wails build -clean` на Windows, exe выкладывается артефактом на 7 дней |
 | `lint.yml` | push в main, PR | golangci-lint v2.15 |
 | `security.yml` | push в main, PR, по воскресеньям | CodeQL для Go и JavaScript, govulncheck |
+| `docs.yml` | push в main, PR | `scripts/check-docs.py`: относительные ссылки и якоря во всех `.md`, тире вместо дефиса. На PR ещё `scripts/check-markers.sh`: служебные метки и трейлеры соавторов в коммитах, добавленных строках, заголовке и описании PR |
+| `links.yml` | по понедельникам, вручную, PR с правкой самой проверки | Внешние ссылки в `.md` корня, `docs/` и `.github/` через [lychee](https://lychee.cli.rs/), настройки в `lychee.toml`. Архив `docs/archive/` и тексты прошлых релизов не проверяются |
 | `release.yml` | тег `v*` | Сборка, UPX, checksums, аттестация, релиз |
 
 Dependabot раз в неделю предлагает обновления Go-модулей и actions, `golang.org/x/*` и actions приходят группами. PR Dependabot по `go.mod` часто конфликтуют друг с другом: после мержа одного напишите в остальных `@dependabot rebase` и дождитесь CI. Алерты по `labstack/echo/v4` касаются dev-сервера Wails, в exe этот пакет не попадает (`go list -deps . | grep labstack` пусто), а исправления есть только в echo v5.

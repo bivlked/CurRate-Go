@@ -1,6 +1,6 @@
 # Как устроен CurRate-Go
 
-CurRate-Go - настольная программа для Windows на Go и [Wails v2](https://wails.io/). Go получает курсы с сайта ЦБ РФ, кэширует их и считает суммы, интерфейс написан на чистом HTML, CSS и JavaScript без фреймворков и npm-зависимостей. Wails показывает интерфейс в WebView2 и даёт JavaScript вызывать методы Go.
+CurRate-Go - настольная программа для Windows на Go и [Wails v2](https://v2.wails.io/). Go получает курсы с сайта ЦБ РФ, кэширует их и считает суммы, интерфейс написан на чистом HTML, CSS и JavaScript без фреймворков и npm-зависимостей. Wails показывает интерфейс в WebView2 и даёт JavaScript вызывать методы Go.
 
 ## Компоненты
 
