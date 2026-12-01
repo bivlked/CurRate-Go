@@ -111,7 +111,7 @@ The exe is not code-signed yet. I have applied to [SignPath Foundation](https://
 
 ## For developers
 
-Go fetches and parses the CBR XML, caches the rates and does the math. The interface is plain HTML, CSS and JavaScript with no frameworks and no npm dependencies, and [Wails v2](https://wails.io/) provides the window.
+Go fetches and parses the CBR XML, caches the rates and does the math. The interface is plain HTML, CSS and JavaScript with no frameworks and no npm dependencies, and [Wails v2](https://v2.wails.io/) provides the window.
 
 ```bash
 git clone https://github.com/bivlked/CurRate-Go.git
@@ -133,6 +133,6 @@ Please report vulnerabilities privately through [Security advisories](https://gi
 
 Ivan Bondarev ([@bivlked](https://github.com/bivlked)). MIT [license](LICENSE).
 
-This is the Go version of my [CurRate in Python](https://github.com/bivlked/CurRate). Exchange rates are provided by the [Bank of Russia](https://www.cbr.ru/development/sxml/), the window runs on [Wails](https://wails.io/).
+This is the Go version of my [CurRate in Python](https://github.com/bivlked/CurRate). Exchange rates are provided by the [Bank of Russia](https://www.cbr.ru/development/sxml/), the window runs on [Wails](https://v2.wails.io/).
 
 If the app is useful to you, star the repository or press «Послать звезду!» in the About window.

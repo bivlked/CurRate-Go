@@ -8,7 +8,7 @@
 |------------|--------|-------|
 | Windows | 10 (22H2) или 11 | Сборка и запуск exe |
 | [Go](https://go.dev/dl/) | 1.27 | Компилятор, версия задана в `go.mod` |
-| [Wails CLI](https://wails.io/docs/gettingstarted/installation) | та же, что `wailsapp/wails/v2` в `go.mod`, сейчас v2.17.1 | Сборка и запуск в режиме разработки |
+| [Wails CLI](https://v2.wails.io/docs/gettingstarted/installation) | та же, что `wailsapp/wails/v2` в `go.mod`, сейчас v2.17.1 | Сборка и запуск в режиме разработки |
 | WebView2 Runtime | любая актуальная | Окно программы, в Windows 11 уже есть |
 | [Node.js](https://nodejs.org/) | 20 или новее | Тесты интерфейса, npm не нужен |
 | [golangci-lint](https://golangci-lint.run/) | v2.15, как в CI | Линтер |
