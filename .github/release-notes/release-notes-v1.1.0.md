@@ -115,11 +115,11 @@ wails build -upx
 
 ## 📚 Документация
 
-- **[README.md](README.md)** - Обзор проекта и быстрый старт
-- **[CHANGELOG.md](CHANGELOG.md)** - Полная история изменений
-- **[Руководство пользователя](docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md)** - Как использовать приложение
-- **[Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md)** - Как разрабатывать и собирать
-- **[Архитектура](docs/ARCHITECTURE.md)** - Архитектура системы
+- **[README.md](https://github.com/bivlked/CurRate-Go/blob/main/README.md)** - Обзор проекта и быстрый старт
+- **[CHANGELOG.md](https://github.com/bivlked/CurRate-Go/blob/main/CHANGELOG.md)** - Полная история изменений
+- **[Руководство пользователя](https://github.com/bivlked/CurRate-Go/blob/main/docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md)** - Как использовать приложение
+- **[Руководство разработчика](https://github.com/bivlked/CurRate-Go/blob/main/docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md)** - Как разрабатывать и собирать
+- **[Архитектура](https://github.com/bivlked/CurRate-Go/blob/main/docs/ARCHITECTURE.md)** - Архитектура системы
 
 ---
 
@@ -132,7 +132,7 @@ wails build -upx
 
 ## 📝 Полная история изменений
 
-См. [CHANGELOG.md](CHANGELOG.md) для детальной истории изменений.
+См. [CHANGELOG.md](https://github.com/bivlked/CurRate-Go/blob/main/CHANGELOG.md) для детальной истории изменений.
 
 ---
 

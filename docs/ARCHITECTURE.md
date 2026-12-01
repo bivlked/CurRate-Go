@@ -64,6 +64,7 @@ CurRate-Go построен на многослойной архитектуре
 - `frontend/scripts/` - JavaScript логика
 - `main_gui.go` - Точка входа для GUI
 - `internal/app/app.go` - Go backend для Wails bindings
+- `internal/window/` - подгонка высоты окна под рабочую область монитора (Win32 `MonitorFromWindow`, `GetMonitorInfoW`, `GetDpiForWindow`): на низких экранах окно уменьшается, а интерфейс прокручивается
 
 **Взаимодействие:**
 - Frontend вызывает методы Go через Wails Runtime
@@ -113,7 +114,7 @@ CurRate-Go построен на многослойной архитектуре
 
 **Особенности:**
 - Поддержка кодировки windows-1251 (конвертация в UTF-8)
-- Exponential backoff retry (1s, 2s, 4s)
+- Повтор с exponential backoff: 3 попытки, паузы 1s и 2s
 - Обработка HTTP редиректов
 - Таймауты и обработка ошибок
 
@@ -162,6 +163,10 @@ internal/
 ├── telegram/       # Интеграция с Telegram Bot API
 │   ├── telegram.go     # Отправка уведомлений
 │   └── userid.go       # Генерация анонимного user ID
+├── window/         # Высота окна под рабочую область монитора
+│   ├── fit.go              # FitHeight: расчёт высоты с учётом DPI
+│   ├── workarea_windows.go # Win32: MonitorFromWindow, GetMonitorInfoW, GetDpiForWindow
+│   └── workarea_other.go   # Заглушка для не-Windows сборок
 └── app/            # Wails backend (App.go)
 ```
 
@@ -224,7 +229,7 @@ internal/
 
 ## Связанные документы
 
-- **[03-АРХИТЕКТУРНЫЙ-ДИЗАЙН.md](03-АРХИТЕКТУРНЫЙ-ДИЗАЙН.md)** - Детальный архитектурный дизайн
+- **[03-АРХИТЕКТУРНЫЙ-ДИЗАЙН.md](archive/03-АРХИТЕКТУРНЫЙ-ДИЗАЙН.md)** - исходный архитектурный дизайн (архив, декабрь 2025)
 - **[12-WAILS-GUI-АРХИТЕКТУРА.md](12-WAILS-GUI-АРХИТЕКТУРА.md)** - Архитектура GUI компонента
 - **[README.md](../README.md)** - Обзор проекта
 

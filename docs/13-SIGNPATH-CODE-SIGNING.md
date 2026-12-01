@@ -1,6 +1,8 @@
 # 🔏 Настройка подписи кода через SignPath Foundation
 
-> **Руководство по получению и настройке бесплатного сертификата подписи кода для Open Source проектов**
+> **Как я планирую подключить бесплатную подпись кода для CurRate-Go**
+
+> **Текущее состояние (2026-12-01):** заявка в SignPath Foundation пока не одобрена, релизы CurRate-Go **не подписаны**. Шаблон workflow с подписью лежит в [`docs/release-with-signing.yml.template`](release-with-signing.yml.template) и не используется. Проверить, что `CurRate.exe` собран в GitHub Actions из этого репозитория, уже можно через build attestation (см. [ниже](#-что-есть-уже-сейчас-build-attestation)).
 
 ---
 
@@ -26,9 +28,9 @@
 
 **CurRate-Go соответствует всем требованиям:**
 - ✅ MIT License
-- ✅ Активная разработка (v1.0.0, v1.1.0)
+- ✅ Активная разработка (последний релиз v2.1.0)
 - ✅ Публичный репозиторий на GitHub
-- ✅ Code Signing Policy добавлена в README
+- ✅ Раздел о подписи кода есть в README
 
 ---
 
@@ -82,7 +84,7 @@ The project meets all Code of Conduct requirements:
 - OSI-approved license (MIT)
 - Active maintenance with recent releases
 - Open source with full source code available
-- Code Signing Policy has been added to README
+- A code signing section is present in README
 
 Please find the completed OSSRequestForm-v4.xlsx attached.
 
@@ -116,16 +118,13 @@ SignPath обычно отвечает в течение **3-7 рабочих д
 
 ### 3. Активация workflow с подписью
 
-1. Удалите текущий `.github/workflows/release.yml`
-2. Переименуйте `.github/workflows/release-with-signing.yml.template` в `release.yml`
-3. Закоммитьте изменения
+Только после одобрения заявки: скопировать шаблон поверх текущего release workflow, сверить с ним шаги (checksums, attestation, release notes) и закоммитить.
 
 ```bash
-git mv .github/workflows/release.yml .github/workflows/release-old.yml
-git mv .github/workflows/release-with-signing.yml.template .github/workflows/release.yml
-git add .
-git commit -m "feat: enable SignPath code signing for releases"
-git push
+cp docs/release-with-signing.yml.template .github/workflows/release.yml
+git diff .github/workflows/release.yml   # проверить, что ничего нужного не потерялось
+git add .github/workflows/release.yml
+git commit -m "feat: подпись релизов через SignPath"
 ```
 
 ---
@@ -161,6 +160,18 @@ git push
 
 ---
 
+## ✅ Что есть уже сейчас: build attestation
+
+Release workflow уже публикует для `CurRate.exe` подтверждение происхождения сборки (GitHub build provenance attestation). Это не подпись Authenticode и SmartScreen её не учитывает, но она показывает, что файл собран в GitHub Actions из этого репозитория. Проверка (нужен GitHub CLI):
+
+```powershell
+gh attestation verify CurRate.exe -R bivlked/CurRate-Go
+```
+
+Кроме того, в каждом релизе есть `checksums.txt` с SHA256 файла.
+
+---
+
 ## 📊 Origin Verification
 
 SignPath использует **Origin Verification** для гарантии того, что:
@@ -170,7 +181,7 @@ SignPath использует **Origin Verification** для гарантии т
 3. ✅ Исходный код соответствует тегу релиза
 4. ✅ Никакие изменения не внесены между сборкой и подписью
 
-Это обеспечивает **максимальный уровень доверия** к подписанным файлам.
+Так подпись получает только то, что собрано из публичного кода.
 
 ---
 
@@ -180,7 +191,7 @@ SignPath использует **Origin Verification** для гарантии т
 
 **UPX-сжатие несовместимо с подписью кода.** SignPath требует оригинальный PE файл. Если нужна компрессия, она должна применяться **после** подписи, но это может сломать подпись.
 
-**Рекомендация:** Отказаться от UPX в пользу подписи кода. Размер файла увеличится (~20-25 MB вместо ~10 MB), но приложение будет доверенным.
+**Решение:** когда подпись заработает, от UPX откажусь. Сейчас release workflow сжимает exe через UPX.
 
 ### Время подписи
 
@@ -201,13 +212,12 @@ SignPath использует **Origin Verification** для гарантии т
 
 | Этап | Статус |
 |------|--------|
-| Code Signing Policy в README | ✅ Добавлено |
-| Форма заявки | ⏳ Готова к заполнению |
-| Отправка заявки | ⏳ Ожидает |
-| Одобрение SignPath | ⏳ Ожидает |
-| Настройка GitHub | ⏳ Ожидает |
-| Первый подписанный релиз | ⏳ Ожидает |
+| Раздел о подписи в README | ✅ Есть |
+| Build attestation в релизах | ✅ Работает |
+| Одобрение SignPath | ⏳ Пока нет |
+| Настройка GitHub | ⏳ После одобрения |
+| Первый подписанный релиз | ⏳ После одобрения |
 
 ---
 
-*Документ создан: 2026-01-11*
+*Документ создан: 2026-01-11, обновлён: 2026-12-01*

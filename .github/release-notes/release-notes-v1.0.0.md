@@ -118,13 +118,13 @@ build.bat prod-upx
 
 ## 📚 Документация
 
-- **[README.md](README.md)** - Обзор проекта и быстрый старт
-- **[Архитектура](docs/ARCHITECTURE.md)** - Архитектура системы
-- **[Производительность](docs/PERFORMANCE.md)** - Benchmarks и оптимизации
-- **[Тестирование](docs/TESTING.md)** - Покрытие тестами
-- **[Roadmap](docs/ROADMAP.md)** - Планы развития
-- **[Руководство пользователя](docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md)** - Как использовать приложение
-- **[Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md)** - Как разрабатывать и собирать
+- **[README.md](https://github.com/bivlked/CurRate-Go/blob/main/README.md)** - Обзор проекта и быстрый старт
+- **[Архитектура](https://github.com/bivlked/CurRate-Go/blob/main/docs/ARCHITECTURE.md)** - Архитектура системы
+- **[Производительность](https://github.com/bivlked/CurRate-Go/blob/main/docs/PERFORMANCE.md)** - Benchmarks и оптимизации
+- **[Тестирование](https://github.com/bivlked/CurRate-Go/blob/main/docs/TESTING.md)** - Покрытие тестами
+- **[Roadmap](https://github.com/bivlked/CurRate-Go/blob/main/docs/ROADMAP.md)** - Планы развития
+- **[Руководство пользователя](https://github.com/bivlked/CurRate-Go/blob/main/docs/09-WAILS-GUI-РУКОВОДСТВО-ПОЛЬЗОВАТЕЛЯ.md)** - Как использовать приложение
+- **[Руководство разработчика](https://github.com/bivlked/CurRate-Go/blob/main/docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md)** - Как разрабатывать и собирать
 
 ---
 
@@ -137,7 +137,7 @@ build.bat prod-upx
 
 ## 📝 Полная история изменений
 
-См. [CHANGELOG.md](CHANGELOG.md) для детальной истории изменений.
+См. [CHANGELOG.md](https://github.com/bivlked/CurRate-Go/blob/main/CHANGELOG.md) для детальной истории изменений.
 
 ---
 
