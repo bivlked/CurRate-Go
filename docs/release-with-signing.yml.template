@@ -79,6 +79,10 @@ jobs:
   sign:
     needs: build
     runs-on: ubuntu-latest
+    # SignPath читает job и скачивает артефакт через GitHub API токеном workflow
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - name: Submit signing request
