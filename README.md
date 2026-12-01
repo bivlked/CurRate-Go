@@ -11,7 +11,6 @@
 [![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9)](https://github.com/bivlked/CurRate-Go/releases)
 [![Tests](https://github.com/bivlked/CurRate-Go/actions/workflows/test.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/test.yml)
 [![Build](https://github.com/bivlked/CurRate-Go/actions/workflows/build.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/build.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/bivlked/CurRate-Go)](https://goreportcard.com/report/github.com/bivlked/CurRate-Go)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 ### [⬇ Скачать CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
@@ -21,8 +20,6 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/screenshot-start.png" alt="CurRate-Go при запуске: курс доллара ЦБ РФ на сегодня, календарь и логотип" width="300">
-  &nbsp;&nbsp;
   <img src="docs/images/screenshot-result.png" alt="CurRate-Go: 1500 долларов в рублях по курсу ЦБ РФ и сравнение с курсом на референсную дату" width="300">
 </p>
 
