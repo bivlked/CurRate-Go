@@ -111,7 +111,7 @@ func (c *Converter) Convert(ctx context.Context, amount float64, currency models
 	if amount <= 0 {
 		return nil, ErrAmountTooSmall
 	}
-	if amount > maxExactKopecks {
+	if amount >= maxExactKopecks {
 		return nil, ErrAmountTooLarge
 	}
 
@@ -133,7 +133,7 @@ func (c *Converter) Convert(ctx context.Context, amount float64, currency models
 
 	// Конвертация: точное произведение, округлённое до копеек
 	resultRUB := multiplyKopecks(amount, rate)
-	if resultRUB > maxExactKopecks {
+	if resultRUB >= maxExactKopecks {
 		return nil, ErrAmountTooLarge
 	}
 

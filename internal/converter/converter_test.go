@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"math"
+	"math/big"
+	"math/rand/v2"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -866,31 +869,62 @@ func TestConverter_Convert_AmountTooSmall(t *testing.T) {
 	}
 }
 
-// float64 хранит копейки точно только до 2^53/100 (около 9e13). Выше результат
-// терял бы копейки (807225000000000.81 -> ...0.8), поэтому такие суммы отвергаем
+// float64 восстанавливает копейки без потерь только до 15 значащих цифр,
+// то есть для сумм меньше 10^13. Выше результат терял бы копейку:
+// 1 000 000 000 000,05 * 80,7225 = 80 722 500 000 004,036 -> должно быть ...,04,
+// а через float64 выходило ...,05. Такие суммы отвергаем
 func TestConverter_Convert_KopeckPrecisionLimit(t *testing.T) {
 	date := testPastDateUTC()
 	rateData := models.NewRateData(date)
 	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80.7225, Nominal: 1, Date: date})
-	rateData.AddRate(models.ExchangeRate{Currency: models.EUR, Rate: 94.5, Nominal: 1, Date: date})
 	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
 	ctx := context.Background()
 
-	// Результат за пределом точности
-	if _, err := converter.Convert(ctx, 10000000000000.01, models.USD, date); !errors.Is(err, ErrAmountTooLarge) {
-		t.Errorf("Convert(1e13 USD) error = %v, want ErrAmountTooLarge", err)
+	// Результат за пределом точности (пример, где float64 менял копейку)
+	if _, err := converter.Convert(ctx, 1000000000000.05, models.USD, date); !errors.Is(err, ErrAmountTooLarge) {
+		t.Errorf("Convert(1e12 USD) error = %v, want ErrAmountTooLarge", err)
 	}
 	// Сама сумма за пределом, даже в рублях по курсу 1
-	if _, err := converter.Convert(ctx, 1e14, models.RUB, date); !errors.Is(err, ErrAmountTooLarge) {
-		t.Errorf("Convert(1e14 RUB) error = %v, want ErrAmountTooLarge", err)
+	if _, err := converter.Convert(ctx, 1e13, models.RUB, date); !errors.Is(err, ErrAmountTooLarge) {
+		t.Errorf("Convert(1e13 RUB) error = %v, want ErrAmountTooLarge", err)
 	}
-	// В пределе копейки точные: 100 000 000 000,01 * 80,7225 = 8 072 250 000 000,81
-	result, err := converter.Convert(ctx, 100000000000.01, models.USD, date)
+	// Сразу под пределом копейки точные
+	result, err := converter.Convert(ctx, 9999999999999.99, models.RUB, date)
+	if err != nil {
+		t.Fatalf("Convert(9 999 999 999 999,99 RUB) error = %v", err)
+	}
+	if want := "9 999 999 999 999,99 руб. (₽9 999 999 999 999,99 по курсу 1,0000)"; result.FormattedStr != want {
+		t.Errorf("FormattedStr = %q, want %q", result.FormattedStr, want)
+	}
+	// 100 000 000 000,01 * 80,7225 = 8 072 250 000 000,807225 -> ,81
+	result, err = converter.Convert(ctx, 100000000000.01, models.USD, date)
 	if err != nil {
 		t.Fatalf("Convert(1e11 USD) error = %v", err)
 	}
 	if want := "8 072 250 000 000,81 руб. ($100 000 000 000,01 по курсу 80,7225)"; result.FormattedStr != want {
 		t.Errorf("FormattedStr = %q, want %q", result.FormattedStr, want)
+	}
+}
+
+// Любая сумма с копейками ниже maxExactKopecks переживает roundKopecks без
+// потери копейки: проверяем по всей шкале порядков, от копеек до 10^13
+func TestRoundKopecks_ExactBelowLimit(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 2))
+	for i := 0; i < 20000; i++ {
+		// число копеек с равномерным числом цифр от 1 до 16: и ниже, и выше предела
+		digits := 1 + rng.IntN(16)
+		kopecks := rng.Int64N(int64(math.Pow10(digits)))
+		want := new(big.Rat).SetFrac64(kopecks, 100)
+		got := roundKopecks(want)
+		if got >= maxExactKopecks {
+			continue
+		}
+		if s := strconv.FormatFloat(got, 'f', 2, 64); s != want.FloatString(2) {
+			t.Fatalf("roundKopecks(%s) = %s", want.FloatString(2), s)
+		}
+		if decimalRat(got).Cmp(want) != 0 {
+			t.Fatalf("кратчайшая запись %v не равна %s", got, want.FloatString(2))
+		}
 	}
 }
 
