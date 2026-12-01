@@ -9,7 +9,7 @@
 [![Security](https://github.com/bivlked/CurRate-Go/actions/workflows/security.yml/badge.svg)](https://github.com/bivlked/CurRate-Go/actions/workflows/security.yml)
 [![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go)](https://github.com/bivlked/CurRate-Go/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total)](https://github.com/bivlked/CurRate-Go/releases)
-[![Go Version](https://img.shields.io/badge/Go-1.26-00ADD8?style=flat&logo=go)](https://go.dev/)
+[![Go Version](https://img.shields.io/badge/Go-1.27-00ADD8?style=flat&logo=go)](https://go.dev/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Coverage](https://img.shields.io/badge/coverage->90%25-brightgreen)](https://github.com/bivlked/CurRate-Go)
 [![Go Report Card](https://goreportcard.com/badge/github.com/bivlked/CurRate-Go)](https://goreportcard.com/report/github.com/bivlked/CurRate-Go)
@@ -42,7 +42,7 @@
 
 ### Требования
 
-- **Go 1.26** - [Скачать](https://go.dev/dl/)
+- **Go 1.27** - [Скачать](https://go.dev/dl/)
 - **Git** - [Скачать](https://git-scm.com/)
 - (Опционально) **Wails CLI** для сборки desktop UI - [Установка](https://wails.io/docs/gettingstarted/installation)
 
@@ -89,7 +89,7 @@ wails build
 
 ## 🖥️ Desktop GUI
 
-**CurRate-Go Desktop** - это современное настольное приложение с графическим интерфейсом, построенное на Wails v2.17.0.
+**CurRate-Go Desktop** - это современное настольное приложение с графическим интерфейсом, построенное на Wails v2.17.1.
 
 ### Ключевые особенности GUI
 
