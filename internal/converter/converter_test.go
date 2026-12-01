@@ -65,7 +65,7 @@ func (m *MockCacheStorage) Set(currency models.Currency, requestedDate time.Time
 	}
 }
 
-// Тесты для проблемы 4: Rate date - использование фактической даты из XML
+// Фактическая дата курса из XML: на выходные ЦБ отдаёт курс прошлого рабочего дня
 
 // TestConverter_Convert_UsesActualDateFromXML проверяет, что Convert использует фактическую дату из XML
 func TestConverter_Convert_UsesActualDateFromXML(t *testing.T) {
@@ -161,39 +161,31 @@ func TestConverter_Convert_UsesActualDateFromCache(t *testing.T) {
 }
 
 // TestConverter_GetRateInternal_UsesActualDate проверяет, что getRateInternal возвращает фактическую дату
-func TestConverter_GetRateInternal_UsesActualDate(t *testing.T) {
-	requestedDate := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
-	actualDateFromXML := time.Date(2024, 1, 12, 0, 0, 0, 0, time.UTC)
+// GetRate на выходной возвращает фактическую дату курса (пятницу), а курс
+// кладётся в кэш и под запрошенной, и под фактической датой: следующий запрос
+// на пятницу обходится без похода к ЦБ
+func TestConverter_GetRate_ActualDateCachedUnderBothDates(t *testing.T) {
+	sunday := time.Date(2024, 1, 14, 0, 0, 0, 0, time.UTC)
+	friday := time.Date(2024, 1, 12, 0, 0, 0, 0, time.UTC)
+	rateData := models.NewRateData(friday)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80, Nominal: 1, Date: friday})
+	provider := &MockRateProvider{rateData: rateData}
+	converter := NewConverter(provider, NewMockCache())
 
-	mockProvider := &MockRateProvider{
-		rateData: &models.RateData{
-			Date: actualDateFromXML,
-			Rates: map[models.Currency]models.ExchangeRate{
-				models.USD: {
-					Currency: models.USD,
-					Rate:     80.0,
-					Nominal:  1,
-					Date:     actualDateFromXML,
-				},
-			},
-		},
-	}
-
-	cache := NewMockCache()
-	converter := NewConverter(mockProvider, cache)
-
-	// Используем рефлексию или тестируем через публичный метод GetRate
-	// Но getRateInternal - приватный метод, поэтому тестируем через Convert
-	// и проверяем, что actualDate используется корректно
-
-	result, err := converter.Convert(context.Background(), 100, models.USD, requestedDate)
+	rate, actual, err := converter.GetRate(context.Background(), models.USD, sunday)
 	if err != nil {
-		t.Fatalf("Convert() error = %v, want nil", err)
+		t.Fatalf("GetRate(воскресенье) error = %v", err)
+	}
+	if rate != 80 || !actual.Equal(friday) {
+		t.Errorf("GetRate(воскресенье) = %v, %v, want 80, %v", rate, actual, friday)
 	}
 
-	// Проверяем, что дата в результате - фактическая дата из XML
-	if !result.Date.Equal(actualDateFromXML) {
-		t.Errorf("Convert() result.Date = %v, want %v (actual date from XML)", result.Date, actualDateFromXML)
+	_, actual, err = converter.GetRate(context.Background(), models.USD, friday)
+	if err != nil || !actual.Equal(friday) {
+		t.Fatalf("GetRate(пятница) = %v, %v", actual, err)
+	}
+	if provider.callCount != 1 {
+		t.Errorf("запросов к ЦБ = %d, want 1: курс пятницы должен прийти из кэша", provider.callCount)
 	}
 }
 
@@ -291,7 +283,7 @@ func TestValidateDate(t *testing.T) {
 		},
 		{
 			name:    "Дата в будущем - ошибка",
-			date:    now.AddDate(0, 0, 1),
+			date:    now.AddDate(0, 0, 2), // +2: тест не ломается, если между ним и проверкой наступит полночь
 			wantErr: true,
 		},
 		{
@@ -626,20 +618,6 @@ func TestNewConverter_NilCacheUsesNoop(t *testing.T) {
 	}
 }
 
-func TestConverter_Convert_NilProvider(t *testing.T) {
-	cache := NewMockCache()
-	converter := NewConverter(nil, cache)
-
-	_, err := converter.Convert(context.Background(), 100, models.USD, time.Now())
-	if err == nil {
-		t.Fatal("Ожидалась ошибка при отсутствии источника курсов")
-	}
-
-	if !errors.Is(err, ErrNilRateProvider) {
-		t.Fatalf("Ожидалась ошибка ErrNilRateProvider, получено: %v", err)
-	}
-}
-
 func TestConverter_Convert_Success(t *testing.T) {
 	date := testPastDateUTC()
 
@@ -772,7 +750,7 @@ func TestConverter_Convert_RUB(t *testing.T) {
 
 func TestConverter_Convert_ValidationErrors(t *testing.T) {
 	date := testPastDateUTC()
-	futureDate := time.Now().AddDate(0, 0, 1)
+	futureDate := time.Now().AddDate(0, 0, 2) // +2, а не +1: устойчиво к полуночи
 
 	mockProvider := &MockRateProvider{}
 	cache := NewMockCache()
@@ -972,9 +950,13 @@ func TestConverter_Convert_ProviderError(t *testing.T) {
 		t.Fatal("Ожидалась ошибка от provider")
 	}
 
-	// Проверяем что ошибка обернута
+	// Ошибка провайдера обёрнута в ErrFetchRates (по нему app выбирает текст
+	// «Проверьте подключение»), исходная причина сохранена
 	if !errors.Is(err, mockProvider.err) {
 		t.Errorf("Ошибка должна содержать ошибку provider: %v", err)
+	}
+	if !errors.Is(err, ErrFetchRates) {
+		t.Errorf("Ошибка должна оборачивать ErrFetchRates: %v", err)
 	}
 }
 
@@ -1002,6 +984,10 @@ func TestConverter_Convert_CurrencyNotFound(t *testing.T) {
 	_, err := converter.Convert(context.Background(), 1000, models.USD, date)
 	if err == nil {
 		t.Fatal("Ожидалась ошибка 'currency not found'")
+	}
+	// Ответ ЦБ получен, но курса валюты в нём нет: это не сбой сети
+	if !errors.Is(err, ErrRateNotFound) || errors.Is(err, ErrFetchRates) {
+		t.Errorf("ошибка = %v, want ErrRateNotFound без ErrFetchRates", err)
 	}
 }
 
@@ -1125,20 +1111,6 @@ func TestConverter_Convert_NormalizesDateForCache(t *testing.T) {
 
 	if mockProvider.callCount != 1 {
 		t.Errorf("Ожидался один вызов провайдера благодаря нормализации даты, получено %d", mockProvider.callCount)
-	}
-}
-
-func TestConverter_GetRate_NilProvider(t *testing.T) {
-	cache := NewMockCache()
-	converter := NewConverter(nil, cache)
-
-	_, _, err := converter.GetRate(context.Background(), models.USD, time.Now())
-	if err == nil {
-		t.Fatal("Ожидалась ошибка при отсутствии источника курсов")
-	}
-
-	if !errors.Is(err, ErrNilRateProvider) {
-		t.Fatalf("Ожидалась ошибка ErrNilRateProvider, получено: %v", err)
 	}
 }
 

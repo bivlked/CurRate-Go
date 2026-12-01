@@ -2,10 +2,12 @@ package parser
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -110,14 +112,24 @@ func TestFetchRates(t *testing.T) {
 		setTestHTTPClientFactory(t, roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			return newResponse(req, http.StatusInternalServerError, ""), nil
 		}))
+		// Паузы между попытками записываем, а не выжидаем: тест шёл 3 секунды
+		var delays []time.Duration
+		originalSleep := sleepWithContext
+		sleepWithContext = func(_ context.Context, d time.Duration) error {
+			delays = append(delays, d)
+			return nil
+		}
+		t.Cleanup(func() { sleepWithContext = originalSleep })
 
 		data, err := fetchRatesFromURL(ctx, "http://example.test", testDate)
-		if err == nil {
-			t.Fatal("Ожидалась ошибка для статуса 500")
+		if !errors.Is(err, ErrMaxRetries) || !errors.Is(err, ErrHTTPFailed) {
+			t.Fatalf("ошибка = %v, want ErrMaxRetries и ErrHTTPFailed", err)
 		}
-
 		if data != nil {
 			t.Error("Data должна быть nil при ошибке")
+		}
+		if want := []time.Duration{time.Second, 2 * time.Second}; !slices.Equal(delays, want) {
+			t.Errorf("паузы между попытками = %v, want %v", delays, want)
 		}
 	})
 
@@ -127,8 +139,8 @@ func TestFetchRates(t *testing.T) {
 		}))
 
 		data, err := fetchRatesFromURL(ctx, "http://example.test", testDate)
-		if err == nil {
-			t.Fatal("Ожидалась ошибка для невалидного XML")
+		if !errors.Is(err, ErrInvalidXML) {
+			t.Fatalf("ошибка = %v, want ErrInvalidXML", err)
 		}
 
 		if data != nil {
@@ -144,8 +156,8 @@ func TestFetchRates(t *testing.T) {
 		}))
 
 		data, err := fetchRatesFromURL(ctx, "http://example.test", testDate)
-		if err == nil {
-			t.Fatal("Ожидалась ошибка для XML без валют")
+		if !errors.Is(err, ErrNoXMLRates) {
+			t.Fatalf("ошибка = %v, want ErrNoXMLRates", err)
 		}
 
 		if data != nil {

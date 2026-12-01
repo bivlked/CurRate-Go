@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -120,8 +121,16 @@ func TestFetchXML(t *testing.T) {
 			sleepWithContext = originalSleep
 		})
 
-		// Используем невалидный URL
-		body, err := fetchXML(ctx, "http://localhost:99999")
+		// Настоящий отказ в соединении: порт, который только что освободили.
+		// Раньше здесь был порт 99999, а это ошибка разбора адреса, не сети
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatalf("net.Listen: %v", err)
+		}
+		addr := l.Addr().String()
+		l.Close()
+
+		body, err := fetchXML(ctx, "http://"+addr)
 		if err == nil {
 			body.Close()
 			t.Fatal("Ожидалась ошибка для недоступного сервера")
