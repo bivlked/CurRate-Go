@@ -45,8 +45,8 @@ function setup() {
         constructor(type, opts = {}) { this.type = type; this.bubbles = !!opts.bubbles; }
     }
     const ctx = vm.createContext({ document, console, Event: FakeEvent });
-    vm.runInContext(utilsSrc, ctx);
-    vm.runInContext(calendarSrc, ctx);
+    vm.runInContext(utilsSrc, ctx, { filename: path.join(scripts, 'utils.js') });
+    vm.runInContext(calendarSrc, ctx, { filename: path.join(scripts, 'calendar.js') });
     const run = (code) => vm.runInContext(code, ctx);
     const html = () => calendar.innerHTML;
     // Ячейка дня по дате ДД.ММ.ГГГГ: строка div целиком

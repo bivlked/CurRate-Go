@@ -264,10 +264,20 @@ type SendStarResponse struct {
 	Error   string `json:"error"`
 }
 
+// Зависимости SendStar вынесены в переменные, чтобы тесты подменяли их
+// без настоящих токенов, файла в %APPDATA% и запросов в Telegram
+var (
+	starConfigured = telegram.IsConfigured
+	starUserID     = telegram.GetOrCreateUserID
+	starSend       = func(ctx context.Context, userID, appVersion string) error {
+		return telegram.NewClient().SendStar(ctx, userID, appVersion)
+	}
+)
+
 // SendStar отправляет звезду в Telegram бот автора
 func (a *App) SendStar() SendStarResponse {
 	// Проверяем наличие Telegram-токенов (внедряются через ldflags при release-сборке)
-	if !telegram.IsConfigured() {
+	if !starConfigured() {
 		return SendStarResponse{
 			Success: false,
 			Error:   "Функция доступна только в release-версии приложения.",
@@ -275,7 +285,7 @@ func (a *App) SendStar() SendStarResponse {
 	}
 
 	// Получаем или создаем уникальный ID пользователя
-	userID, err := telegram.GetOrCreateUserID()
+	userID, err := starUserID()
 	if err != nil {
 		return SendStarResponse{
 			Success: false,
@@ -283,13 +293,12 @@ func (a *App) SendStar() SendStarResponse {
 		}
 	}
 
-	// Создаем клиент Telegram и отправляем уведомление
-	client := telegram.NewClient()
+	// Отправляем уведомление
 	ctx := a.ctx
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	err = client.SendStar(ctx, userID, AppVersion)
+	err = starSend(ctx, userID, AppVersion)
 	if err != nil {
 		return SendStarResponse{
 			Success: false,

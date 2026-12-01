@@ -48,8 +48,8 @@ function setup() {
         addEventListener: () => {}
     };
     const ctx = vm.createContext({ console, setTimeout, clearTimeout, document, window: {} });
-    vm.runInContext(utilsSrc, ctx);
-    vm.runInContext(mainSrc, ctx);
+    vm.runInContext(utilsSrc, ctx, { filename: path.join(scripts, 'utils.js') });
+    vm.runInContext(mainSrc, ctx, { filename: path.join(scripts, 'main.js') });
     ctx.__getRate = (cur, date) => new Promise(resolve => calls.push({ cur, date, resolve }));
     vm.runInContext(`
         appInstance = { GetRate: (c, d) => __getRate(c, d) };
