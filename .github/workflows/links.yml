@@ -25,6 +25,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      # Живые документы: корень, docs/ и .github/ без подпапок. Архив планов
+      # docs/archive/ и тексты прошлых релизов .github/release-notes/ не
+      # проверяются: это история, ссылки в ней не правим.
       - name: Check external links
         uses: lycheeverse/lychee-action@v2.9.0
         with:

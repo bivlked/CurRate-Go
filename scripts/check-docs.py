@@ -61,10 +61,18 @@ def anchors(path):
     if path not in _anchors:
         text = read(path)
         found, seen = set(), {}
+        prev = ""
         for line in strip_code(text):
+            heading = None
             m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
             if m:
-                base = slug(m.group(2))
+                heading = m.group(2)
+            elif re.match(r"^ {0,3}(=+|-+)\s*$", line) and prev.strip() and not prev.lstrip().startswith(("#", "-", "*", "+", ">", "|")):
+                # Setext: строка текста, под ней === или ---
+                heading = prev.strip()
+            prev = line
+            if heading is not None:
+                base = slug(heading)
                 n = seen.get(base, 0)
                 seen[base] = n + 1
                 found.add(base if n == 0 else f"{base}-{n}")
@@ -78,7 +86,7 @@ def check_links(files):
     for f in files:
         for no, line in enumerate(strip_code(read(f)), 1):
             targets = re.findall(r'\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)', line)
-            targets += re.findall(r"^\s*\[[^\]]+\]:\s*(\S+)", line)
+            targets += re.findall(r"^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?", line)
             targets += re.findall(r'(?:src|href|srcset)="([^"]+)"', line)
             for target in targets:
                 if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I):
