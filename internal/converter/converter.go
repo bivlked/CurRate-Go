@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"time"
 
 	"github.com/bivlked/currate-go/internal/models"
@@ -106,6 +105,16 @@ func (c *Converter) Convert(ctx context.Context, amount float64, currency models
 		return nil, err
 	}
 
+	// Считаем по сумме, округлённой до сотых: её же показывает строка
+	// результата, и пересчёт на калькуляторе сходится до копейки
+	amount = roundCents(amount)
+	if amount <= 0 {
+		return nil, ErrAmountTooSmall
+	}
+	if amount >= maxExactKopecks {
+		return nil, ErrAmountTooLarge
+	}
+
 	if err := currency.Validate(); err != nil {
 		return nil, err
 	}
@@ -124,7 +133,7 @@ func (c *Converter) Convert(ctx context.Context, amount float64, currency models
 
 	// Конвертация: точное произведение, округлённое до копеек
 	resultRUB := multiplyKopecks(amount, rate)
-	if math.IsInf(resultRUB, 0) {
+	if resultRUB >= maxExactKopecks {
 		return nil, ErrAmountTooLarge
 	}
 

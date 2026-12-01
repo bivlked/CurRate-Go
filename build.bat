@@ -5,10 +5,10 @@ REM ========================================
 REM CurRate-Go Production Build Script
 REM ========================================
 REM Usage:
-REM   build.bat [mode] [version]
+REM   build.bat [mode]
 REM
 REM Modes:
-REM   dev       - Development build (no optimization)
+REM   dev       - Debug build (wails build -debug: symbols, DevTools)
 REM   prod      - Production build (optimized, no UPX)
 REM   prod-upx  - Production build with UPX compression
 REM
@@ -16,33 +16,31 @@ REM Examples:
 REM   build.bat dev
 REM   build.bat prod
 REM   build.bat prod-upx
-REM   build.bat prod 1.0.1
+REM
+REM Version comes from the sources (internal/app/app.go, wails.json)
 REM ========================================
 
 REM Параметры по умолчанию
 set MODE=prod
-set VERSION=1.0.0
 
 REM Парсинг аргументов
 if "%1"=="dev" set MODE=dev
 if "%1"=="prod" set MODE=prod
 if "%1"=="prod-upx" set MODE=prod-upx
-if not "%2"=="" set VERSION=%2
 
 echo.
 echo ========================================
 echo Building CurRate-Go
 echo Mode: %MODE%
-echo Version: %VERSION%
 echo ========================================
 echo.
 
 REM Development build
 if "%MODE%"=="dev" (
-    echo [INFO] Building development version...
-    echo [INFO] No optimization flags applied
+    echo [INFO] Building debug version...
+    echo [INFO] wails build -debug: debug symbols, DevTools available
     echo.
-    wails build
+    wails build -debug
     if errorlevel 1 (
         echo.
         echo [ERROR] Build failed.

@@ -288,7 +288,7 @@ func TestApp_Convert_InvalidDate(t *testing.T) {
 	}
 }
 
-func TestApp_Convert_ConverterError(t *testing.T) {
+func TestApp_Convert_NegativeAmount(t *testing.T) {
 	// Тест с отрицательной суммой должна вызвать ErrInvalidAmount
 	date := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
 	rateData := &models.RateData{
@@ -469,7 +469,7 @@ func TestApp_GetRate_InvalidDate(t *testing.T) {
 
 func TestApp_GetRate_ConverterError(t *testing.T) {
 	// Тест с датой в будущем должна вызвать ErrDateInFuture
-	date := time.Now().AddDate(0, 0, 1) // Завтра
+	date := time.Now().AddDate(0, 0, 2) // Послезавтра: устойчиво к полуночи
 	rateData := &models.RateData{
 		Date: date,
 		Rates: map[models.Currency]models.ExchangeRate{
@@ -587,6 +587,17 @@ func TestTranslateError(t *testing.T) {
 			name: "ErrAmountTooLarge",
 			err:  converter.ErrAmountTooLarge,
 			want: "Сумма слишком велика",
+		},
+		{
+			name: "ErrAmountTooSmall",
+			err:  converter.ErrAmountTooSmall,
+			want: "Сумма должна быть не меньше 0,01",
+		},
+		{
+			// USD и EUR в ответе есть, но значения не разобрались
+			name: "ErrInvalidXMLRate в цепочке ErrFetchRates",
+			err:  fmt.Errorf("%w: %w", converter.ErrFetchRates, fmt.Errorf("parse: %w", parser.ErrInvalidXMLRate)),
+			want: "ЦБ РФ вернул некорректный ответ. Попробуйте позже.",
 		},
 		{
 			// EUR до 1999 года: ответ ЦБ есть, но курса валюты в нём нет

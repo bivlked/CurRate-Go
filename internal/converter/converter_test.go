@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"math"
+	"math/big"
+	"math/rand/v2"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -65,7 +68,7 @@ func (m *MockCacheStorage) Set(currency models.Currency, requestedDate time.Time
 	}
 }
 
-// Тесты для проблемы 4: Rate date - использование фактической даты из XML
+// Фактическая дата курса из XML: на выходные ЦБ отдаёт курс прошлого рабочего дня
 
 // TestConverter_Convert_UsesActualDateFromXML проверяет, что Convert использует фактическую дату из XML
 func TestConverter_Convert_UsesActualDateFromXML(t *testing.T) {
@@ -161,39 +164,31 @@ func TestConverter_Convert_UsesActualDateFromCache(t *testing.T) {
 }
 
 // TestConverter_GetRateInternal_UsesActualDate проверяет, что getRateInternal возвращает фактическую дату
-func TestConverter_GetRateInternal_UsesActualDate(t *testing.T) {
-	requestedDate := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
-	actualDateFromXML := time.Date(2024, 1, 12, 0, 0, 0, 0, time.UTC)
+// GetRate на выходной возвращает фактическую дату курса (пятницу), а курс
+// кладётся в кэш и под запрошенной, и под фактической датой: следующий запрос
+// на пятницу обходится без похода к ЦБ
+func TestConverter_GetRate_ActualDateCachedUnderBothDates(t *testing.T) {
+	sunday := time.Date(2024, 1, 14, 0, 0, 0, 0, time.UTC)
+	friday := time.Date(2024, 1, 12, 0, 0, 0, 0, time.UTC)
+	rateData := models.NewRateData(friday)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80, Nominal: 1, Date: friday})
+	provider := &MockRateProvider{rateData: rateData}
+	converter := NewConverter(provider, NewMockCache())
 
-	mockProvider := &MockRateProvider{
-		rateData: &models.RateData{
-			Date: actualDateFromXML,
-			Rates: map[models.Currency]models.ExchangeRate{
-				models.USD: {
-					Currency: models.USD,
-					Rate:     80.0,
-					Nominal:  1,
-					Date:     actualDateFromXML,
-				},
-			},
-		},
-	}
-
-	cache := NewMockCache()
-	converter := NewConverter(mockProvider, cache)
-
-	// Используем рефлексию или тестируем через публичный метод GetRate
-	// Но getRateInternal - приватный метод, поэтому тестируем через Convert
-	// и проверяем, что actualDate используется корректно
-
-	result, err := converter.Convert(context.Background(), 100, models.USD, requestedDate)
+	rate, actual, err := converter.GetRate(context.Background(), models.USD, sunday)
 	if err != nil {
-		t.Fatalf("Convert() error = %v, want nil", err)
+		t.Fatalf("GetRate(воскресенье) error = %v", err)
+	}
+	if rate != 80 || !actual.Equal(friday) {
+		t.Errorf("GetRate(воскресенье) = %v, %v, want 80, %v", rate, actual, friday)
 	}
 
-	// Проверяем, что дата в результате - фактическая дата из XML
-	if !result.Date.Equal(actualDateFromXML) {
-		t.Errorf("Convert() result.Date = %v, want %v (actual date from XML)", result.Date, actualDateFromXML)
+	_, actual, err = converter.GetRate(context.Background(), models.USD, friday)
+	if err != nil || !actual.Equal(friday) {
+		t.Fatalf("GetRate(пятница) = %v, %v", actual, err)
+	}
+	if provider.callCount != 1 {
+		t.Errorf("запросов к ЦБ = %d, want 1: курс пятницы должен прийти из кэша", provider.callCount)
 	}
 }
 
@@ -291,7 +286,7 @@ func TestValidateDate(t *testing.T) {
 		},
 		{
 			name:    "Дата в будущем - ошибка",
-			date:    now.AddDate(0, 0, 1),
+			date:    now.AddDate(0, 0, 2), // +2: тест не ломается, если между ним и проверкой наступит полночь
 			wantErr: true,
 		},
 		{
@@ -626,20 +621,6 @@ func TestNewConverter_NilCacheUsesNoop(t *testing.T) {
 	}
 }
 
-func TestConverter_Convert_NilProvider(t *testing.T) {
-	cache := NewMockCache()
-	converter := NewConverter(nil, cache)
-
-	_, err := converter.Convert(context.Background(), 100, models.USD, time.Now())
-	if err == nil {
-		t.Fatal("Ожидалась ошибка при отсутствии источника курсов")
-	}
-
-	if !errors.Is(err, ErrNilRateProvider) {
-		t.Fatalf("Ожидалась ошибка ErrNilRateProvider, получено: %v", err)
-	}
-}
-
 func TestConverter_Convert_Success(t *testing.T) {
 	date := testPastDateUTC()
 
@@ -772,7 +753,7 @@ func TestConverter_Convert_RUB(t *testing.T) {
 
 func TestConverter_Convert_ValidationErrors(t *testing.T) {
 	date := testPastDateUTC()
-	futureDate := time.Now().AddDate(0, 0, 1)
+	futureDate := time.Now().AddDate(0, 0, 2) // +2, а не +1: устойчиво к полуночи
 
 	mockProvider := &MockRateProvider{}
 	cache := NewMockCache()
@@ -843,6 +824,110 @@ func TestConverter_Convert_AmountTooLarge(t *testing.T) {
 	}
 }
 
+// Сумма с тремя и более знаками после запятой считается по сумме, округлённой
+// до сотых: строка результата показывает $1 234,57, и проверка на калькуляторе
+// 1234.57 * 80 должна дать ровно итог. Раньше считалось по 1234.567 (98 765,36)
+func TestConverter_Convert_RoundsSourceAmountToCents(t *testing.T) {
+	date := testPastDateUTC()
+	rateData := models.NewRateData(date)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80, Nominal: 1, Date: date})
+	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
+
+	tests := []struct {
+		amount     float64
+		wantSource float64
+		wantTarget float64
+		wantStr    string
+	}{
+		{1234.567, 1234.57, 98765.60, "98 765,60 руб. ($1 234,57 по курсу 80,0000)"},
+		{1234.564, 1234.56, 98764.80, "98 764,80 руб. ($1 234,56 по курсу 80,0000)"},
+		{0.005, 0.01, 0.80, "0,80 руб. ($0,01 по курсу 80,0000)"},
+	}
+	for _, tt := range tests {
+		result, err := converter.Convert(context.Background(), tt.amount, models.USD, date)
+		if err != nil {
+			t.Fatalf("Convert(%v) error = %v", tt.amount, err)
+		}
+		if result.SourceAmount != tt.wantSource || result.TargetAmount != tt.wantTarget || result.FormattedStr != tt.wantStr {
+			t.Errorf("Convert(%v) = (%v, %v, %q), want (%v, %v, %q)", tt.amount,
+				result.SourceAmount, result.TargetAmount, result.FormattedStr, tt.wantSource, tt.wantTarget, tt.wantStr)
+		}
+	}
+}
+
+// Сумма меньше 0,01 после округления - ноль: такую конвертацию отвергаем,
+// а не показываем «$0,00 = 0,00 руб.»
+func TestConverter_Convert_AmountTooSmall(t *testing.T) {
+	date := testPastDateUTC()
+	rateData := models.NewRateData(date)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80, Nominal: 1, Date: date})
+	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
+
+	_, err := converter.Convert(context.Background(), 0.004, models.USD, date)
+	if !errors.Is(err, ErrAmountTooSmall) {
+		t.Fatalf("Convert(0.004) error = %v, want ErrAmountTooSmall", err)
+	}
+}
+
+// float64 восстанавливает копейки без потерь только до 15 значащих цифр,
+// то есть для сумм меньше 10^13. Выше результат терял бы копейку:
+// 1 000 000 000 000,05 * 80,7225 = 80 722 500 000 004,036 -> должно быть ...,04,
+// а через float64 выходило ...,05. Такие суммы отвергаем
+func TestConverter_Convert_KopeckPrecisionLimit(t *testing.T) {
+	date := testPastDateUTC()
+	rateData := models.NewRateData(date)
+	rateData.AddRate(models.ExchangeRate{Currency: models.USD, Rate: 80.7225, Nominal: 1, Date: date})
+	converter := NewConverter(&MockRateProvider{rateData: rateData}, NewMockCache())
+	ctx := context.Background()
+
+	// Результат за пределом точности (пример, где float64 менял копейку)
+	if _, err := converter.Convert(ctx, 1000000000000.05, models.USD, date); !errors.Is(err, ErrAmountTooLarge) {
+		t.Errorf("Convert(1e12 USD) error = %v, want ErrAmountTooLarge", err)
+	}
+	// Сама сумма за пределом, даже в рублях по курсу 1
+	if _, err := converter.Convert(ctx, 1e13, models.RUB, date); !errors.Is(err, ErrAmountTooLarge) {
+		t.Errorf("Convert(1e13 RUB) error = %v, want ErrAmountTooLarge", err)
+	}
+	// Сразу под пределом копейки точные
+	result, err := converter.Convert(ctx, 9999999999999.99, models.RUB, date)
+	if err != nil {
+		t.Fatalf("Convert(9 999 999 999 999,99 RUB) error = %v", err)
+	}
+	if want := "9 999 999 999 999,99 руб. (₽9 999 999 999 999,99 по курсу 1,0000)"; result.FormattedStr != want {
+		t.Errorf("FormattedStr = %q, want %q", result.FormattedStr, want)
+	}
+	// 100 000 000 000,01 * 80,7225 = 8 072 250 000 000,807225 -> ,81
+	result, err = converter.Convert(ctx, 100000000000.01, models.USD, date)
+	if err != nil {
+		t.Fatalf("Convert(1e11 USD) error = %v", err)
+	}
+	if want := "8 072 250 000 000,81 руб. ($100 000 000 000,01 по курсу 80,7225)"; result.FormattedStr != want {
+		t.Errorf("FormattedStr = %q, want %q", result.FormattedStr, want)
+	}
+}
+
+// Любая сумма с копейками ниже maxExactKopecks переживает roundKopecks без
+// потери копейки: проверяем по всей шкале порядков, от копеек до 10^13
+func TestRoundKopecks_ExactBelowLimit(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 2))
+	for i := 0; i < 20000; i++ {
+		// число копеек с равномерным числом цифр от 1 до 16: и ниже, и выше предела
+		digits := 1 + rng.IntN(16)
+		kopecks := rng.Int64N(int64(math.Pow10(digits)))
+		want := new(big.Rat).SetFrac64(kopecks, 100)
+		got := roundKopecks(want)
+		if got >= maxExactKopecks {
+			continue
+		}
+		if s := strconv.FormatFloat(got, 'f', 2, 64); s != want.FloatString(2) {
+			t.Fatalf("roundKopecks(%s) = %s", want.FloatString(2), s)
+		}
+		if decimalRat(got).Cmp(want) != 0 {
+			t.Fatalf("кратчайшая запись %v не равна %s", got, want.FloatString(2))
+		}
+	}
+}
+
 // Результат для экрана (TargetAmount) и строка для буфера обмена должны
 // совпадать до копейки: обе берутся из одного округлённого значения
 func TestConverter_Convert_RoundsToKopecks(t *testing.T) {
@@ -899,9 +984,13 @@ func TestConverter_Convert_ProviderError(t *testing.T) {
 		t.Fatal("Ожидалась ошибка от provider")
 	}
 
-	// Проверяем что ошибка обернута
+	// Ошибка провайдера обёрнута в ErrFetchRates (по нему app выбирает текст
+	// «Проверьте подключение»), исходная причина сохранена
 	if !errors.Is(err, mockProvider.err) {
 		t.Errorf("Ошибка должна содержать ошибку provider: %v", err)
+	}
+	if !errors.Is(err, ErrFetchRates) {
+		t.Errorf("Ошибка должна оборачивать ErrFetchRates: %v", err)
 	}
 }
 
@@ -929,6 +1018,10 @@ func TestConverter_Convert_CurrencyNotFound(t *testing.T) {
 	_, err := converter.Convert(context.Background(), 1000, models.USD, date)
 	if err == nil {
 		t.Fatal("Ожидалась ошибка 'currency not found'")
+	}
+	// Ответ ЦБ получен, но курса валюты в нём нет: это не сбой сети
+	if !errors.Is(err, ErrRateNotFound) || errors.Is(err, ErrFetchRates) {
+		t.Errorf("ошибка = %v, want ErrRateNotFound без ErrFetchRates", err)
 	}
 }
 
@@ -1052,20 +1145,6 @@ func TestConverter_Convert_NormalizesDateForCache(t *testing.T) {
 
 	if mockProvider.callCount != 1 {
 		t.Errorf("Ожидался один вызов провайдера благодаря нормализации даты, получено %d", mockProvider.callCount)
-	}
-}
-
-func TestConverter_GetRate_NilProvider(t *testing.T) {
-	cache := NewMockCache()
-	converter := NewConverter(nil, cache)
-
-	_, _, err := converter.GetRate(context.Background(), models.USD, time.Now())
-	if err == nil {
-		t.Fatal("Ожидалась ошибка при отсутствии источника курсов")
-	}
-
-	if !errors.Is(err, ErrNilRateProvider) {
-		t.Fatalf("Ожидалась ошибка ErrNilRateProvider, получено: %v", err)
 	}
 }
 

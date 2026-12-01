@@ -114,6 +114,9 @@ func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 
 	// Создаём RateData через NewRateData для единообразия
 	rateData := models.NewRateData(parsedDate)
+	// Первая ошибка разбора поддерживаемой валюты: если не разобралась ни одна,
+	// это сбой формата ответа, а не «ЦБ не публиковал курсы»
+	var rateErr error
 
 	for _, valute := range valCurs.Valutes {
 		// Парсим код валюты
@@ -126,7 +129,10 @@ func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 		// Парсим значение курса (с запятой)
 		rate, err := parseXMLValue(valute.Value)
 		if err != nil {
-			// Пропускаем валюты с некорректным значением
+			// Пропускаем валюту: остальные курсы из ответа ещё пригодны
+			if rateErr == nil {
+				rateErr = fmt.Errorf("%s: %w", currency, err)
+			}
 			continue
 		}
 
@@ -136,6 +142,9 @@ func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 		nominal, err := parseNominal(valute.Nominal)
 		if err != nil {
 			// Пропускаем валюту с некорректным номиналом
+			if rateErr == nil {
+				rateErr = fmt.Errorf("%w: %s: %w", ErrInvalidXMLRate, currency, err)
+			}
 			continue
 		}
 
@@ -150,6 +159,9 @@ func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 	}
 
 	if len(rateData.Rates) == 0 {
+		if rateErr != nil {
+			return nil, rateErr
+		}
 		return nil, ErrNoXMLRates
 	}
 

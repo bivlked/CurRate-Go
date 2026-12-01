@@ -236,6 +236,8 @@ func translateError(err error) string {
 		return "Ошибка конфигурации: источник курсов не настроен"
 	case errors.Is(err, converter.ErrInvalidAmount):
 		return "Сумма должна быть положительным числом"
+	case errors.Is(err, converter.ErrAmountTooSmall):
+		return "Сумма должна быть не меньше 0,01"
 	case errors.Is(err, converter.ErrAmountTooLarge):
 		return "Сумма слишком велика"
 	case errors.Is(err, converter.ErrDateInFuture):
@@ -246,7 +248,7 @@ func translateError(err error) string {
 		return "ЦБ РФ не публиковал курс этой валюты на выбранную дату"
 	case errors.Is(err, parser.ErrNoXMLRates):
 		return "ЦБ РФ не публиковал курсы на выбранную дату"
-	case errors.Is(err, parser.ErrInvalidXML), errors.Is(err, parser.ErrInvalidXMLDate):
+	case errors.Is(err, parser.ErrInvalidXML), errors.Is(err, parser.ErrInvalidXMLDate), errors.Is(err, parser.ErrInvalidXMLRate):
 		return "ЦБ РФ вернул некорректный ответ. Попробуйте позже."
 	case errors.Is(err, converter.ErrFetchRates):
 		return "Не удалось получить курсы ЦБ РФ. Проверьте подключение к интернету."
@@ -283,7 +285,11 @@ func (a *App) SendStar() SendStarResponse {
 
 	// Создаем клиент Telegram и отправляем уведомление
 	client := telegram.NewClient()
-	err = client.SendStar(userID, AppVersion)
+	ctx := a.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	err = client.SendStar(ctx, userID, AppVersion)
 	if err != nil {
 		return SendStarResponse{
 			Success: false,

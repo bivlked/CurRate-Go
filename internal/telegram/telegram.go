@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -77,8 +78,9 @@ func IsConfigured() bool {
 	return botToken != "" && chatID != ""
 }
 
-// SendStar отправляет уведомление о "звезде" в Telegram
-func (c *Client) SendStar(userID string, appVersion string) error {
+// SendStar отправляет уведомление о "звезде" в Telegram.
+// ctx отменяет запрос, например при закрытии приложения
+func (c *Client) SendStar(ctx context.Context, userID string, appVersion string) error {
 	// Проверяем, настроена ли интеграция
 	if !IsConfigured() {
 		return fmt.Errorf("Telegram интеграция не настроена")
@@ -107,7 +109,12 @@ func (c *Client) SendStar(userID string, appVersion string) error {
 
 	// Отправляем запрос
 	apiURL := telegramAPI + botToken + "/sendMessage"
-	resp, err := c.httpClient.Post(apiURL, "application/json", bytes.NewBuffer(jsonData))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, apiURL, bytes.NewReader(jsonData))
+	if err != nil {
+		return fmt.Errorf("ошибка запроса: %w", sanitizeSendError(err))
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("ошибка отправки: %w", sanitizeSendError(err))
 	}

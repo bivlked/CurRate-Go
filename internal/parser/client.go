@@ -24,7 +24,8 @@ const (
 	BaseRetryDelay = 1 * time.Second
 
 	// UserAgent - User-Agent для HTTP запросов
-	UserAgent = "CurRate-Go/1.2 (Windows; Go; XML)"
+	// Без номера версии: его пришлось бы помнить при каждом релизе
+	UserAgent = "CurRate-Go (+https://github.com/bivlked/CurRate-Go)"
 )
 
 // Ошибки HTTP клиента
@@ -101,7 +102,7 @@ func fetchXML(ctx context.Context, url string) (io.ReadCloser, error) {
 // client - HTTP клиент
 // url - URL для запроса
 func doRequest(ctx context.Context, client *http.Client, url string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}

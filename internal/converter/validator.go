@@ -10,6 +10,7 @@ import (
 // Ошибки валидации
 var (
 	ErrInvalidAmount  = errors.New("сумма должна быть положительным числом")
+	ErrAmountTooSmall = errors.New("сумма меньше 0,01")
 	ErrAmountTooLarge = errors.New("сумма слишком велика")
 	ErrDateInFuture   = errors.New("дата не может быть в будущем")
 )

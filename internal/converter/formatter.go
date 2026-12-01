@@ -42,26 +42,39 @@ func decimalRat(x float64) *big.Rat {
 	return r
 }
 
+// maxExactKopecks - сумма, ниже которой float64 восстанавливает копейки без
+// потерь: десятичное число до 15 значащих цифр (13 цифр рублей и 2 копеек)
+// переживает перевод во float64 и обратно в кратчайшую запись. Выше уже
+// не так: 80722500000004.04 превращается в ...004.05
+const maxExactKopecks = 1e13
+
+// roundKopecks округляет точное значение до копеек (половина - от нуля)
+// и возвращает ближайший float64. Ниже maxExactKopecks его кратчайшая
+// запись совпадает с округлённым десятичным значением
+func roundKopecks(x *big.Rat) float64 {
+	rounded, _ := new(big.Rat).SetString(x.FloatString(2))
+	result, _ := rounded.Float64()
+	return result
+}
+
+// roundCents округляет введённую сумму до сотых десятично: 1234.567 -> 1234.57.
+// Конвертация идёт именно по этой сумме, её же показывает строка результата
+func roundCents(amount float64) float64 {
+	return roundKopecks(decimalRat(amount))
+}
+
 // multiplyKopecks перемножает сумму и курс точно и округляет до копеек
 // (половина копейки - вверх): 10 * 80.7225 = 807.225 -> 807.23.
 // Умножение float64 дало бы 807.2249999... и потерю копейки
 func multiplyKopecks(amount, rate float64) float64 {
-	product := new(big.Rat).Mul(decimalRat(amount), decimalRat(rate))
-	// FloatString(2) округляет половину от нуля; Float64 даёт ближайший
-	// float64 (для слишком большого произведения - ±Inf)
-	rounded, _ := new(big.Rat).SetString(product.FloatString(2))
-	result, _ := rounded.Float64()
-	return result
+	return roundKopecks(new(big.Rat).Mul(decimalRat(amount), decimalRat(rate)))
 }
 
 // SubtractKopecks возвращает разность двух сумм в рублях (a - b), посчитанную
 // десятично и округлённую до копеек: 80538.10 - 79901.20 = 636.90 ровно,
 // а float64 дал бы 636.9000000000087
 func SubtractKopecks(a, b float64) float64 {
-	diff := new(big.Rat).Sub(decimalRat(a), decimalRat(b))
-	rounded, _ := new(big.Rat).SetString(diff.FloatString(2))
-	result, _ := rounded.Float64()
-	return result
+	return roundKopecks(new(big.Rat).Sub(decimalRat(a), decimalRat(b)))
 }
 
 // divideNominal делит курс за nominal единиц на nominal десятично и

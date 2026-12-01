@@ -53,6 +53,10 @@ function renderCalendar() {
     // Названия дней недели (европейский формат: начинается с понедельника)
     const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
     
+    // innerHTML ниже пересоздаёт кнопки листания: запоминаем, была ли одна
+    // из них в фокусе, чтобы с клавиатуры можно было листать дальше
+    const focusedNavId = document.activeElement && document.activeElement.id;
+
     let html = `
         <div class="calendar-header">
             <button type="button" class="calendar-nav-btn" id="calendar-prev" aria-label="Предыдущий месяц" title="Предыдущий месяц"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg></button>
@@ -121,6 +125,11 @@ function renderCalendar() {
             renderCalendar();
         });
     }
+
+    if (focusedNavId === 'calendar-prev' || focusedNavId === 'calendar-next') {
+        const btn = document.getElementById(focusedNavId);
+        if (btn) btn.focus();
+    }
 }
 
 /**
@@ -131,24 +140,13 @@ function selectDate(element) {
     const dateStr = element.getAttribute('data-date');
     if (!dateStr) return;
     
-    const date = parseDate(dateStr);
-    if (!date) return;
-    
-    selectedDate = date;
-    
-    // Обновляем поле ввода даты
     const dateInput = document.getElementById('date-input');
-    if (dateInput) {
-        dateInput.value = dateStr;
-    }
-    
-    // Обновляем календарь
-    renderCalendar();
-    
-    // Создаем событие для других обработчиков
-    // Обработчик события в main.js запросит курс на новую дату
-    const event = new CustomEvent('datechanged', { detail: { date: dateStr } });
-    document.dispatchEvent(event);
+    if (!dateInput || !parseDate(dateStr)) return;
+
+    // Тот же путь, что ручной ввод: обработчик input поля (main.js) проверит
+    // дату, отметит её в календаре, запросит курс и снимет прежнюю ошибку
+    dateInput.value = dateStr;
+    dateInput.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 /**

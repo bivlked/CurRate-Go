@@ -26,7 +26,6 @@
 
   /* Error */
   --error-color: #d32f2f;
-  --error-bg: #ffebee;
 
   /* Weekend */
   --weekend-color: #d32f2f;
@@ -55,7 +54,6 @@
 
   /* Тени */
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.1);
   --shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.2);
   --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --shadow-btn-active: inset 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -69,7 +67,6 @@
   --font-size-lg: 16px;
   --font-size-xl: 18px;
 
-  --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
@@ -551,12 +548,6 @@ input.control.amount-input {
   margin-top: 3px;
 }
 
-.result-text {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-  overflow-wrap: anywhere;
-}
-
 /* ===== Строка состояния ===== */
 .status-bar {
   position: fixed;
@@ -722,9 +713,9 @@ input.control.amount-input {
   text-decoration: underline;
 }
 
-.about-copyright {
+.about-author .about-copyright {
   color: var(--text-secondary);
-  margin-top: var(--spacing-sm) !important;
+  margin-top: var(--spacing-sm);
 }
 
 .about-cta {
