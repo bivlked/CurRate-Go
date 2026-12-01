@@ -126,13 +126,13 @@ wails build -clean                   # сборка build/bin/CurRate.exe
 
 Документация:
 
-- [Руководство разработчика](docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md): окружение, сборка, отладка
-- [API между Go и JavaScript](docs/11-WAILS-GUI-API-ДОКУМЕНТАЦИЯ.md)
-- [Архитектура](docs/ARCHITECTURE.md) и [тестирование](docs/TESTING.md)
+- [Руководство разработчика](docs/development.md): окружение, сборка, релиз, отладка
+- [API между Go и JavaScript](docs/api.md)
+- [Как устроена программа](docs/architecture.md) и [тестирование](docs/testing.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md): как предложить изменение
 - [CHANGELOG.md](CHANGELOG.md): история версий
 
-Остальные документы, включая исходное техническое задание и планы 2025 года, лежат в [`docs/`](docs/).
+Все документы собраны в [оглавлении `docs/`](docs/README.md), техническое задание и планы 2025 года - в [`docs/archive/`](docs/archive/).
 
 ## Безопасность
 

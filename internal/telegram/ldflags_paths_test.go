@@ -28,7 +28,7 @@ func TestLdflagsPathsMatchModule(t *testing.T) {
 		"build-with-telegram.ps1",
 		".github/workflows/release.yml",
 		"docs/release-with-signing.yml.template",
-		"docs/10-WAILS-GUI-РУКОВОДСТВО-РАЗРАБОТЧИКА.md",
+		"docs/development.md",
 	}
 	ref := regexp.MustCompile(`-X '?([^'=\s]+)/internal/telegram\.(botToken|chatID)=`)
 	for _, f := range files {

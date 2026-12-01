@@ -48,7 +48,7 @@ https://github.com/bivlked/CurRate-Go/security/advisories/new
 
 - проблемы, для которых нужен физический доступ к компьютеру или права администратора;
 - уязвимости в зависимостях, которые не попадают в собранный exe или уже исправлены в последней версии;
-- предупреждение Windows SmartScreen о неподписанном файле (релизы пока не подписаны, см. [docs/13-SIGNPATH-CODE-SIGNING.md](docs/13-SIGNPATH-CODE-SIGNING.md)).
+- предупреждение Windows SmartScreen о неподписанном файле (релизы пока не подписаны, см. [docs/code-signing.md](docs/code-signing.md)).
 
 ## Зависимости
 

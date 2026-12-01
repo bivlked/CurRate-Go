@@ -1,12 +1,19 @@
 name: Release with Code Signing
 
-# ШАБЛОН: Активировать после одобрения заявки в SignPath Foundation
-# Переименуйте этот файл в release.yml после настройки SignPath
+# ШАБЛОН: включить, когда SignPath Foundation одобрит проект.
+# Заменяет .github/workflows/release.yml. Отличия от него:
+# - нет UPX: SignPath подписывает исходный PE-файл, сжатие после подписи её ломает;
+# - SHA256 и аттестация считаются по ПОДПИСАННОМУ файлу: подпись меняет exe,
+#   и хэш неподписанного файла пользователю бесполезен.
+# Подробности: docs/code-signing.md
 
 on:
   push:
     tags:
       - 'v*'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -61,12 +68,9 @@ jobs:
         run: |
           wails build -clean -ldflags "-s -w -X 'github.com/bivlked/currate-go/internal/telegram.botToken=$env:TELEGRAM_BOT_TOKEN' -X 'github.com/bivlked/currate-go/internal/telegram.chatID=$env:TELEGRAM_CHAT_ID'"
 
-      # Примечание: UPX сжатие убрано, так как SignPath требует оригинальный PE файл
-      # UPX-сжатые файлы могут вызывать проблемы с подписью
-
       - name: Upload unsigned artifact
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: unsigned-exe
           path: build/bin/CurRate.exe
@@ -75,14 +79,12 @@ jobs:
   sign:
     needs: build
     runs-on: ubuntu-latest
+    # SignPath читает job и скачивает артефакт через GitHub API токеном workflow
+    permissions:
+      contents: read
+      actions: read
 
     steps:
-      - name: Download unsigned artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: unsigned-exe
-          path: ./unsigned
-
       - name: Submit signing request
         uses: signpath/github-action-submit-signing-request@v2
         with:
@@ -96,42 +98,57 @@ jobs:
           output-artifact-directory: ./signed
 
       - name: Upload signed artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: signed-exe
           path: ./signed/CurRate.exe
+          retention-days: 1
 
   release:
     needs: sign
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
       - name: Download signed artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: signed-exe
           path: ./release
 
-      - name: Prepare Release Notes
-        id: release-notes
+      - name: Generate checksums
+        working-directory: ./release
         run: |
-          TAG_NAME=${GITHUB_REF#refs/tags/}
-          RELEASE_FILE="release-notes-${TAG_NAME}.md"
-          if [ -f "$RELEASE_FILE" ]; then
-            cp "$RELEASE_FILE" release-notes.md
+          sha256sum CurRate.exe > checksums.txt
+          cat checksums.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release/CurRate.exe
+
+      - name: Prepare Release Notes
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          NOTES=".github/release-notes/release-notes-${TAG_NAME}.md"
+          if [ -f "$NOTES" ]; then
+            cp "$NOTES" release-notes.md
           else
-            echo "# ${TAG_NAME} Release" > release-notes.md
-            echo "" >> release-notes.md
-            echo "See CHANGELOG.md for details." >> release-notes.md
+            printf '# %s\n\nСм. [CHANGELOG.md](https://github.com/bivlked/CurRate-Go/blob/main/CHANGELOG.md).\n' "$TAG_NAME" > release-notes.md
           fi
 
       - name: Create Release
         uses: softprops/action-gh-release@v3
         with:
-          files: release/CurRate.exe
+          files: |
+            release/CurRate.exe
+            release/checksums.txt
           body_path: release-notes.md
           draft: false
           prerelease: false
