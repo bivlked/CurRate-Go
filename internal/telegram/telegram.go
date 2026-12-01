@@ -79,7 +79,7 @@ func IsConfigured() bool {
 }
 
 // SendStar отправляет уведомление о "звезде" в Telegram.
-// ctx отменяет запрос, например при закрытии приложения
+// ctx позволяет вызывающему отменить запрос
 func (c *Client) SendStar(ctx context.Context, userID string, appVersion string) error {
 	// Проверяем, настроена ли интеграция
 	if !IsConfigured() {
