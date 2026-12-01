@@ -21,8 +21,6 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/screenshot-start.png" alt="CurRate-Go при запуске: курс доллара ЦБ РФ на сегодня, календарь и логотип" width="300">
-  &nbsp;&nbsp;
   <img src="docs/images/screenshot-result.png" alt="CurRate-Go: 1500 долларов в рублях по курсу ЦБ РФ и сравнение с курсом на референсную дату" width="300">
 </p>
 
