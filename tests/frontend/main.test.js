@@ -266,3 +266,17 @@ test('performConvert: недописанная референсная дата �
     assert.equal(sent[0].refDate, '');
     assert.equal(sent[1].refDate, '04.10.2026');
 });
+
+test('datesAreValid: ошибку снимаем, только когда в порядке обе даты', () => {
+    const { els, run } = setup();
+    const check = (main, ref) => {
+        els['date-input'].value = main;
+        els['ref-date-input'].value = ref;
+        return run('datesAreValid()');
+    };
+    assert.equal(check('05.10.2026', '04.10.2026'), true);
+    assert.equal(check('05.10.2026', ''), true, 'пустой референс не мешает');
+    assert.equal(check('31.02.2024', '04.10.2026'), false, 'неверная дата курса');
+    assert.equal(check('05.10.2026', '04.10.20'), false, 'недописанный референс');
+    assert.equal(check('05.10.2026', '01.01.2999'), false, 'референс в будущем');
+});

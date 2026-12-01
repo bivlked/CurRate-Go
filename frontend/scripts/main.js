@@ -177,13 +177,27 @@ function bindDateInput(input, handlers) {
         }
 
         handlers.onValid(dateStr, date);
-        clearStatus();
+        // Ошибку снимаем, только когда в порядке обе даты: иначе исправленная
+        // референсная дата погасила бы ошибку неверной даты курса, и наоборот
+        if (datesAreValid()) {
+            clearStatus();
+        }
     });
 
     // При фокусе выделяем дату целиком: её можно сразу перепечатать
     input.addEventListener('focus', () => {
         input.select();
     });
+}
+
+/**
+ * Обе даты допустимы: дата курса задана и верна, референсная пуста или верна
+ * @returns {boolean}
+ */
+function datesAreValid() {
+    const refInput = document.getElementById('ref-date-input');
+    const refEmpty = !refInput || refInput.value.trim() === '';
+    return readValidDate('date-input') !== null && (refEmpty || readValidDate('ref-date-input') !== null);
 }
 
 /**
@@ -399,7 +413,8 @@ function initAboutButton() {
                     sendStarBtn.disabled = false;
                 }
             } else {
-                showInfo('Функция будет доступна в следующей версии', 3000);
+                // Биндинги Wails не подключились (например, страница открыта в браузере)
+                showError('Нет связи с приложением: звезду отправить не получилось');
             }
         });
     }
@@ -661,7 +676,3 @@ document.addEventListener('DOMContentLoaded', () => {
     initApp();
 });
 
-// Обработчик события изменения даты из календаря
-document.addEventListener('datechanged', () => {
-    if (mainPreview) mainPreview.request();
-});
