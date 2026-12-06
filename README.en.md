@@ -2,13 +2,13 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
-  <img src="docs/images/logo.png" alt="CurRate-Go logo: a beaver holding a gold coin" width="260">
+  <img src="docs/images/logo.png" alt="CurRate-Go logo: a beaver holding a gold coin and the lettering «КурВа!» (short for «КУРсы ВАлют», exchange rates)" width="260">
 </picture>
 
 # CurRate-Go
 
-**Convert US dollars and euros to Russian rubles at the official Central Bank of Russia rate for any date.**
-A free portable exe for Windows 10 and 11. No installer, no sign-up.
+**Official Central Bank of Russia exchange rates for any date, and US dollars and euros converted to Russian rubles at that rate.**
+The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «КурВа!» for short. A free portable exe for Windows 10 and 11. No installer, no sign-up.
 
 [![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go)](https://github.com/bivlked/CurRate-Go/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total)](https://github.com/bivlked/CurRate-Go/releases)
@@ -58,7 +58,8 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 - **Reference date.** A second date to compare against: how much the rate went up or down, in rubles and percent, and how much the converted amount changed. Handy for exchange differences in accounting.
 - **Exact to the kopeck.** Money is calculated with decimal arithmetic.
 - **One-click copy** of the result line for documents.
-- **Calendar** with weekends highlighted, date typing without dots, common amount formats: `1 500,50`, `1,500.50`, `1.500,50`.
+- **Calendar** with weekends highlighted: a click sets the rate date, a double click sets the reference date. The «Сегодня» (Today) button next to the rate date takes the calendar back to the current month.
+- **Keyboard input:** dates without dots, common amount formats `1 500,50`, `1,500.50`, `1.500,50`.
 - **Fast.** Fetched rates stay in memory for up to 24 hours, so a repeat on the same date is usually instant. On a network error the app makes up to three attempts.
 - **Portable.** One exe, no installer, no settings, no registry entries.
 
@@ -101,7 +102,7 @@ Each release has a `checksums.txt` with the SHA256 of the exe. Check it in Power
 (Get-FileHash .\CurRate.exe -Algorithm SHA256).Hash
 ```
 
-Starting with the first release after v2.1.0, the exe comes with a GitHub build provenance attestation. It proves the file was built in GitHub Actions from this repository. Verify with the [GitHub CLI](https://cli.github.com/):
+Starting with v2.2.0, the exe comes with a GitHub build provenance attestation. It proves the file was built in GitHub Actions from this repository. Verify with the [GitHub CLI](https://cli.github.com/):
 
 ```powershell
 gh attestation verify CurRate.exe -R bivlked/CurRate-Go
@@ -135,4 +136,4 @@ Ivan Bondarev ([@bivlked](https://github.com/bivlked)). MIT [license](LICENSE).
 
 This is the Go version of my [CurRate in Python](https://github.com/bivlked/CurRate). Exchange rates are provided by the [Bank of Russia](https://www.cbr.ru/development/sxml/), the window runs on [Wails](https://v2.wails.io/).
 
-If the app is useful to you, star the repository or press «Послать звезду!» in the About window.
+If the app is useful to you, star the repository or press «Послать звезду!» in the About window (F1).

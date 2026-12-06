@@ -238,6 +238,12 @@ function initDateInput() {
         onInvalid: () => mainPreview.invalidate()
     });
 
+    // Кнопка «Сегодня» возвращает дату курса и календарь к сегодняшнему дню
+    document.getElementById('today-btn')?.addEventListener('click', () => {
+        dateInput.value = formatDate(new Date());
+        dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
     // Курс на сегодня при запуске
     mainPreview.request();
 }
@@ -362,20 +368,28 @@ function initCopyButton() {
 }
 
 /**
- * Инициализация кнопки "О программе" и модального окна
+ * Инициализация окна «О программе»
  */
 function initAboutButton() {
-    const aboutBtn = document.getElementById('about-btn');
     const aboutModal = document.getElementById('about-modal');
     const closeBtn = aboutModal?.querySelector('.about-modal-close');
     const sendStarBtn = document.getElementById('send-star-btn');
 
-    if (!aboutBtn || !aboutModal) return;
+    if (!aboutModal) return;
 
-    // Открытие модального окна
-    aboutBtn.addEventListener('click', () => {
-        aboutModal.showModal();
+    // Открытие модального окна: пунктом «О программе» в меню значка окна
+    // (событие присылает Go), клавишей F1 и щелчком по логотипу
+    const openAbout = () => {
+        if (!aboutModal.open) aboutModal.showModal();
+    };
+    document.getElementById('start-logo')?.addEventListener('click', openAbout);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'F1') {
+            e.preventDefault();
+            openAbout();
+        }
     });
+    window.runtime?.EventsOn?.('about:open', openAbout);
 
     // Закрытие по кнопке ×
     if (closeBtn) {

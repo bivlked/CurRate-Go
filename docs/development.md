@@ -44,15 +44,15 @@ internal/
   parser/                HTTP-клиент к ЦБ и разбор XML
   models/                валюты и структуры данных
   telegram/              кнопка «Послать звезду!»
-  window/                высота окна под экран (WinAPI)
+  window/                высота окна под экран, пункт меню окна (WinAPI)
 frontend/
   index.html             разметка окна
   styles/                CSS
   scripts/               utils.js, calendar.js, status-bar.js, main.js
-  images/                логотип и иконка для окна
+  images/                логотип для стартового экрана и окна «О программе»
   wailsjs/               обёртки Wails, генерируются сборкой
 tests/frontend/          тесты интерфейса на node:test
-build/                   иконка exe (appicon.png, windows/icon.ico), сюда же кладётся сборка
+build/                   значок exe, монета с рублём (appicon.png, windows/icon.ico); сюда же кладётся сборка
 .github/
   workflows/             CI и релиз
   release-notes/         тексты релизов
@@ -135,13 +135,13 @@ go test -tags integration ./internal/parser/        # с живым API ЦБ, е
 | `security.yml` | push в main, PR, по воскресеньям | CodeQL для Go и JavaScript, govulncheck |
 | `docs.yml` | push в main, PR | `scripts/check-docs.py`: относительные ссылки и якоря во всех `.md`, тире вместо дефиса. На PR ещё `scripts/check-markers.sh`: служебные метки и трейлеры соавторов в коммитах, добавленных строках, заголовке и описании PR |
 | `links.yml` | по понедельникам, вручную, PR с правкой самой проверки | Внешние ссылки в `.md` корня, `docs/` и `.github/` через [lychee](https://lychee.cli.rs/), настройки в `lychee.toml`. Архив `docs/archive/` и тексты прошлых релизов не проверяются |
-| `release.yml` | тег `v*` | Сборка, UPX, checksums, аттестация, релиз |
+| `release.yml` | тег `v*` | Сверка тега с версией, сборка, UPX, checksums, аттестация, релиз |
 
 Dependabot раз в неделю предлагает обновления Go-модулей и actions, `golang.org/x/*` и actions приходят группами. PR Dependabot по `go.mod` часто конфликтуют друг с другом: после мержа одного напишите в остальных `@dependabot rebase` и дождитесь CI. Алерты по `labstack/echo/v4` касаются dev-сервера Wails, в exe этот пакет не попадает (`go list -deps . | grep labstack` пусто), а исправления есть только в echo v5.
 
 ## Выпуск релиза
 
-1. **Версия в трёх местах:** `AppVersion` в `internal/app/app.go`, строка «Версия X.Y.Z» в окне «О программе» в `frontend/index.html`, `productVersion` в `wails.json`. Тест `TestAppVersionMatchesWailsJSONAndAbout` падает, если они разошлись.
+1. **Версия в трёх местах:** `AppVersion` в `internal/app/app.go`, строка «Версия X.Y.Z» в окне «О программе» в `frontend/index.html`, `productVersion` в `wails.json`. Тест `TestAppVersionMatchesWailsJSONAndAbout` падает, если они разошлись. Автоматически версия не меняется: её поднимают руками до тега.
 2. **CHANGELOG.md:** перенести `[Unreleased]` в новый раздел с датой, добавить ссылку сравнения внизу.
 3. **Тексты релиза:** `.github/release-notes/release-notes-vX.Y.Z.md`. Ссылки в нём только абсолютные: на странице релиза относительные не работают.
 4. **Форма ошибки:** добавить новую версию в список в `.github/ISSUE_TEMPLATE/bug_report.yml`.
@@ -153,7 +153,9 @@ Dependabot раз в неделю предлагает обновления Go-�
    git push origin vX.Y.Z
    ```
 
-`release.yml` собирает exe с токенами из секретов, сжимает его UPX, пишет `checksums.txt` с SHA256, публикует аттестацию сборки и создаёт релиз с `CurRate.exe` и `checksums.txt`. Если файла с текстом релиза нет, в описание попадает ссылка на CHANGELOG.
+Первым делом `release.yml` сверяет тег с версией в трёх местах: если тег `v2.2.0`, а в коде осталось 2.1.0, релиз останавливается до сборки, и в логе видно, какой файл забыт. Тогда поднимите версию, смержите, удалите тег (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`) и поставьте его заново на новый коммит.
+
+Дальше `release.yml` собирает exe с токенами из секретов, сжимает его UPX, пишет `checksums.txt` с SHA256, публикует аттестацию сборки и создаёт релиз с `CurRate.exe` и `checksums.txt`. Если файла с текстом релиза нет, в описание попадает ссылка на CHANGELOG.
 
 После релиза проверьте страницу релиза и аттестацию:
 

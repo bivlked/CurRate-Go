@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Конвертер валют</title>
+    <title>Курсы валют</title>
     <link rel="stylesheet" href="styles/main.css">
     <link rel="stylesheet" href="styles/calendar.css">
 </head>
@@ -39,11 +39,11 @@
                 <div id="rate-preview" class="control rate-box" role="group" aria-labelledby="rate-label">
                     <span id="rate-value" class="rate-value">…</span>
                 </div>
-                <button type="button" id="about-btn" class="btn btn-primary btn-row" title="О программе">Инфо</button>
+                <button type="button" id="today-btn" class="btn btn-primary btn-row" title="Курс на сегодняшнюю дату">Сегодня</button>
             </div>
 
             <div class="date-labels">
-                <label class="field-label" for="ref-date-input" title="Референсная дата">Реф. дата</label>
+                <label class="field-label" for="ref-date-input" title="Референсная дата. Двойной щелчок по дню в календаре делает его референсным">Реф. дата</label>
                 <span class="field-label" id="ref-rate-label">Реф. курс</span>
             </div>
             <div class="date-row">
@@ -51,6 +51,7 @@
                     type="text"
                     id="ref-date-input"
                     class="control date-input"
+                    title="Референсная дата. Двойной щелчок по дню в календаре делает его референсным"
                     placeholder="ДД.ММ.ГГГГ"
                     maxlength="10"
                     autocomplete="off"
@@ -93,10 +94,11 @@
             Конвертировать
         </button>
 
-        <!-- Логотип на месте результата: виден до первой успешной конвертации -->
-        <div id="start-logo" class="start-logo" aria-hidden="true">
-            <img src="images/logo.webp" alt="" width="365" height="380" draggable="false">
-        </div>
+        <!-- Логотип на месте результата: виден до первой успешной конвертации,
+             щелчок открывает «О программе» -->
+        <button type="button" id="start-logo" class="start-logo" title="О программе" aria-label="О программе">
+            <img src="images/logo.webp" alt="" width="376" height="380" draggable="false">
+        </button>
 
         <!-- Карточка результата -->
         <div class="card result-card hidden" id="result-card">
@@ -140,14 +142,14 @@
         <div class="about-modal-content">
             <button type="button" class="about-modal-close" aria-label="Закрыть">&times;</button>
 
-            <!-- Иконка приложения -->
+            <!-- Логотип целиком, с надписью «КурВа!»: по ней программу и называют -->
             <div class="about-icon">
-                <img src="images/icon.webp" alt="" width="64" height="64" draggable="false">
+                <img src="images/logo.webp" alt="Логотип «КурВа!»: бобёр с монетой" width="180" height="182" draggable="false">
             </div>
 
             <!-- Название и версия -->
-            <h2 class="about-title">Конвертер валют</h2>
-            <p class="about-version">Версия 2.1.0</p>
+            <h2 class="about-title">Курсы валют</h2>
+            <p class="about-version">Версия 2.2.0</p>
 
             <hr class="about-divider">
 

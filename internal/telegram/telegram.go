@@ -89,7 +89,7 @@ func (c *Client) SendStar(ctx context.Context, userID string, appVersion string)
 	// Формируем текст сообщения
 	timestamp := time.Now().Format("02.01.2006 15:04:05")
 	text := fmt.Sprintf("⭐ *Новая звезда!*\n\n"+
-		"📱 Приложение: Конвертер валют\n"+
+		"📱 Приложение: Курсы валют\n"+
 		"📦 Версия: %s\n"+
 		"👤 ID пользователя: `%s`\n"+
 		"🕐 Время: %s",

@@ -16,7 +16,11 @@ const mainSrc = fs.readFileSync(path.join(scripts, 'main.js'), 'utf8');
 function fakeElement() {
     const classes = new Set();
     const attrs = {};
+    const handlers = {};
     return {
+        addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); },
+        fire: (type, e = {}) => (handlers[type] || []).forEach(fn => fn(e)),
+        dispatchEvent: (e) => (handlers[e.type] || []).forEach(fn => fn(e)),
         value: '',
         textContent: '',
         title: '',
@@ -37,17 +41,31 @@ function setup() {
     const ids = ['date-input', 'ref-date-input', 'rate-preview', 'rate-value', 'ref-rate-preview',
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
-        'result-ref', 'result-ref-text', 'start-logo'];
+        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
+    const modal = els['about-modal'];
+    modal.opened = 0;
+    modal.open = false;
+    // opened считает каждый вызов: так видно, что уже открытое окно
+    // main.js второй раз не открывает
+    modal.showModal = () => {
+        modal.open = true;
+        modal.opened++;
+    };
+    modal.close = () => { modal.open = false; };
+    modal.querySelector = () => null;
     const currency = { value: 'USD' };
     const calls = []; // ответы GetRate, которые тест разрешает вручную
 
+    const docHandlers = {};
+    const wailsEvents = {}; // подписки страницы на события Go (runtime.EventsOn)
     const document = {
         getElementById: (id) => els[id] || null,
         querySelector: (sel) => (sel === 'input[name="currency"]:checked' ? currency : null),
-        addEventListener: () => {}
+        addEventListener: (type, fn) => { (docHandlers[type] ||= []).push(fn); }
     };
-    const ctx = vm.createContext({ console, setTimeout, clearTimeout, document, window: {} });
+    const window = { runtime: { EventsOn: (name, fn) => { wailsEvents[name] = fn; } } };
+    const ctx = vm.createContext({ console, setTimeout, clearTimeout, document, window, Event });
     vm.runInContext(utilsSrc, ctx, { filename: path.join(scripts, 'utils.js') });
     vm.runInContext(mainSrc, ctx, { filename: path.join(scripts, 'main.js') });
     ctx.__getRate = (cur, date) => new Promise(resolve => calls.push({ cur, date, resolve }));
@@ -64,7 +82,12 @@ function setup() {
     // строка сравнения целиком, как её видит пользователь: текст и процент в скобках
     const compare = () => els['ref-compare-text'].textContent +
         (els['ref-compare-pct-wrap'].classList.contains('hidden') ? '' : ` (${els['ref-compare-pct'].textContent})`);
-    return { els, currency, calls, run, compare };
+    const keydown = (key) => {
+        const e = { key, prevented: false, preventDefault() { this.prevented = true; } };
+        (docHandlers.keydown || []).forEach(fn => fn(e));
+        return e;
+    };
+    return { els, currency, calls, run, compare, keydown, wailsEvents };
 }
 
 // debounce превью - 300 мс; ждём срабатывания и разбора промисов
@@ -300,4 +323,49 @@ test('performConvert: логотип скрывается при первом р
     await run('performConvert()');
     assert.ok(els['start-logo'].classList.contains('hidden'));
     assert.ok(!els['result-card'].classList.contains('hidden'));
+});
+
+test('окно «О программе» открывают логотип, F1 и пункт меню значка окна', () => {
+    const { els, run, keydown, wailsEvents } = setup();
+    const modal = els['about-modal'];
+    run('initAboutButton()');
+
+    els['start-logo'].fire('click');
+    assert.equal(modal.opened, 1);
+    modal.close();
+
+    assert.ok(keydown('F1').prevented, 'F1 не уходит в WebView2');
+    assert.equal(modal.opened, 2);
+    // окно уже открыто: второй раз не открывается
+    keydown('F1');
+    assert.equal(modal.opened, 2);
+    modal.close();
+
+    assert.ok(!keydown('F2').prevented);
+    assert.equal(modal.opened, 2);
+
+    assert.equal(typeof wailsEvents['about:open'], 'function', 'подписка на событие из Go');
+    wailsEvents['about:open']();
+    assert.equal(modal.opened, 3);
+});
+
+test('кнопка «Сегодня» у даты курса ставит сегодняшнюю дату и запрашивает курс', async () => {
+    const { els, calls, run } = setup();
+    run('setCalendarDate = (d) => { calendarSet = d; }; calendarSet = null; showError = () => {}; clearStatus = () => {};');
+    run('initDateInput()');
+    await afterDebounce();
+    const before = calls.length;
+
+    els['date-input'].value = '05.03.2024';
+    els['date-input'].fire('input');
+    await afterDebounce();
+    assert.equal(calls.at(-1).date, '05.03.2024');
+
+    els['today-btn'].fire('click');
+    const today = run('formatDate(new Date())');
+    assert.equal(els['date-input'].value, today);
+    assert.equal(run('formatDate(calendarSet)'), today, 'календарь вернулся к сегодняшнему дню');
+    await afterDebounce();
+    assert.equal(calls.at(-1).date, today);
+    assert.ok(calls.length > before);
 });

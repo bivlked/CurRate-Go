@@ -26,13 +26,20 @@ function fakeButton(id) {
 
 function setup() {
     const calendar = { innerHTML: '' };
-    const dateInput = { value: '', events: [], dispatchEvent(e) { this.events.push(e); } };
+    const fakeInput = () => ({
+        value: '',
+        events: [],
+        dispatchEvent(e) { this.events.push({ type: e.type, bubbles: e.bubbles, value: this.value }); }
+    });
+    const dateInput = fakeInput();
+    const refInput = fakeInput();
     const buttons = {};
     const document = {
         activeElement: null,
         getElementById: (id) => {
             if (id === 'calendar') return calendar;
             if (id === 'date-input') return dateInput;
+            if (id === 'ref-date-input') return refInput;
             if (id === 'calendar-prev' || id === 'calendar-next') {
                 // innerHTML пересоздаёт кнопки: каждый рендер - новый объект
                 buttons[id] = fakeButton(id);
@@ -55,7 +62,7 @@ function setup() {
         return m ? { classes: m[1].split(' '), tag: m[0] } : null;
     };
     const header = () => (html().match(/calendar-month-year">([^<]+)</) || [])[1];
-    return { ctx, run, html, cell, header, buttons, document, dateInput };
+    return { ctx, run, html, cell, header, buttons, document, dateInput, refInput };
 }
 
 test('ноябрь 2026 начинается с воскресенья: 6 пустых ячеек перед 1-м числом', () => {
@@ -74,7 +81,7 @@ test('выходные помечены классом weekend, будни - н�
     assert.ok(!cell('12.10.2026').classes.includes('weekend')); // понедельник
 });
 
-test('будущий день недоступен и без onclick, прошедший кликается', () => {
+test('будущий день недоступен и без обработчиков щелчков, прошедший кликается', () => {
     const { run, cell } = setup();
     const today = new Date();
     run(`setCalendarDate(new Date(${today.getFullYear()}, ${today.getMonth()}, ${today.getDate()}))`);
@@ -84,9 +91,11 @@ test('будущий день недоступен и без onclick, проше
     const future = cell(d);
     assert.ok(future.classes.includes('disabled'));
     assert.ok(!future.tag.includes('onclick'));
+    assert.ok(!future.tag.includes('ondblclick'));
 
     run('setCalendarDate(new Date(2026, 0, 15))');
-    assert.ok(cell('15.01.2026').tag.includes('onclick="selectDate(this)"'));
+    assert.ok(cell('15.01.2026').tag.includes('onclick="selectDate(this, event)"'));
+    assert.ok(cell('15.01.2026').tag.includes('ondblclick="selectReferenceDate(this)"'));
 });
 
 test('выбранный и референсный дни помечены, референс не меняет месяц', () => {
@@ -125,4 +134,68 @@ test('клик по дню идёт через событие input поля д�
     assert.equal(dateInput.events.length, 1);
     assert.equal(dateInput.events[0].type, 'input');
     assert.ok(dateInput.events[0].bubbles);
+});
+
+// Двойной щелчок по дню в браузере - это click (detail 1), click (detail 2)
+// и dblclick. Эмулируем ту же последовательность
+function doubleClick(run, d) {
+    run(`selectDate({ getAttribute: () => "${d}" }, { detail: 1 })`);
+    run(`selectDate({ getAttribute: () => "${d}" }, { detail: 2 })`);
+    run(`selectReferenceDate({ getAttribute: () => "${d}" })`);
+}
+
+test('двойной щелчок делает день референсным и возвращает прежнюю дату курса', () => {
+    const { run, dateInput, refInput } = setup();
+    dateInput.value = '10.04.2026';
+    doubleClick(run, '03.04.2026');
+    assert.equal(refInput.value, '03.04.2026');
+    assert.equal(refInput.events.length, 1);
+    assert.equal(refInput.events[0].type, 'input');
+    assert.ok(refInput.events[0].bubbles);
+    // первый щелчок поставил 03.04 датой курса, dblclick вернул 10.04
+    assert.equal(dateInput.value, '10.04.2026');
+    assert.deepEqual(dateInput.events.map(e => e.value), ['03.04.2026', '10.04.2026']);
+});
+
+test('второй щелчок двойного клика дату курса не меняет', () => {
+    const { run, dateInput } = setup();
+    dateInput.value = '10.04.2026';
+    run('selectDate({ getAttribute: () => "03.04.2026" }, { detail: 2 })');
+    assert.equal(dateInput.value, '10.04.2026');
+    assert.equal(dateInput.events.length, 0);
+});
+
+test('двойной щелчок по текущей дате курса делает её и референсной', () => {
+    const { run, dateInput, refInput } = setup();
+    dateInput.value = '03.04.2026';
+    doubleClick(run, '03.04.2026');
+    assert.equal(dateInput.value, '03.04.2026');
+    assert.equal(refInput.value, '03.04.2026');
+});
+
+test('после обычного щелчка и ручного ввода двойной щелчок не возвращает старую дату', () => {
+    const { run, dateInput, refInput } = setup();
+    dateInput.value = '01.04.2026';
+    run('selectDate({ getAttribute: () => "02.04.2026" }, { detail: 1 })');
+    dateInput.value = '05.04.2026'; // пользователь перепечатал дату курса
+    run('selectReferenceDate({ getAttribute: () => "07.04.2026" })');
+    assert.equal(dateInput.value, '05.04.2026');
+    assert.equal(refInput.value, '07.04.2026');
+});
+
+test('после двойного щелчка календарь остаётся на месяце, где щёлкнули', () => {
+    const { run, dateInput, header, cell } = setup();
+    // как в приложении: input поля даты курса перелистывает календарь на её месяц
+    const dispatch = dateInput.dispatchEvent.bind(dateInput);
+    dateInput.dispatchEvent = (e) => { dispatch(e); run(`setCalendarDate(parseDate("${dateInput.value}"))`); };
+    run('setCalendarReference(null)');
+    dateInput.value = '10.04.2026';
+    run('setCalendarDate(new Date(2026, 3, 10))');
+    run('currentDate = addMonths(currentDate, -1); renderCalendar()');
+    assert.equal(header(), 'Март 2026');
+    doubleClick(run, '03.03.2026');
+    run('setCalendarReference(new Date(2026, 2, 3))'); // это делает обработчик поля референса
+    assert.equal(dateInput.value, '10.04.2026');
+    assert.equal(header(), 'Март 2026');
+    assert.ok(cell('03.03.2026').classes.includes('reference'));
 });
