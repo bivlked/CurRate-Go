@@ -25,8 +25,11 @@ The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «
 </div>
 
 <p align="center">
-  <img src="docs/images/app-result.png" alt="CurRate-Go window: 1,500 US dollars converted to rubles at the Bank of Russia rate for 01.12.2026, compared with a reference date" width="300">
+  <img src="docs/images/app-result-eur.png" alt="CurRate-Go: 2,500 euros in rubles at the Bank of Russia rate for 03.12.2026, rate above the 01.12.2026 reference" width="280">
+  &nbsp;&nbsp;
+  <img src="docs/images/app-result-weekend.png" alt="CurRate-Go: 1,500 US dollars for Sunday 29.11.2026 at the Bank of Russia rate set for Saturday 28.11.2026, rate below the 07.09.2026 reference" width="280">
 </p>
+<p align="center"><sub>Left, a regular day: euros, the rate is above the reference date. Right, a Sunday: the Bank of Russia set no rate, so the app takes the last one and says so.</sub></p>
 
 ## Why
 
