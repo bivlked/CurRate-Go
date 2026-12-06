@@ -52,7 +52,7 @@ func AddAboutMenuItem(className, label string, onClick func()) error {
 	if onClick == nil {
 		return errors.New("не задан обработчик пункта меню")
 	}
-	err := errors.New("пункт меню уже добавлен")
+	err := errors.New("пункт меню уже добавляли")
 	sysMenuOnce.Do(func() { err = addAboutMenuItem(className, label, onClick) })
 	return err
 }

@@ -46,8 +46,9 @@ func TestAppVersionMatchesWailsJSONAndAbout(t *testing.T) {
 }
 
 // Релиз останавливается, если тег vX.Y.Z не совпадает с версией в трёх
-// местах. Шаг ищет AppVersion и строку about-version своими регулярками,
-// поэтому тест проверяет, что шаг на месте и что его шаблоны находят версию.
+// местах. Шаг ищет AppVersion и строку about-version своими регулярками.
+// Тест проверяет, что в release.yml и шаблоне с подписью есть шаг с этими
+// регулярками и что они находят текущую версию в app.go и index.html.
 func TestReleaseWorkflowChecksVersionAgainstTag(t *testing.T) {
 	root := filepath.Join("..", "..")
 	for _, f := range []string{

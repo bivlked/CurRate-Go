@@ -27,7 +27,7 @@ func TestIsAboutCommand(t *testing.T) {
 }
 
 // Окна с таким классом у тестового процесса нет: ошибка, а не паника.
-// Отдельный тест на nil-обработчик идёт первым: он не тратит sync.Once
+// Проверка с nil-обработчиком идёт первой: она не тратит sync.Once
 func TestAddAboutMenuItemErrors(t *testing.T) {
 	if err := AddAboutMenuItem("CurRateNoSuchWindowClass", "x", nil); err == nil {
 		t.Fatal("ожидалась ошибка для пустого обработчика")
