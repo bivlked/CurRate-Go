@@ -1,0 +1,56 @@
+---
+// Окно программы в рамке Windows 11 со скриншотом внутри.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import icon from '../assets/icon.png';
+
+interface Props {
+  shot: ImageMetadata;
+  alt: string;
+  class?: string;
+  eager?: boolean;
+}
+const { shot, alt, class: cls, eager = false } = Astro.props;
+---
+
+<figure class:list={['win', cls]}>
+  <div class="bar" aria-hidden="true">
+    <Image src={icon} width={16} height={16} alt="" />
+    <span class="t">Курсы валют (c) BiV</span>
+    <span class="c">&#x2014;</span><span class="c">&#x2610;</span><span class="c">&#x2715;</span>
+  </div>
+  <Image src={shot} width={361} densities={[1, 2]} alt={alt} loading={eager ? 'eager' : 'lazy'} />
+</figure>
+
+<style>
+  .win {
+    width: 362px;
+    max-width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid rgb(0 0 0 / 0.1);
+  }
+  .bar {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 12px;
+    background: #fbf2f2;
+    font: 12px 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    color: #1b1b1b;
+  }
+  .t {
+    flex: 1;
+  }
+  .c {
+    width: 44px;
+    text-align: center;
+    color: #444;
+    font-size: 13px;
+  }
+  .win > :global(img) {
+    width: 100%;
+  }
+</style>

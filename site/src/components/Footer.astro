@@ -1,0 +1,49 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/logo.png';
+const year = new Date().getFullYear();
+---
+
+<footer class="foot">
+  <div class="wrap row">
+    <Image src={logo} width={56} densities={[1, 2]} alt="" />
+    <p>
+      «Курсы валют» (КурВа!) - бесплатная программа с открытым кодом, лицензия MIT. © {year} BiV.<br />
+      Курсы берутся с сайта Банка России. Программа не связана с Банком России.
+    </p>
+    <nav aria-label="Ссылки">
+      <a href="https://github.com/bivlked/CurRate-Go">GitHub</a>
+      <a href="https://github.com/bivlked/CurRate-Go/blob/main/docs/user-guide.md">Руководство</a>
+      <a href="/en/" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    border-top: 1px solid var(--line);
+    padding: 34px 0 40px;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  p {
+    flex: 1;
+    min-width: 260px;
+    line-height: 1.6;
+  }
+  nav {
+    display: flex;
+    gap: 18px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  nav a:hover {
+    color: var(--accent);
+  }
+</style>

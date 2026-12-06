@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Features from '../components/Features.astro';
+import Steps from '../components/Steps.astro';
+import Download from '../components/Download.astro';
+import Faq from '../components/Faq.astro';
+import Footer from '../components/Footer.astro';
+import { faq } from '../data/faq';
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Курсы валют',
+    alternateName: ['КурВа!', 'CurRate'],
+    operatingSystem: 'Windows 10, Windows 11',
+    applicationCategory: 'FinanceApplication',
+    softwareVersion: '2.3.0',
+    downloadUrl: 'https://curva.info/download/CurRate-Setup.exe',
+    license: 'https://opensource.org/licenses/MIT',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
+    url: 'https://curva.info/',
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Base
+  title="Курсы валют - курс ЦБ РФ на любую дату и пересчёт в рубли | программа для Windows"
+  description="Бесплатная программа для Windows: официальный курс ЦБ РФ на любую дату, пересчёт долларов и евро в рубли, учёт выходных и сравнение с другой датой. Без регистрации."
+>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
+  <div class="glow" aria-hidden="true"></div>
+  <Hero />
+  <main>
+    <Features />
+    <Steps />
+    <Download />
+    <Faq />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .glow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1400px;
+    z-index: -1;
+    background:
+      radial-gradient(900px 600px at 85% 20%, var(--glow-1), transparent 60%),
+      radial-gradient(700px 500px at 10% 70%, var(--glow-2), transparent 60%);
+  }
+</style>

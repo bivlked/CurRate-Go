@@ -1,0 +1,108 @@
+---
+const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
+---
+
+<section id="download" class="dl wrap" aria-labelledby="dl-h">
+  <h2 id="dl-h">Скачать «Курсы валют»</h2>
+  <p class="sub">Бесплатно, для Windows 10 и 11. Программа в обоих вариантах одна и та же.</p>
+  <div class="cards">
+    <a class="card main" href="/download/CurRate-Setup.exe">
+      <span class="tag">Рекомендую</span>
+      <b>Установщик</b>
+      <p>Ставится в пару щелчков без прав администратора. Значок на рабочем столе и в меню «Пуск», удаление через «Параметры».</p>
+      <span class="go">Скачать CurRate-Setup.exe</span>
+    </a>
+    <a class="card" href="/download/CurRate.exe">
+      <b>Без установки</b>
+      <p>Один exe-файл: положите в любую папку и запустите. Удобно переслать коллеге или носить на флешке.</p>
+      <span class="go">Скачать CurRate.exe</span>
+    </a>
+  </div>
+  <p class="more">
+    Все версии, история изменений и контрольные суммы SHA-256 - на <a href={rel}>странице релиза в GitHub</a>.
+  </p>
+</section>
+
+<style>
+  .dl {
+    padding-top: 20px;
+    padding-bottom: 100px;
+    text-align: center;
+  }
+  h2 {
+    font: 800 clamp(28px, 3.6vw, 40px) / 1.1 var(--font-h);
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 14px auto 40px;
+    font-size: 18px;
+    color: var(--ink-2);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 420px));
+    justify-content: center;
+    gap: 24px;
+    text-align: left;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 22px;
+    padding: 28px 26px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px rgb(var(--shadow) / 0.12);
+  }
+  .card.main {
+    border-color: var(--accent);
+    box-shadow: 0 14px 40px rgb(224 122 31 / 0.18);
+  }
+  .tag {
+    position: absolute;
+    top: -12px;
+    left: 24px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  b {
+    font: 800 22px var(--font-h);
+  }
+  p {
+    color: var(--ink-2);
+    line-height: 1.55;
+    flex: 1;
+  }
+  .go {
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .go::after {
+    content: ' →';
+  }
+  .more {
+    margin-top: 28px;
+    color: var(--ink-3);
+  }
+  .more a {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 800px) {
+    .cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

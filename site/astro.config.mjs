@@ -1,0 +1,44 @@
+// @ts-check
+import { defineConfig, fontProviders } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+// Шрифты из пакетов @fontsource: файлы лежат на нашем сервере, внешних запросов нет.
+// Диапазоны latin/cyrillic - как у Google Fonts; браузер качает только нужное подмножество.
+/** @template T @typedef {[T, ...T[]]} NonEmpty */
+/** @type {Record<string, NonEmpty<string>>} */
+const SUBSETS = {
+  latin: ['U+0000-00FF', 'U+0131', 'U+0152-0153', 'U+02BB-02BC', 'U+02C6', 'U+02DA', 'U+02DC', 'U+0304', 'U+0308', 'U+0329', 'U+2000-206F', 'U+20AC', 'U+2122', 'U+2191', 'U+2193', 'U+2212', 'U+2215', 'U+FEFF', 'U+FFFD'],
+  cyrillic: ['U+0301', 'U+0400-045F', 'U+0490-0491', 'U+04B0-04B1', 'U+2116'],
+};
+
+/** @param {string} name @param {string} pkg @param {number[]} weights @param {`--${string}`} cssVariable @param {string} generic */
+const fontsource = (name, pkg, weights, cssVariable, generic) => {
+  const variants = weights.flatMap((weight) =>
+    Object.entries(SUBSETS).map(([subset, unicodeRange]) => ({
+      weight,
+      style: /** @type {const} */ ('normal'),
+      display: /** @type {const} */ ('swap'),
+      unicodeRange,
+      /** @type {NonEmpty<string>} */
+      src: [`./node_modules/@fontsource/${pkg}/files/${pkg}-${subset}-${weight}-normal.woff2`],
+    })),
+  );
+  return {
+    provider: fontProviders.local(),
+    name,
+    cssVariable,
+    fallbacks: [generic],
+    options: { variants: /** @type {NonEmpty<(typeof variants)[0]>} */ (variants) },
+  };
+};
+
+export default defineConfig({
+  site: 'https://curva.info',
+  trailingSlash: 'always',
+  fonts: [
+    fontsource('Unbounded', 'unbounded', [700, 800], '--font-display', 'system-ui'),
+    fontsource('Manrope', 'manrope', [400, 500, 600, 700, 800], '--font-body', 'system-ui'),
+  ],
+  i18n: { locales: ['ru', 'en'], defaultLocale: 'ru', routing: { prefixDefaultLocale: false } },
+  integrations: [sitemap({ i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } } })],
+});

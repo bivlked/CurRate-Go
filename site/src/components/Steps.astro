@@ -1,0 +1,91 @@
+---
+const steps = [
+  { n: '1', t: 'Выберите дату', p: 'Щёлкните день в календаре или наберите дату. Курс ЦБ появится сразу.' },
+  { n: '2', t: 'Введите сумму', p: 'В долларах или евро, с копейками или без: 1500, 1 500 или 1500,50.' },
+  { n: '3', t: 'Скопируйте строку', p: 'Нажмите Enter, затем «Копировать», и вставьте строку в акт, счёт или письмо.' },
+];
+---
+
+<section class="steps wrap" aria-labelledby="steps-h">
+  <h2 id="steps-h">Три шага до строки в документе</h2>
+  <ol>
+    {steps.map((s) => <li><span class="n">{s.n}</span><b>{s.t}</b><p>{s.p}</p></li>)}
+  </ol>
+  <div class="sample">
+    <span>В буфере обмена:</span>
+    <code>226 436,50 руб. (€2 500,00 по курсу 90,5746)</code>
+  </div>
+</section>
+
+<style>
+  .steps {
+    padding-top: 20px;
+    padding-bottom: 100px;
+    text-align: center;
+  }
+  h2 {
+    font: 800 clamp(28px, 3.6vw, 40px) / 1.1 var(--font-h);
+    letter-spacing: -0.02em;
+    margin-bottom: 44px;
+  }
+  ol {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    text-align: left;
+  }
+  li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 26px 24px;
+    box-shadow: 0 10px 30px rgb(var(--shadow) / 0.06);
+  }
+  .n {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    color: #fff;
+    font: 800 20px var(--font-h);
+    margin-bottom: 16px;
+    box-shadow: 0 6px 16px rgb(224 122 31 / 0.35);
+  }
+  b {
+    display: block;
+    font-size: 19px;
+    margin-bottom: 8px;
+  }
+  p {
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .sample {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 36px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  code {
+    font: 600 17px Consolas, 'Cascadia Mono', monospace;
+    background: #2f1a0d;
+    color: #ffe2a8;
+    padding: 12px 18px;
+    border-radius: 12px;
+  }
+  @media (max-width: 800px) {
+    ol {
+      grid-template-columns: 1fr;
+    }
+    code {
+      font-size: 14px;
+    }
+  }
+</style>

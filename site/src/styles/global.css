@@ -1,0 +1,69 @@
+/* Скин задаёт только переменные: вёрстка их не знает в лицо, поэтому второй скин
+   (деловой синий, вариант B) добавляется отдельным блоком [data-skin="..."]. */
+[data-skin='warm'] {
+  --bg: #fff7ec;
+  --glow-1: #ffd98a55;
+  --glow-2: #f39a4a33;
+  --ink: #2f1a0d;
+  --ink-2: #6b4a33;
+  --ink-3: #7a5a43;
+  --accent: #e07a1f;
+  --accent-2: #f2b33d;
+  --btn-1: #e9862b;
+  --btn-2: #cf6a12;
+  --btn-ink: #fff;
+  --card: #fff;
+  --line: #f0d9b8;
+  --ok: #2fb344;
+  --shadow: 107 58 21;
+  --font-h: var(--font-display);
+  --font-t: var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  font-family: var(--font-t), system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+@media (max-width: 640px) {
+  .wrap {
+    padding: 0 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

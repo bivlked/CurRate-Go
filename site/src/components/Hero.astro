@@ -1,0 +1,280 @@
+---
+import { Image } from 'astro:assets';
+import Window from './Window.astro';
+import logo from '../assets/logo.png';
+import eur from '../assets/shots/app-result-eur.png';
+import weekend from '../assets/shots/app-result-weekend.png';
+
+const version = '2.3.0';
+---
+
+<header class="nav wrap">
+  <a class="brand" href="/"><Image src={logo} width={44} densities={[1, 2]} alt="" />Курсы валют</a>
+  <nav class="links" aria-label="Разделы">
+    <a href="#features">Возможности</a>
+    <a href="#faq">Вопросы</a>
+    <a href="#download">Скачать</a>
+  </nav>
+  <a class="gh" href="https://github.com/bivlked/CurRate-Go">GitHub</a>
+</header>
+
+<section class="hero wrap">
+  <div class="copy">
+    <span class="chip"><b aria-hidden="true"></b>Бесплатно · Windows 10 и 11 · версия {version}</span>
+    <h1>Курс ЦБ на&nbsp;любую дату. Рубли <em>за&nbsp;секунду</em>.</h1>
+    <p class="lead">
+      Выберите дату, введите сумму в долларах или евро и получите готовую строку для акта или счёта. Выходные
+      и праздники программа учтёт сама.
+    </p>
+    <div class="cta">
+      <a class="btn p" href="/download/CurRate-Setup.exe">
+        <span class="winlogo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>Скачать для Windows<small>установщик, в пару щелчков</small></span>
+      </a>
+      <a class="btn s" href="/download/CurRate.exe"><span>Без установки<small>один exe-файл</small></span></a>
+    </div>
+    <ul class="trust">
+      <li>Без регистрации</li>
+      <li>Без прав администратора</li>
+      <li>Открытый код</li>
+    </ul>
+  </div>
+  <div class="stage">
+    <Window class="w2" shot={weekend} alt="Программа: 1500 долларов на воскресенье 29.11.2026, курс ЦБ за субботу 28.11.2026" />
+    <Window class="w1" shot={eur} alt="Программа: 2500 евро в рублях по курсу ЦБ на 03.12.2026" eager />
+    <Image class="beaver" src={logo} width={200} densities={[1, 2]} alt="Бобёр КурВа! с золотой монетой" />
+    <p class="note"><i>Воскресенье?</i> Возьму курс за&nbsp;субботу и&nbsp;честно об&nbsp;этом скажу.</p>
+  </div>
+</section>
+
+<style>
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font: 800 19px var(--font-h);
+  }
+  .brand :global(img) {
+    width: 44px;
+  }
+  .links {
+    margin-left: auto;
+    display: flex;
+    gap: 28px;
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--ink-2);
+  }
+  .links a:hover,
+  .gh:hover {
+    color: var(--accent);
+  }
+  .gh {
+    margin-left: 18px;
+    padding: 9px 16px;
+    border: 1.5px solid rgb(var(--shadow) / 0.15);
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 40px;
+    align-items: center;
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .chip {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #9a5a12;
+  }
+  .chip b {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 4px rgb(47 179 68 / 0.15);
+  }
+  h1 {
+    font: 800 clamp(36px, 5vw, 54px) / 1.07 var(--font-h);
+    letter-spacing: -0.02em;
+    margin: 22px 0 20px;
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    font-size: 20px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 560px;
+  }
+  .cta {
+    display: flex;
+    gap: 14px;
+    margin: 34px 0 18px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 26px;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 18px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn small {
+    display: block;
+    font-weight: 600;
+    font-size: 12px;
+    opacity: 0.85;
+  }
+  .btn.p {
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+    box-shadow: 0 10px 30px rgb(208 112 28 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .btn.s {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    color: var(--ink-2);
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+  }
+  .winlogo {
+    width: 18px;
+    height: 18px;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+  .winlogo i {
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .trust {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .trust li::before {
+    content: '✓ ';
+    color: var(--ok);
+    font-weight: 800;
+  }
+  .stage {
+    position: relative;
+    height: 790px;
+  }
+  .stage :global(.w1) {
+    position: absolute;
+    right: 10px;
+    top: 40px;
+    transform: rotate(3deg);
+    box-shadow: 0 30px 70px rgb(var(--shadow) / 0.19);
+  }
+  .stage :global(.w2) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: rotate(-4deg) scale(0.9);
+    box-shadow: 0 20px 50px rgb(var(--shadow) / 0.15);
+  }
+  .stage :global(.beaver) {
+    position: absolute;
+    left: -170px;
+    bottom: 40px;
+    width: 200px;
+    filter: drop-shadow(0 16px 24px rgb(var(--shadow) / 0.2));
+  }
+  .note {
+    position: absolute;
+    right: -20px;
+    bottom: 170px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 12px 16px;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.4;
+    box-shadow: 0 12px 30px rgb(var(--shadow) / 0.15);
+    border: 1px solid var(--line);
+    max-width: 230px;
+  }
+  .note i {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  @media (max-width: 1100px) {
+    .links {
+      display: none;
+    }
+    .gh {
+      margin-left: auto;
+    }
+    .hero {
+      grid-template-columns: 1fr;
+      padding-top: 16px;
+    }
+    .stage {
+      height: auto;
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 40px;
+    }
+    .stage :global(.w2),
+    .stage :global(.beaver) {
+      display: none;
+    }
+    .stage :global(.w1) {
+      position: relative;
+      inset: auto;
+      transform: none;
+    }
+    .note {
+      right: 0;
+      bottom: 60px;
+    }
+  }
+  @media (max-width: 640px) {
+    .lead {
+      font-size: 17px;
+    }
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .note {
+      position: static;
+      display: none;
+    }
+  }
+</style>
