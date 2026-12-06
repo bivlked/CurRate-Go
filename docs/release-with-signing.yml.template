@@ -25,6 +25,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Check version matches tag
+        # Версия в программе пишется руками в трёх местах. Без этой проверки
+        # тег vX.Y.Z с забытой правкой версии выпустил бы exe, у которого
+        # в окне «О программе» и в свойствах файла стоит прежний номер
+        shell: pwsh
+        run: |
+          $want = $env:GITHUB_REF_NAME -replace '^v', ''
+          $found = [ordered]@{
+            'internal/app/app.go (AppVersion)' = [regex]::Match((Get-Content internal/app/app.go -Raw), 'const AppVersion = "([^"]+)"').Groups[1].Value
+            'frontend/index.html (about-version)' = [regex]::Match((Get-Content frontend/index.html -Raw), 'class="about-version">\D*([0-9][^<]*)</p>').Groups[1].Value
+            'wails.json (productVersion)' = (Get-Content wails.json -Raw | ConvertFrom-Json).info.productVersion
+          }
+          $bad = $false
+          foreach ($e in $found.GetEnumerator()) {
+            if ($e.Value -ne $want) {
+              Write-Output "::error file=$($e.Key.Split(' ')[0])::Версия '$($e.Value)' не совпадает с тегом $env:GITHUB_REF_NAME"
+              $bad = $true
+            } else {
+              Write-Output "$($e.Key): $($e.Value)"
+            }
+          }
+          if ($bad) { exit 1 }
+
       - name: Setup Go
         uses: actions/setup-go@v7
         with:
