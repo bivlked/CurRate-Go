@@ -1,0 +1,19 @@
+{
+	"fixed": {
+		"file_version": "{{.Info.ProductVersion}}",
+		"product_version": "{{.Info.ProductVersion}}"
+	},
+	"info": {
+		"0419": {
+			"FileDescription": "Курсы валют",
+			"FileVersion": "{{.Info.ProductVersion}}",
+			"ProductName": "Курсы валют",
+			"ProductVersion": "{{.Info.ProductVersion}}",
+			"CompanyName": "{{.Info.CompanyName}}",
+			"LegalCopyright": "{{.Info.Copyright}}",
+			"Comments": "{{.Info.Comments}}",
+			"InternalName": "CurRate",
+			"OriginalFilename": "CurRate.exe"
+		}
+	}
+}
