@@ -118,7 +118,7 @@
 (Get-FileHash .\CurRate.exe -Algorithm SHA256).Hash
 ```
 
-Начиная с релиза после v2.1.0, к exe прилагается аттестация сборки GitHub. Она подтверждает, что файл собран в GitHub Actions из этого репозитория. Проверка через [GitHub CLI](https://cli.github.com/):
+Начиная с v2.2.0, к exe прилагается аттестация сборки GitHub. Она подтверждает, что файл собран в GitHub Actions из этого репозитория. Проверка через [GitHub CLI](https://cli.github.com/):
 
 ```powershell
 gh attestation verify CurRate.exe -R bivlked/CurRate-Go

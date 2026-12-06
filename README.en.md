@@ -102,7 +102,7 @@ Each release has a `checksums.txt` with the SHA256 of the exe. Check it in Power
 (Get-FileHash .\CurRate.exe -Algorithm SHA256).Hash
 ```
 
-Starting with the first release after v2.1.0, the exe comes with a GitHub build provenance attestation. It proves the file was built in GitHub Actions from this repository. Verify with the [GitHub CLI](https://cli.github.com/):
+Starting with v2.2.0, the exe comes with a GitHub build provenance attestation. It proves the file was built in GitHub Actions from this repository. Verify with the [GitHub CLI](https://cli.github.com/):
 
 ```powershell
 gh attestation verify CurRate.exe -R bivlked/CurRate-Go
