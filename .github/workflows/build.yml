@@ -55,9 +55,22 @@ jobs:
       - name: Build
         run: wails build -clean
 
+      - name: Build installer
+        # тот же шаг, что в release.yml: ошибка в installer/CurRate.iss
+        # или пропавший Inno Setup всплывает на PR, а не на теге
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { Write-Error "Inno Setup не найден: $iscc"; exit 1 }
+          $v = (Get-Content wails.json -Raw | ConvertFrom-Json).info.productVersion
+          & $iscc /Q "/DAppVersion=$v" installer\CurRate.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: CurRate-Windows-amd64
-          path: build/bin/CurRate.exe
+          path: |
+            build/bin/CurRate.exe
+            build/bin/CurRate-Setup.exe
           retention-days: 7

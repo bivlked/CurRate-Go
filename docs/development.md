@@ -128,7 +128,7 @@ go test -tags integration ./internal/parser/        # с живым API ЦБ, е
 | Workflow | Когда | Что делает |
 |----------|-------|------------|
 | `test.yml` | push в main, PR | `go test -p 4` с покрытием на Ubuntu (с `-race`) и Windows, тесты интерфейса с отчётом покрытия на Ubuntu |
-| `build.yml` | push в main, PR | `wails build -clean` на Windows, exe выкладывается артефактом на 7 дней |
+| `build.yml` | push в main, PR | `wails build -clean` и установщик на Windows, оба файла выкладываются артефактом на 7 дней |
 | `lint.yml` | push в main, PR | golangci-lint v2.15 |
 | `security.yml` | push в main, PR, по воскресеньям | CodeQL для Go и JavaScript, govulncheck |
 | `docs.yml` | push в main, PR | `scripts/check-docs.py`: относительные ссылки и якоря во всех `.md`, тире вместо дефиса. На PR ещё `scripts/check-markers.sh`: служебные метки и трейлеры соавторов в коммитах, добавленных строках, заголовке и описании PR |
