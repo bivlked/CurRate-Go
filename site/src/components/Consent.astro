@@ -1,0 +1,168 @@
+---
+// Яндекс Метрика грузится только после согласия посетителя (152-ФЗ).
+// Выбор хранится в localStorage; цели шлются по кликам на элементах с data-goal.
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const COUNTER = 114914402;
+const t = {
+  ru: {
+    label: 'Cookies и статистика',
+    text: 'Я считаю посещения сайта через Яндекс Метрику, она использует cookies. Разрешите, чтобы я видел, что людям полезно.',
+    more: 'Подробнее',
+    yes: 'Разрешить',
+    no: 'Не нужно',
+  },
+  en: {
+    label: 'Cookies and statistics',
+    text: 'I count site visits with Yandex Metrica, which uses cookies. Allow it so I can see what people find useful.',
+    more: 'Details (in Russian)',
+    yes: 'Allow',
+    no: 'No, thanks',
+  },
+}[lang];
+---
+
+<div id="consent" class="consent" hidden role="dialog" aria-live="polite" aria-label={t.label}>
+  <p>
+    {t.text} <a href="/privacy/">{t.more}</a>
+  </p>
+  <div class="btns">
+    <button type="button" data-consent="yes" class="yes">{t.yes}</button>
+    <button type="button" data-consent="no">{t.no}</button>
+  </div>
+</div>
+
+<script define:vars={{ COUNTER }}>
+  const KEY = 'curva-consent';
+  // localStorage может быть запрещён (приватный режим, политика браузера): тогда выбор живёт до конца страницы.
+  const store = {
+    get: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
+    set: (v) => { try { v === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, v); } catch {} },
+  };
+  let consent = store.get();
+  let loaded = false;
+  const load = () => {
+    if (loaded) return;
+    loaded = true;
+    (function (m, e, t, r, i, k, a) {
+      m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+      m[i].l = 1 * new Date();
+      k = e.createElement(t); a = e.getElementsByTagName(t)[0];
+      k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
+    })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+    window.ym(COUNTER, 'init', { ssr: true, clickmap: true, accurateTrackBounce: true, trackLinks: true });
+  };
+  // Загруженный счётчик со страницы не выгрузить: после отзыва такую страницу перезагружаем.
+  const apply = () => {
+    if (loaded && consent !== 'yes') return location.reload();
+    if (consent === 'yes') load();
+    box.hidden = consent !== null;
+  };
+  const clearYm = () => {
+    for (const c of document.cookie.split('; ')) {
+      const name = c.split('=')[0];
+      if (!name.startsWith('_ym')) continue;
+      for (const d of ['', `; domain=${location.hostname}`, `; domain=.${location.hostname}`]) {
+        document.cookie = `${name}=; max-age=0; path=/${d}`;
+      }
+    }
+    try { Object.keys(localStorage).filter((k) => k.startsWith('_ym')).forEach((k) => localStorage.removeItem(k)); } catch {}
+  };
+  const box = document.getElementById('consent');
+  apply();
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-consent]');
+    if (!b) return;
+    consent = b.dataset.consent;
+    store.set(consent);
+    apply();
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-consent-revoke]')) {
+      consent = null;
+      store.set(null);
+      clearYm();
+      return apply();
+    }
+    const a = e.target.closest('[data-goal]');
+    if (a && loaded && consent === 'yes') window.ym(COUNTER, 'reachGoal', a.dataset.goal);
+  });
+  // Выбор, сделанный в другой вкладке. Значение читаем из хранилища, а не из события:
+  // событие может прийти позже выбора, уже сделанного в этой вкладке.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    consent = store.get();
+    apply();
+  });
+</script>
+
+<style>
+  .consent {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    max-width: 720px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    margin: 0 auto;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 18px 50px rgb(var(--shadow) / 0.2);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .consent[hidden] {
+    display: none;
+  }
+  .consent a {
+    color: var(--accent-ink);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .btns {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  button {
+    font: 700 14px var(--font-t);
+    border-radius: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-2);
+  }
+  button:hover {
+    border-color: var(--accent-ink);
+  }
+  button.yes {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  button.yes:hover {
+    background: var(--btn-1);
+  }
+  @media (max-width: 640px) {
+    .consent {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .btns button {
+      flex: 1;
+    }
+  }
+</style>

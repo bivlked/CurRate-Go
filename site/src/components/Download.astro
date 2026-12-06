@@ -1,0 +1,143 @@
+---
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
+const t = {
+  ru: {
+    h2: 'Скачать «Курсы валют»',
+    sub: 'Бесплатно, для Windows 10 и 11. Программа в обоих вариантах одна и та же.',
+    tag: 'Рекомендую',
+    setup: 'Установщик',
+    setupP: 'Ставится в пару щелчков без прав администратора. Значок на рабочем столе и в меню «Пуск», удаление через «Параметры».',
+    setupGo: 'Скачать CurRate-Setup.exe',
+    exe: 'Без установки',
+    exeP: 'Один exe-файл: положите в любую папку и запустите. Удобно переслать коллеге или носить на флешке.',
+    exeGo: 'Скачать CurRate.exe',
+    more: 'Все версии, история изменений и контрольные суммы SHA-256 - на',
+    moreLink: 'странице релиза в GitHub',
+  },
+  en: {
+    h2: 'Download CurRate',
+    sub: 'Free, for Windows 10 and 11. Both options are the same app.',
+    tag: 'Recommended',
+    setup: 'Installer',
+    setupP: 'Installs in two clicks, no admin rights needed. Adds desktop and Start menu icons. Uninstall it from Settings.',
+    setupGo: 'Download CurRate-Setup.exe',
+    exe: 'No install',
+    exeP: 'A single exe: put it in any folder and run it. Handy to send to a colleague or carry on a USB stick.',
+    exeGo: 'Download CurRate.exe',
+    more: 'All versions, the changelog and SHA-256 checksums are on the',
+    moreLink: 'GitHub release page',
+  },
+}[lang];
+---
+
+<section id="download" class="dl wrap" aria-labelledby="dl-h">
+  <h2 id="dl-h">{t.h2}</h2>
+  <p class="sub">{t.sub}</p>
+  <div class="cards">
+    <a class="card main" href="/download/CurRate-Setup.exe" data-goal="dl-setup">
+      <span class="tag">{t.tag}</span>
+      <h3>{t.setup}</h3>
+      <p>{t.setupP}</p>
+      <span class="go">{t.setupGo}</span>
+    </a>
+    <a class="card" href="/download/CurRate.exe" data-goal="dl-exe">
+      <h3>{t.exe}</h3>
+      <p>{t.exeP}</p>
+      <span class="go">{t.exeGo}</span>
+    </a>
+  </div>
+  <p class="more">
+    {t.more} <a href={rel} data-goal="go-github">{t.moreLink}</a>.
+  </p>
+</section>
+
+<style>
+  .dl {
+    padding-top: 20px;
+    padding-bottom: 100px;
+    text-align: center;
+  }
+  h2 {
+    font: 800 clamp(28px, 3.6vw, 40px) / 1.1 var(--font-h);
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 14px auto 40px;
+    font-size: 18px;
+    color: var(--ink-2);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 420px));
+    justify-content: center;
+    gap: 24px;
+    text-align: left;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 22px;
+    padding: 28px 26px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px rgb(var(--shadow) / 0.12);
+  }
+  .card.main {
+    border-color: var(--accent);
+    box-shadow: 0 14px 40px rgb(224 122 31 / 0.18);
+  }
+  .tag {
+    position: absolute;
+    top: -12px;
+    left: 24px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 800;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  h3 {
+    font: 800 22px var(--font-h);
+  }
+  p {
+    color: var(--ink-2);
+    line-height: 1.55;
+    flex: 1;
+  }
+  .go {
+    font-weight: 800;
+    color: var(--accent-ink);
+  }
+  .go::after {
+    content: ' →';
+    content: ' →' / '';
+  }
+  .more {
+    margin-top: 28px;
+    color: var(--ink-3);
+  }
+  .more a {
+    color: var(--accent-ink);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 800px) {
+    .cards {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

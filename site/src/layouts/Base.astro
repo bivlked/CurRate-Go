@@ -1,0 +1,66 @@
+---
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import Consent from '../components/Consent.astro';
+import type { Lang } from '../i18n';
+
+interface Props {
+  title: string;
+  description: string;
+  lang?: Lang;
+  noindex?: boolean;
+  // Адреса той же страницы на обоих языках: дают hreflang (Яндекс читает его из head, а не из sitemap).
+  alternates?: Record<Lang, string>;
+}
+const { title, description, lang = 'ru', noindex = false, alternates } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const abs = (path: string) => new URL(path, Astro.site).href;
+// Превью для соцсетей и мессенджеров: генератор site/scripts/og.mjs.
+const og = {
+  ru: { image: '/og.jpg', site: 'Курсы валют', alt: 'Курсы валют: курс ЦБ на любую дату, окно программы с результатом пересчёта' },
+  en: { image: '/og-en.jpg', site: 'CurRate', alt: 'CurRate: the Bank of Russia rate for any date, the app window with a converted amount' },
+}[lang];
+---
+
+<!doctype html>
+<html lang={lang} data-skin="warm">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="yandex-verification" content="e08fde7dd5ca962b" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#fff7ec" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={og.site} />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'ru_RU'} />
+    {alternates && <meta property="og:locale:alternate" content={lang === 'en' ? 'ru_RU' : 'en_US'} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={abs(og.image)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={og.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {
+      alternates && (
+        <>
+          <link rel="alternate" hreflang="ru" href={abs(alternates.ru)} />
+          <link rel="alternate" hreflang="en" href={abs(alternates.en)} />
+          <link rel="alternate" hreflang="x-default" href={abs(alternates.ru)} />
+        </>
+      )
+    }
+    <Font cssVariable="--font-display" preload={[{ weight: 800 }]} />
+    <Font cssVariable="--font-body" preload={[{ weight: 400 }]} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+    <Consent lang={lang} />
+  </body>
+</html>

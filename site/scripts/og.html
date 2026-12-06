@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- Шаблон картинки превью 1200x630. Рендерит site/scripts/og.mjs; тексты подставляются из ?lang=. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: Unbounded;
+        font-weight: 800;
+        src: url('../node_modules/@fontsource/unbounded/files/unbounded-cyrillic-800-normal.woff2') format('woff2');
+        unicode-range: U+0400-045F;
+      }
+      @font-face {
+        font-family: Unbounded;
+        font-weight: 800;
+        src: url('../node_modules/@fontsource/unbounded/files/unbounded-latin-800-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: Manrope;
+        font-weight: 200 800;
+        src: url('../node_modules/@fontsource-variable/manrope/files/manrope-cyrillic-wght-normal.woff2') format('woff2');
+        unicode-range: U+0400-045F;
+      }
+      @font-face {
+        font-family: Manrope;
+        font-weight: 200 800;
+        src: url('../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        position: relative;
+        background:
+          radial-gradient(700px 500px at 88% 25%, #ffd98a77, transparent 60%),
+          radial-gradient(600px 420px at 5% 95%, #f39a4a44, transparent 60%),
+          #fff7ec;
+        font-family: Manrope, sans-serif;
+        color: #2f1a0d;
+      }
+      .copy {
+        position: absolute;
+        left: 72px;
+        top: 70px;
+        width: 640px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font: 800 34px Unbounded, sans-serif;
+      }
+      .brand img {
+        width: 86px;
+      }
+      h1 {
+        margin-top: 44px;
+        font: 800 62px/1.08 Unbounded, sans-serif;
+        letter-spacing: -0.02em;
+      }
+      /* Английский заголовок длиннее: меньше кегль и переносы в тексте. */
+      body.en h1 {
+        font-size: 52px;
+      }
+      h1 em {
+        font-style: normal;
+        background: linear-gradient(90deg, #b35a0c, #bf7410);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .foot {
+        position: absolute;
+        left: 72px;
+        bottom: 58px;
+        font-size: 26px;
+        font-weight: 700;
+        color: #6b4a33;
+      }
+      .foot b {
+        font-weight: 700;
+        color: #2f1a0d;
+      }
+      .win {
+        position: absolute;
+        right: 84px;
+        top: 30px;
+        width: 274px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid rgb(0 0 0 / 0.1);
+        transform: rotate(3deg);
+        box-shadow: 0 30px 70px rgb(107 58 21 / 0.22);
+      }
+      .bar {
+        height: 28px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 12px;
+        background: #fbf2f2;
+        font: 10px 'Segoe UI', sans-serif;
+      }
+      .bar img {
+        width: 13px;
+      }
+      .win > img {
+        display: block;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand"><img src="../src/assets/logo.png" alt="" /><span id="name"></span></div>
+      <h1 id="title"></h1>
+    </div>
+    <div class="foot" id="foot"></div>
+    <figure class="win">
+      <div class="bar"><img src="../src/assets/icon.png" alt="" /><span id="wt"></span></div>
+      <img id="shot" alt="" />
+    </figure>
+    <script>
+      const T = {
+        ru: {
+          name: 'Курсы валют',
+          title: 'Курс ЦБ на&nbsp;любую дату. Рубли <em>за&nbsp;секунду</em>.',
+          foot: '<b>Бесплатно</b> · Windows 10 и 11 · <b>curva.info</b>',
+          shot: '../src/assets/shots/app-result-eur.png',
+        },
+        en: {
+          name: 'CurRate',
+          title: 'Bank of Russia rate<br />for any date.<br />Rubles <em>in&nbsp;a&nbsp;second</em>.',
+          foot: '<b>Free</b> · Windows 10 and 11 · <b>curva.info/en</b>',
+          shot: '../src/assets/shots/app-result-eur.png',
+        },
+      };
+      const t = T[new URLSearchParams(location.search).get('lang') || 'ru'];
+      document.body.className = new URLSearchParams(location.search).get('lang') || 'ru';
+      document.getElementById('name').textContent = t.name;
+      document.getElementById('title').innerHTML = t.title;
+      document.getElementById('foot').innerHTML = t.foot;
+      document.getElementById('wt').textContent = 'Курсы валют (c) BiV';
+      document.getElementById('shot').src = t.shot;
+    </script>
+  </body>
+</html>

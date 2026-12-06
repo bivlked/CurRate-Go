@@ -1,0 +1,80 @@
+/* Скин задаёт только переменные: вёрстка их не знает в лицо, поэтому второй скин
+   (деловой синий, вариант B) добавляется отдельным блоком [data-skin="..."]. */
+[data-skin='warm'] {
+  --bg: #fff7ec;
+  --glow-1: #ffd98a55;
+  --glow-2: #f39a4a33;
+  --ink: #2f1a0d;
+  --ink-2: #6b4a33;
+  --ink-3: #7a5a43;
+  --accent: #e07a1f;
+  /* Текст акцентным цветом на светлом фоне: 5,0 и выше (WCAG AA 4,5). */
+  --accent-ink: #a8540b;
+  /* Крупный градиентный текст: 3,4 и выше на фоне (норма 3). */
+  --accent-grad: linear-gradient(90deg, #b35a0c, #bf7410);
+  /* Текст на акцентной заливке: тёмный, не белый (белый на оранжевом 3,0). */
+  --on-accent: #2f1a0d;
+  --accent-2: #f2b33d;
+  --btn-1: #f29a42;
+  --btn-2: #e07a1f;
+  --btn-ink: #2f1a0d;
+  --card: #fff;
+  --line: #f0d9b8;
+  --ok: #2fb344;
+  --shadow: 107 58 21;
+  --font-h: var(--font-display);
+  --font-t: var(--font-body);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  font-family: var(--font-t), system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+/* h1 не трогаем: его строки выставлены неразрывными пробелами. */
+h2,
+h3 {
+  text-wrap: balance;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 32px;
+}
+@media (max-width: 640px) {
+  .wrap {
+    padding: 0 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

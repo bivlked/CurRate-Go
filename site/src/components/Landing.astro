@@ -1,0 +1,84 @@
+---
+// Главная страница целиком; русская в /, английская в /en/.
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Hero from './Hero.astro';
+import Features from './Features.astro';
+import Steps from './Steps.astro';
+import Download from './Download.astro';
+import Faq from './Faq.astro';
+import Footer from './Footer.astro';
+import { faq } from '../data/faq';
+import { APP_VERSION } from '../data/app';
+import { home, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const alternates = { ru: home('ru'), en: home('en') };
+const other = lang === 'ru' ? alternates.en : alternates.ru;
+const t = {
+  ru: {
+    title: 'Курсы валют - курс ЦБ РФ на любую дату и пересчёт в рубли | программа для Windows',
+    description:
+      'Бесплатная программа для Windows: официальный курс ЦБ РФ на любую дату, пересчёт долларов и евро в рубли, учёт выходных и сравнение с другой датой. Без регистрации.',
+    name: 'Курсы валют',
+    alternateName: ['КурВа!', 'CurRate'],
+  },
+  en: {
+    title: 'CurRate - Bank of Russia exchange rate for any date, USD and EUR to rubles | Windows app',
+    description:
+      'Free Windows app that gets the official Bank of Russia exchange rate for any date and converts US dollars and euros to rubles. Handles weekends, compares with a second date, no sign-up.',
+    name: 'CurRate',
+    alternateName: ['Курсы валют', 'КурВа!'],
+  },
+}[lang];
+
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: t.name,
+    alternateName: t.alternateName,
+    operatingSystem: 'Windows 10, Windows 11',
+    applicationCategory: 'FinanceApplication',
+    softwareVersion: APP_VERSION,
+    downloadUrl: 'https://curva.info/download/CurRate-Setup.exe',
+    license: 'https://opensource.org/licenses/MIT',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
+    url: new URL(home(lang), 'https://curva.info').href,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq[lang].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
+  <div class="glow" aria-hidden="true"></div>
+  <Header lang={lang} />
+  <main>
+    <Hero lang={lang} />
+    <Features lang={lang} />
+    <Steps lang={lang} />
+    <Download lang={lang} />
+    <Faq lang={lang} />
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>
+
+<style>
+  .glow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1400px;
+    z-index: -1;
+    background:
+      radial-gradient(900px 600px at 85% 20%, var(--glow-1), transparent 60%),
+      radial-gradient(700px 500px at 10% 70%, var(--glow-2), transparent 60%);
+  }
+</style>

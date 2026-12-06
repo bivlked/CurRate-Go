@@ -1,0 +1,272 @@
+---
+import { Image } from 'astro:assets';
+import Window from './Window.astro';
+import logo from '../assets/logo.png';
+import eur from '../assets/shots/app-result-eur.png';
+import weekend from '../assets/shots/app-result-weekend.png';
+import { APP_VERSION } from '../data/app';
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+// h1 разбит на строки неразрывными пробелами (text-wrap: balance на нём выключен).
+const t = {
+  ru: {
+    chip: `Бесплатно · Windows 10 и 11 · версия ${APP_VERSION}`,
+    h1: 'Курс ЦБ на&nbsp;любую дату. Рубли <em>за&nbsp;секунду</em>.',
+    lead: 'Выберите дату, введите сумму в долларах или евро и получите готовую строку для акта или счёта. Выходные и праздники программа учтёт сама.',
+    main: 'Скачать для Windows',
+    mainSub: 'установщик, в пару щелчков',
+    exe: 'Без установки',
+    exeSub: 'один exe-файл',
+    trust: ['Без регистрации', 'Без прав администратора', 'Открытый код'],
+    altWeekend: 'Программа: 1500 долларов на воскресенье 29.11.2026, курс ЦБ за субботу 28.11.2026',
+    altEur: 'Программа: 2500 евро в рублях по курсу ЦБ на 03.12.2026',
+    beaver: 'Бобёр КурВа! с золотой монетой',
+    note: '<i>Воскресенье?</i> Возьму курс за&nbsp;субботу и&nbsp;честно об&nbsp;этом скажу.',
+  },
+  en: {
+    chip: `Free · Windows 10 and 11 · version ${APP_VERSION}`,
+    h1: 'Bank of Russia&nbsp;rate for&nbsp;any&nbsp;date. Rubles <em>in&nbsp;a&nbsp;second</em>.',
+    lead: 'Pick a date, type an amount in US dollars or euros, and get a line ready to paste into an invoice or an acceptance act. It handles weekends and holidays itself. The interface is in Russian.',
+    main: 'Download for Windows',
+    mainSub: 'installer, two clicks',
+    exe: 'No install',
+    exeSub: 'a single exe',
+    trust: ['No sign-up', 'No admin rights', 'Open source'],
+    altWeekend: 'CurRate: 1,500 US dollars for Sunday 29.11.2026 at the Bank of Russia rate set for Saturday 28.11.2026',
+    altEur: 'CurRate: 2,500 euros in rubles at the Bank of Russia rate for 03.12.2026',
+    beaver: 'The КурВа! beaver holding a gold coin',
+    note: '<i>Sunday?</i> I&nbsp;use Saturday’s rate and tell you&nbsp;so.',
+  },
+}[lang];
+---
+
+<section class="hero wrap">
+  <div class="copy">
+    <span class="chip"><b aria-hidden="true"></b>{t.chip}</span>
+    <h1 class:list={[lang]} set:html={t.h1} />
+    <p class="lead">{t.lead}</p>
+    <div class="cta">
+      <a class="btn p" href="/download/CurRate-Setup.exe" data-goal="dl-setup">
+        <span class="winlogo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>{t.main}<small>{t.mainSub}</small></span>
+      </a>
+      <a class="btn s" href="/download/CurRate.exe" data-goal="dl-exe"><span>{t.exe}<small>{t.exeSub}</small></span></a>
+    </div>
+    <ul class="trust">
+      {t.trust.map((s) => <li>{s}</li>)}
+    </ul>
+  </div>
+  <div class="stage">
+    <Window class="w2" shot={weekend} alt={t.altWeekend} />
+    <Window class="w1" shot={eur} alt={t.altEur} eager />
+    <Image class="beaver" src={logo} width={200} densities={[1, 2]} alt={t.beaver} />
+    <p class="note" set:html={t.note} />
+  </div>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 40px;
+    align-items: center;
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .chip {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #9a5a12;
+  }
+  .chip b {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 4px rgb(47 179 68 / 0.15);
+  }
+  h1 {
+    font: 800 clamp(36px, 5vw, 54px) / 1.07 var(--font-h);
+    letter-spacing: -0.02em;
+    margin: 22px 0 20px;
+  }
+  /* Английский h1 длиннее: на 320 px связка «for any date.» помещается только при 34 px. */
+  h1.en {
+    font-size: clamp(34px, 5vw, 54px);
+  }
+  /* em и i приходят через set:html и не получают атрибут области стилей Astro. */
+  h1 :global(em) {
+    font-style: normal;
+    background: var(--accent-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lead {
+    font-size: 20px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 560px;
+  }
+  .cta {
+    display: flex;
+    gap: 14px;
+    margin: 34px 0 18px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 26px;
+    border-radius: 16px;
+    font-weight: 800;
+    font-size: 18px;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn small {
+    display: block;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .btn.p {
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+    box-shadow: 0 10px 30px rgb(208 112 28 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .btn.s {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    color: var(--ink-2);
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+  }
+  .winlogo {
+    width: 18px;
+    height: 18px;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+  .winlogo i {
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .trust {
+    list-style: none;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .trust li::before {
+    content: '✓ ';
+    content: '✓ ' / '';
+    color: var(--ok);
+    font-weight: 800;
+  }
+  .stage {
+    position: relative;
+    height: 790px;
+  }
+  .stage :global(.w1) {
+    position: absolute;
+    right: 10px;
+    top: 40px;
+    transform: rotate(3deg);
+    box-shadow: 0 30px 70px rgb(var(--shadow) / 0.19);
+  }
+  .stage :global(.w2) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: rotate(-4deg) scale(0.9);
+    box-shadow: 0 20px 50px rgb(var(--shadow) / 0.15);
+  }
+  /* Бобёр стоит в промежутке между текстом и передним окном и не заходит
+     ни на кнопки и список, ни на результат в окне. */
+  .stage :global(.beaver) {
+    position: absolute;
+    left: -110px;
+    bottom: 40px;
+    width: 200px;
+    filter: drop-shadow(0 16px 24px rgb(var(--shadow) / 0.2));
+  }
+  .note {
+    position: absolute;
+    right: -20px;
+    bottom: 170px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 12px 16px;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.4;
+    box-shadow: 0 12px 30px rgb(var(--shadow) / 0.15);
+    border: 1px solid var(--line);
+    max-width: 230px;
+  }
+  .note :global(i) {
+    font-style: normal;
+    color: var(--accent-ink);
+  }
+
+  @media (max-width: 1240px) {
+    .stage :global(.beaver) {
+      left: -66px;
+      width: 140px;
+    }
+  }
+  @media (max-width: 1100px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 16px;
+    }
+    .stage {
+      height: auto;
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 40px;
+    }
+    .stage :global(.w2),
+    .stage :global(.beaver) {
+      display: none;
+    }
+    .stage :global(.w1) {
+      position: relative;
+      inset: auto;
+      transform: none;
+    }
+    .note {
+      right: 0;
+      bottom: 60px;
+    }
+  }
+  @media (max-width: 640px) {
+    .lead {
+      font-size: 17px;
+    }
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .note {
+      position: static;
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,134 @@
+---
+import Window from './Window.astro';
+import weekend from '../assets/shots/app-result-weekend.png';
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const t = {
+  ru: {
+    h2: 'Что умеет программа',
+    sub: 'Одно небольшое окно, в котором есть всё для расчёта по курсу ЦБ.',
+    alt: 'Окно программы: курс фактически за 28.11.2026 на запрошенное воскресенье 29.11.2026 и сравнение с 07.09.2026',
+    left: [
+      { t: 'Курс в один клик', p: 'Дата и курс ЦБ видны сразу, календарь подсвечивает выходные. Кнопка «Сегодня» возвращает к текущему дню.' },
+      { t: 'Сравнение с другой датой', p: 'Референсная дата показывает, насколько курс вырос или упал, в процентах и в рублях.' },
+    ],
+    right: [
+      { t: 'Выходной не помеха', p: 'ЦБ курс не устанавливал? Программа возьмёт последний и прямо напишет, за какую дату.' },
+      { t: 'Строка для документа', p: 'Кнопка «Копировать» кладёт в буфер готовую строку: сумма в рублях, исходная сумма и курс.' },
+    ],
+  },
+  en: {
+    h2: 'What the app does',
+    sub: 'Rate, calendar, amount and result, all in one small window.',
+    alt: 'The app window: the rate actually dated 28.11.2026 for the requested Sunday 29.11.2026, compared with 07.09.2026',
+    left: [
+      { t: 'Rate in one click', p: 'The date and the Bank of Russia rate show up right away, and the calendar highlights weekends. The «Сегодня» (Today) button takes you back to the current day.' },
+      { t: 'Compare with another date', p: 'The reference date shows how much the rate went up or down, in percent and in rubles.' },
+    ],
+    right: [
+      { t: 'Weekends work too', p: 'No rate set that day? The app takes the last one and tells you which date it is from.' },
+      { t: 'A line for your document', p: 'The «Копировать» (Copy) button puts a ready line on the clipboard: the amount in rubles, the original amount and the rate.' },
+    ],
+  },
+}[lang];
+---
+
+<section id="features" class="feat wrap">
+  <h2>{t.h2}</h2>
+  <p class="sub">{t.sub}</p>
+  <div class="board">
+    <div class="col l">
+      {t.left.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
+    </div>
+    <Window shot={weekend} alt={t.alt} />
+    <div class="col r">
+      {t.right.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
+    </div>
+  </div>
+</section>
+
+<style>
+  .feat {
+    padding-top: 40px;
+    padding-bottom: 100px;
+    text-align: center;
+  }
+  h2 {
+    font: 800 clamp(28px, 3.6vw, 40px) / 1.1 var(--font-h);
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    margin: 14px auto 50px;
+    font-size: 18px;
+    color: var(--ink-2);
+    max-width: 640px;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .board > :global(.win) {
+    box-shadow: 0 30px 80px rgb(var(--shadow) / 0.18);
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 120px;
+  }
+  .call {
+    position: relative;
+    text-align: left;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 10px 30px rgb(var(--shadow) / 0.08);
+  }
+  .call h3 {
+    display: block;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .call p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .call::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 48px;
+    border-top: 2px dashed var(--accent-2);
+  }
+  .l .call::after {
+    left: 100%;
+  }
+  .r .call::after {
+    right: 100%;
+  }
+  @media (max-width: 1000px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      gap: 28px;
+    }
+    .col {
+      gap: 16px;
+      width: 100%;
+      max-width: 560px;
+    }
+    .r {
+      order: 3;
+    }
+    .call::after {
+      display: none;
+    }
+  }
+</style>
