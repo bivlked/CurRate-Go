@@ -10,8 +10,6 @@ interface Props {
 }
 const { title, description, lang = 'ru' } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const ru = new URL('/', Astro.site);
-const en = new URL('/en/', Astro.site);
 ---
 
 <!doctype html>
@@ -23,9 +21,7 @@ const en = new URL('/en/', Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <meta name="yandex-verification" content="e08fde7dd5ca962b" />
-    <link rel="alternate" hreflang="ru" href={ru} />
-    <link rel="alternate" hreflang="en" href={en} />
-    <link rel="alternate" hreflang="x-default" href={ru} />
+    {/* hreflang ru/en/x-default вернуть вместе со страницей /en/ */}
     <Font cssVariable="--font-display" preload={[{ weight: 800 }]} />
     <Font cssVariable="--font-body" preload={[{ weight: 400 }]} />
     <slot name="head" />

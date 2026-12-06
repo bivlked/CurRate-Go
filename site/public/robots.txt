@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://curva.info/sitemap-index.xml

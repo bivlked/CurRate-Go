@@ -40,5 +40,5 @@ export default defineConfig({
     fontsource('Manrope', 'manrope', [400, 500, 600, 700, 800], '--font-body', 'system-ui'),
   ],
   i18n: { locales: ['ru', 'en'], defaultLocale: 'ru', routing: { prefixDefaultLocale: false } },
-  integrations: [sitemap({ i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } } })],
+  integrations: [sitemap({ filter: (p) => !p.endsWith('/404/'), i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } } })],
 });
