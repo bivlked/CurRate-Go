@@ -1,7 +1,7 @@
 ---
 const steps = [
   { n: '1', t: 'Выберите дату', p: 'Щёлкните день в календаре или наберите дату. Курс ЦБ появится сразу.' },
-  { n: '2', t: 'Введите сумму', p: 'В долларах или евро, с копейками или без: 1500, 1 500 или 1500,50.' },
+  { n: '2', t: 'Введите сумму', p: 'В долларах или евро, с копейками или без: 1500, 1 500 или 1500,50.' },
   { n: '3', t: 'Скопируйте строку', p: 'Нажмите Enter, затем «Копировать», и вставьте строку в акт, счёт или письмо.' },
 ];
 ---
@@ -9,11 +9,11 @@ const steps = [
 <section class="steps wrap" aria-labelledby="steps-h">
   <h2 id="steps-h">Три шага до строки в документе</h2>
   <ol>
-    {steps.map((s) => <li><span class="n">{s.n}</span><b>{s.t}</b><p>{s.p}</p></li>)}
+    {steps.map((s) => <li><span class="n" aria-hidden="true">{s.n}</span><h3>{s.t}</h3><p>{s.p}</p></li>)}
   </ol>
   <div class="sample">
     <span>В буфере обмена:</span>
-    <code>226 436,50 руб. (€2 500,00 по курсу 90,5746)</code>
+    <code>226&nbsp;436,50 руб. (€2&nbsp;500,00 по курсу 90,5746)</code>
   </div>
 </section>
 
@@ -54,8 +54,7 @@ const steps = [
     margin-bottom: 16px;
     box-shadow: 0 6px 16px rgb(224 122 31 / 0.35);
   }
-  b {
-    display: block;
+  h3 {
     font-size: 19px;
     margin-bottom: 8px;
   }

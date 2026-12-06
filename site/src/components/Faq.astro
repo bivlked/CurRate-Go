@@ -54,12 +54,14 @@ import { faq } from '../data/faq';
   }
   summary::after {
     content: '+';
+    content: '+' / '';
     font: 800 22px var(--font-h);
     color: var(--accent-ink);
     line-height: 1;
   }
   details[open] summary::after {
     content: '−';
+    content: '−' / '';
   }
   details p {
     padding: 0 0 20px;

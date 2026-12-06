@@ -8,12 +8,12 @@ const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
   <div class="cards">
     <a class="card main" href="/download/CurRate-Setup.exe" data-goal="dl-setup">
       <span class="tag">Рекомендую</span>
-      <b>Установщик</b>
+      <h3>Установщик</h3>
       <p>Ставится в пару щелчков без прав администратора. Значок на рабочем столе и в меню «Пуск», удаление через «Параметры».</p>
       <span class="go">Скачать CurRate-Setup.exe</span>
     </a>
     <a class="card" href="/download/CurRate.exe" data-goal="dl-exe">
-      <b>Без установки</b>
+      <h3>Без установки</h3>
       <p>Один exe-файл: положите в любую папку и запустите. Удобно переслать коллеге или носить на флешке.</p>
       <span class="go">Скачать CurRate.exe</span>
     </a>
@@ -75,7 +75,7 @@ const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
     padding: 4px 10px;
     border-radius: 999px;
   }
-  b {
+  h3 {
     font: 800 22px var(--font-h);
   }
   p {
@@ -89,6 +89,7 @@ const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
   }
   .go::after {
     content: ' →';
+    content: ' →' / '';
   }
   .more {
     margin-top: 28px;

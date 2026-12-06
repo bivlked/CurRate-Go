@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import Features from '../components/Features.astro';
 import Steps from '../components/Steps.astro';
@@ -36,8 +37,9 @@ const ld = [
 >
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
   <div class="glow" aria-hidden="true"></div>
-  <Hero />
+  <Header />
   <main>
+    <Hero />
     <Features />
     <Steps />
     <Download />

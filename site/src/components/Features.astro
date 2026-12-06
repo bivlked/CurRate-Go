@@ -17,11 +17,11 @@ const right = [
   <p class="sub">Одно небольшое окно, в котором есть всё для расчёта по курсу ЦБ.</p>
   <div class="board">
     <div class="col l">
-      {left.map((c) => <div class="call"><b>{c.t}</b><p>{c.p}</p></div>)}
+      {left.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
     </div>
     <Window shot={weekend} alt="Окно программы: курс фактически за 28.11.2026 на запрошенное воскресенье 29.11.2026 и сравнение с 07.09.2026" />
     <div class="col r">
-      {right.map((c) => <div class="call"><b>{c.t}</b><p>{c.p}</p></div>)}
+      {right.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
     </div>
   </div>
 </section>
@@ -65,7 +65,7 @@ const right = [
     padding: 16px 18px;
     box-shadow: 0 10px 30px rgb(var(--shadow) / 0.08);
   }
-  .call b {
+  .call h3 {
     display: block;
     font-size: 16px;
     margin-bottom: 6px;

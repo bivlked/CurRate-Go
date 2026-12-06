@@ -48,6 +48,11 @@ img {
   max-width: 100%;
   height: auto;
 }
+/* h1 не трогаем: его строки выставлены неразрывными пробелами. */
+h2,
+h3 {
+  text-wrap: balance;
+}
 a {
   color: inherit;
   text-decoration: none;

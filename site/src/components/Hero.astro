@@ -8,16 +8,6 @@ import weekend from '../assets/shots/app-result-weekend.png';
 const version = '2.3.0';
 ---
 
-<header class="nav wrap">
-  <a class="brand" href="/"><Image src={logo} width={44} densities={[1, 2]} alt="" />Курсы валют</a>
-  <nav class="links" aria-label="Разделы">
-    <a href="#features">Возможности</a>
-    <a href="#faq">Вопросы</a>
-    <a href="#download">Скачать</a>
-  </nav>
-  <a class="gh" href="https://github.com/bivlked/CurRate-Go" data-goal="go-github">GitHub</a>
-</header>
-
 <section class="hero wrap">
   <div class="copy">
     <span class="chip"><b aria-hidden="true"></b>Бесплатно · Windows 10 и 11 · версия {version}</span>
@@ -48,42 +38,6 @@ const version = '2.3.0';
 </section>
 
 <style>
-  .nav {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding-top: 22px;
-    padding-bottom: 22px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font: 800 19px var(--font-h);
-  }
-  .brand :global(img) {
-    width: 44px;
-  }
-  .links {
-    margin-left: auto;
-    display: flex;
-    gap: 28px;
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--ink-2);
-  }
-  .links a:hover,
-  .gh:hover {
-    color: var(--accent-ink);
-  }
-  .gh {
-    margin-left: 18px;
-    padding: 9px 16px;
-    border: 1.5px solid rgb(var(--shadow) / 0.15);
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 14px;
-  }
   .hero {
     display: grid;
     grid-template-columns: 1.05fr 0.95fr;
@@ -185,6 +139,7 @@ const version = '2.3.0';
   }
   .trust li::before {
     content: '✓ ';
+    content: '✓ ' / '';
     color: var(--ok);
     font-weight: 800;
   }
@@ -241,12 +196,6 @@ const version = '2.3.0';
     }
   }
   @media (max-width: 1100px) {
-    .links {
-      display: none;
-    }
-    .gh {
-      margin-left: auto;
-    }
     .hero {
       grid-template-columns: minmax(0, 1fr);
       padding-top: 16px;
