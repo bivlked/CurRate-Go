@@ -9,13 +9,11 @@ REM   build.bat [mode]
 REM
 REM Modes:
 REM   dev       - Debug build (wails build -debug: symbols, DevTools)
-REM   prod      - Production build (optimized, no UPX)
-REM   prod-upx  - Production build with UPX compression
+REM   prod      - Production build (optimized)
 REM
 REM Examples:
 REM   build.bat dev
 REM   build.bat prod
-REM   build.bat prod-upx
 REM
 REM Version comes from the sources (internal/app/app.go, wails.json)
 REM ========================================
@@ -63,48 +61,9 @@ if "%MODE%"=="prod" (
     goto :check
 )
 
-REM Production build with UPX
-if "%MODE%"=="prod-upx" (
-    echo [INFO] Building production version with UPX compression...
-    echo [INFO] Optimization flags: -s -w ^(strip symbols, no debug info^)
-    echo.
-    wails build -clean -ldflags "-s -w"
-    if errorlevel 1 (
-        echo.
-        echo [ERROR] Build failed.
-        goto :fail
-    )
-    
-    echo.
-    echo [INFO] Checking for UPX...
-    where upx >nul 2>&1
-    if not errorlevel 1 (
-        echo [INFO] UPX found. Compressing binary...
-        echo [INFO] UPX flags: --best --lzma ^(best compression^)
-        echo.
-        upx --best --lzma build\bin\CurRate.exe
-        if not errorlevel 1 (
-            echo.
-            echo [SUCCESS] UPX compression complete!
-        ) else (
-            echo.
-            echo [WARNING] UPX compression failed, but build succeeded.
-        )
-    ) else (
-        echo.
-        echo [WARNING] UPX not found. Skipping compression.
-        echo [INFO] To install UPX:
-        echo   - Chocolatey: choco install upx
-        echo   - Manual: https://upx.github.io/
-        echo.
-        echo [INFO] Build completed without compression.
-    )
-    goto :check
-)
-
 REM Invalid mode
 echo [ERROR] Invalid mode: %MODE%
-echo [INFO] Valid modes: dev, prod, prod-upx
+echo [INFO] Valid modes: dev, prod
 exit /b 1
 
 :check

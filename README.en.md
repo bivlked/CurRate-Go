@@ -8,7 +8,7 @@
 # CurRate-Go
 
 **Official Central Bank of Russia exchange rates for any date, and US dollars and euros converted to Russian rubles at that rate.**
-The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «КурВа!» for short. A free portable exe for Windows 10 and 11. No installer, no sign-up.
+The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «КурВа!» for short. Free, for Windows 10 and 11: a two-click installer that needs no admin rights, or a single exe with no install. No sign-up.
 
 [![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go)](https://github.com/bivlked/CurRate-Go/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total)](https://github.com/bivlked/CurRate-Go/releases)
@@ -18,9 +18,9 @@ The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «
 [![Go](https://img.shields.io/github/go-mod/go-version/bivlked/CurRate-Go)](go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-### [⬇ Download CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
+### [⬇ Download the installer](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate-Setup.exe)
 
-<sub>one small file · Windows 10 (22H2) and 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">all release files</a> · <a href="README.md">Русский</a></sub>
+<sub>or <a href="https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe">CurRate.exe with no install</a> · Windows 10 (22H2) and 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">all release files</a> · <a href="README.md">Русский</a></sub>
 
 </div>
 
@@ -47,7 +47,7 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 | Dates | USD from 1 July 1992, EUR from 1 January 1999, up to today |
 | Accuracy | Exact to the kopeck, decimal arithmetic with no float rounding errors |
 | System | Windows 10 (22H2) and 11, needs WebView2 and an internet connection |
-| Install | None, a single small exe |
+| Install | Installer with no admin rights and a desktop icon, or a single exe with no install |
 | Price | Free and open source, MIT license |
 | Interface language | Russian |
 
@@ -61,7 +61,7 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 - **Calendar** with weekends highlighted: a click sets the rate date, a double click sets the reference date. The «Сегодня» (Today) button next to the rate date takes the calendar back to the current month.
 - **Keyboard input:** dates without dots, common amount formats `1 500,50`, `1,500.50`, `1.500,50`.
 - **Fast.** Fetched rates stay in memory for up to 24 hours, so a repeat on the same date is usually instant. On a network error the app makes up to three attempts.
-- **Portable.** One exe, no installer, no settings, no registry entries.
+- **Two ways to run it.** The installer sets it up for you only, with no admin rights, and adds icons. The standalone exe needs no install, handy to send to a colleague.
 
 ## How to use
 

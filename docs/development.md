@@ -13,7 +13,7 @@
 | [Node.js](https://nodejs.org/) | 20 или новее | Тесты интерфейса, npm не нужен |
 | [golangci-lint](https://golangci-lint.run/) | v2.15, как в CI | Линтер |
 | gcc (MinGW-w64) | необязательно | Только для `go test -race` на Windows |
-| [UPX](https://upx.github.io/) | необязательно | Сжатие exe, как в релизе |
+| [Inno Setup 6](https://jrsoftware.org/isinfo.php) | необязательно | Сборка установщика, как в релизе |
 
 Установка Wails CLI той же версии, что библиотека:
 
@@ -65,12 +65,11 @@ docs/                    документация
 wails build -clean
 ```
 
-Результат: `build/bin/CurRate.exe`, около 12 МБ. Релизный exe сжат UPX и в несколько раз меньше. Для Windows есть скрипт с режимами:
+Результат: `build/bin/CurRate.exe`, около 12 МБ. Exe не сжимается: UPX у программ без подписи даёт ложные срабатывания антивирусов. Для Windows есть скрипт с режимами:
 
 ```bat
 build.bat dev        :: отладочная сборка (wails build -debug), DevTools по F12
 build.bat prod       :: обычная сборка с -ldflags "-s -w"
-build.bat prod-upx   :: то же и сжатие UPX, если он установлен
 ```
 
 Версия берётся из исходников, в скрипт её передавать не нужно.
@@ -83,7 +82,6 @@ build.bat prod-upx   :: то же и сжатие UPX, если он устан�
 $env:TELEGRAM_BOT_TOKEN = "..."
 $env:TELEGRAM_CHAT_ID = "..."
 .\build-with-telegram.ps1          # сборка
-.\build-with-telegram.ps1 -UPX     # сборка и сжатие
 .\build-with-telegram.ps1 -Dev     # wails dev с токенами
 ```
 
@@ -130,12 +128,12 @@ go test -tags integration ./internal/parser/        # с живым API ЦБ, е
 | Workflow | Когда | Что делает |
 |----------|-------|------------|
 | `test.yml` | push в main, PR | `go test -p 4` с покрытием на Ubuntu (с `-race`) и Windows, тесты интерфейса с отчётом покрытия на Ubuntu |
-| `build.yml` | push в main, PR | `wails build -clean` на Windows, exe выкладывается артефактом на 7 дней |
+| `build.yml` | push в main, PR | `wails build -clean` и установщик на Windows, оба файла выкладываются артефактом на 7 дней |
 | `lint.yml` | push в main, PR | golangci-lint v2.15 |
 | `security.yml` | push в main, PR, по воскресеньям | CodeQL для Go и JavaScript, govulncheck |
 | `docs.yml` | push в main, PR | `scripts/check-docs.py`: относительные ссылки и якоря во всех `.md`, тире вместо дефиса. На PR ещё `scripts/check-markers.sh`: служебные метки и трейлеры соавторов в коммитах, добавленных строках, заголовке и описании PR |
 | `links.yml` | по понедельникам, вручную, PR с правкой самой проверки | Внешние ссылки в `.md` корня, `docs/` и `.github/` через [lychee](https://lychee.cli.rs/), настройки в `lychee.toml`. Архив `docs/archive/` и тексты прошлых релизов не проверяются |
-| `release.yml` | тег `v*` | Сверка тега с версией, сборка, UPX, checksums, аттестация, релиз |
+| `release.yml` | тег `v*` | Сверка тега с версией, сборка exe и установщика, checksums, аттестация, релиз |
 
 Dependabot раз в неделю предлагает обновления Go-модулей и actions, `golang.org/x/*` и actions приходят группами. PR Dependabot по `go.mod` часто конфликтуют друг с другом: после мержа одного напишите в остальных `@dependabot rebase` и дождитесь CI. Алерты по `labstack/echo/v4` касаются dev-сервера Wails, в exe этот пакет не попадает (`go list -deps . | grep labstack` пусто), а исправления есть только в echo v5.
 
@@ -155,7 +153,7 @@ Dependabot раз в неделю предлагает обновления Go-�
 
 Первым делом `release.yml` сверяет тег с версией в трёх местах: если тег `v2.2.0`, а в коде осталось 2.1.0, релиз останавливается до сборки, и в логе видно, какой файл забыт. Тогда поднимите версию, смержите, удалите тег (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`) и поставьте его заново на новый коммит.
 
-Дальше `release.yml` собирает exe с токенами из секретов, сжимает его UPX, пишет `checksums.txt` с SHA256, публикует аттестацию сборки и создаёт релиз с `CurRate.exe` и `checksums.txt`. Если файла с текстом релиза нет, в описание попадает ссылка на CHANGELOG.
+Дальше `release.yml` собирает exe с токенами из секретов и установщик из него, пишет `checksums.txt` с SHA256 обоих файлов, публикует аттестацию сборки для обоих и создаёт релиз с `CurRate-Setup.exe`, `CurRate.exe` и `checksums.txt`. Если файла с текстом релиза нет, в описание попадает ссылка на CHANGELOG.
 
 После релиза проверьте страницу релиза и аттестацию:
 

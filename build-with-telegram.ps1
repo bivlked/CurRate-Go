@@ -12,8 +12,7 @@
 param(
     [string]$BotToken = $env:TELEGRAM_BOT_TOKEN,
     [string]$ChatID = $env:TELEGRAM_CHAT_ID,
-    [switch]$Dev,
-    [switch]$UPX
+    [switch]$Dev
 )
 
 # Проверка наличия токенов
@@ -61,14 +60,6 @@ try {
 
         if ($LASTEXITCODE -eq 0) {
             $exePath = "build\bin\CurRate.exe"
-
-            if ($UPX) {
-                Write-Host "Применение UPX сжатия..."
-                upx --best --lzma $exePath
-                if ($LASTEXITCODE -ne 0) {
-                    Write-Warning "UPX сжатие не удалось, используется несжатый файл"
-                }
-            }
 
             $size = [math]::Round((Get-Item $exePath).Length / 1MB, 2)
             Write-Host "Сборка завершена: $exePath ($size MB)" -ForegroundColor Green
