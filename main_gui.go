@@ -60,6 +60,7 @@ func main() {
 		OnStartup: func(ctx context.Context) {
 			appInstance.Startup(ctx)
 			fitWindowToScreen(ctx)
+			addAboutMenuItem(ctx)
 		},
 		Bind: []interface{}{
 			appInstance,
@@ -103,4 +104,17 @@ func fitWindowToScreen(ctx context.Context) {
 	runtime.WindowSetMinSize(ctx, windowWidth, height)
 	runtime.WindowSetSize(ctx, windowWidth, height)
 	runtime.WindowCenter(ctx)
+}
+
+// addAboutMenuItem добавляет пункт «О программе» в меню значка окна
+// (щелчок по значку в левом верхнем углу). Выбор пункта шлёт странице
+// событие about:open, окно открывает main.js. Без пункта программа
+// работает как раньше: «О программе» открывают F1 и логотип
+func addAboutMenuItem(ctx context.Context) {
+	err := window.AddAboutMenuItem(windowClassName, "О программе", func() {
+		runtime.EventsEmit(ctx, "about:open")
+	})
+	if err != nil {
+		runtime.LogWarningf(ctx, "пункт «О программе» в меню окна не добавлен: %v", err)
+	}
 }
