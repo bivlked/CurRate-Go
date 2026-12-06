@@ -8,6 +8,7 @@ import Download from '../components/Download.astro';
 import Faq from '../components/Faq.astro';
 import Footer from '../components/Footer.astro';
 import { faq } from '../data/faq';
+import { APP_VERSION } from '../data/app';
 
 const ld = [
   {
@@ -17,7 +18,7 @@ const ld = [
     alternateName: ['КурВа!', 'CurRate'],
     operatingSystem: 'Windows 10, Windows 11',
     applicationCategory: 'FinanceApplication',
-    softwareVersion: '2.3.0',
+    softwareVersion: APP_VERSION,
     downloadUrl: 'https://curva.info/download/CurRate-Setup.exe',
     license: 'https://opensource.org/licenses/MIT',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },

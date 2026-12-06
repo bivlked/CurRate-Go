@@ -36,8 +36,8 @@ export default defineConfig({
   site: 'https://curva.info',
   trailingSlash: 'always',
   fonts: [
-    fontsource('Unbounded', 'unbounded', [700, 800], '--font-display', 'system-ui'),
-    fontsource('Manrope', 'manrope', [400, 500, 600, 700, 800], '--font-body', 'system-ui'),
+    fontsource('Unbounded', 'unbounded', [800], '--font-display', 'system-ui'),
+    fontsource('Manrope', 'manrope', [400, 600, 700, 800], '--font-body', 'system-ui'),
   ],
   i18n: { locales: ['ru', 'en'], defaultLocale: 'ru', routing: { prefixDefaultLocale: false } },
   integrations: [sitemap({ filter: (p) => !p.endsWith('/404/'), i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } } })],

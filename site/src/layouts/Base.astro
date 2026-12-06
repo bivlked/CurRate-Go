@@ -7,8 +7,9 @@ interface Props {
   title: string;
   description: string;
   lang?: 'ru' | 'en';
+  noindex?: boolean;
 }
-const { title, description, lang = 'ru' } = Astro.props;
+const { title, description, lang = 'ru', noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Превью для соцсетей и мессенджеров: генератор site/scripts/og.mjs.
 const og = new URL('/og.jpg', Astro.site);
@@ -21,7 +22,7 @@ const og = new URL('/og.jpg', Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="yandex-verification" content="e08fde7dd5ca962b" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

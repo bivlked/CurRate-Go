@@ -15,11 +15,18 @@ const { shot, alt, class: cls, eager = false } = Astro.props;
 
 <figure class:list={['win', cls]}>
   <div class="bar" aria-hidden="true">
-    <Image src={icon} width={16} height={16} alt="" />
+    <Image src={icon} width={16} densities={[1, 2, 3]} alt="" />
     <span class="t">Курсы валют (c) BiV</span>
     <span class="c">&#x2014;</span><span class="c">&#x2610;</span><span class="c">&#x2715;</span>
   </div>
-  <Image src={shot} width={361} densities={[1, 2]} alt={alt} loading={eager ? 'eager' : 'lazy'} />
+  <Image
+    src={shot}
+    width={361}
+    densities={[1, 2]}
+    alt={alt}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+  />
 </figure>
 
 <style>

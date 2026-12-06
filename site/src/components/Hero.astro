@@ -4,13 +4,12 @@ import Window from './Window.astro';
 import logo from '../assets/logo.png';
 import eur from '../assets/shots/app-result-eur.png';
 import weekend from '../assets/shots/app-result-weekend.png';
-
-const version = '2.3.0';
+import { APP_VERSION } from '../data/app';
 ---
 
 <section class="hero wrap">
   <div class="copy">
-    <span class="chip"><b aria-hidden="true"></b>Бесплатно · Windows 10 и 11 · версия {version}</span>
+    <span class="chip"><b aria-hidden="true"></b>Бесплатно · Windows 10 и 11 · версия {APP_VERSION}</span>
     <h1>Курс ЦБ на&nbsp;любую дату. Рубли <em>за&nbsp;секунду</em>.</h1>
     <p class="lead">
       Выберите дату, введите сумму в долларах или евро и получите готовую строку для акта или счёта. Выходные
