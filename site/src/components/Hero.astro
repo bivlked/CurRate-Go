@@ -206,9 +206,11 @@ const version = '2.3.0';
     transform: rotate(-4deg) scale(0.9);
     box-shadow: 0 20px 50px rgb(var(--shadow) / 0.15);
   }
+  /* Бобёр стоит в промежутке между текстом и передним окном и не заходит
+     ни на кнопки и список, ни на результат в окне. */
   .stage :global(.beaver) {
     position: absolute;
-    left: -170px;
+    left: -110px;
     bottom: 40px;
     width: 200px;
     filter: drop-shadow(0 16px 24px rgb(var(--shadow) / 0.2));
@@ -232,6 +234,12 @@ const version = '2.3.0';
     color: var(--accent-ink);
   }
 
+  @media (max-width: 1240px) {
+    .stage :global(.beaver) {
+      left: -66px;
+      width: 140px;
+    }
+  }
   @media (max-width: 1100px) {
     .links {
       display: none;
