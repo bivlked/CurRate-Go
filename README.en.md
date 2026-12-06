@@ -5,7 +5,7 @@
   <img src="docs/images/logo.png" alt="CurRate-Go logo: a beaver holding a gold coin and the lettering «КурВа!» (short for «КУРсы ВАлют», exchange rates)" width="260">
 </picture>
 
-# CurRate-Go
+# Курсы валют (CurRate)
 
 **Official Central Bank of Russia exchange rates for any date, and US dollars and euros converted to Russian rubles at that rate.**
 The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «КурВа!» for short. Free, for Windows 10 and 11: a two-click installer that needs no admin rights, or a single exe with no install. No sign-up.
