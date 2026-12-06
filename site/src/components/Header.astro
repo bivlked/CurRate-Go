@@ -1,14 +1,24 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
+import { home, type Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const t = {
+  ru: { brand: 'Курсы валют', nav: 'Разделы', features: 'Возможности', faq: 'Вопросы', download: 'Скачать' },
+  en: { brand: 'CurRate', nav: 'Sections', features: 'Features', faq: 'FAQ', download: 'Download' },
+}[lang];
 ---
 
 <header class="nav wrap">
-  <a class="brand" href="/"><Image src={logo} width={44} densities={[1, 2]} alt="" />Курсы валют</a>
-  <nav class="links" aria-label="Разделы">
-    <a href="#features">Возможности</a>
-    <a href="#faq">Вопросы</a>
-    <a href="#download">Скачать</a>
+  <a class="brand" href={home(lang)}><Image src={logo} width={44} densities={[1, 2]} alt="" />{t.brand}</a>
+  <nav class="links" aria-label={t.nav}>
+    <a href="#features">{t.features}</a>
+    <a href="#faq">{t.faq}</a>
+    <a href="#download">{t.download}</a>
   </nav>
   <a class="gh" href="https://github.com/bivlked/CurRate-Go" data-goal="go-github">GitHub</a>
 </header>

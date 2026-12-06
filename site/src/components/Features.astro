@@ -1,27 +1,52 @@
 ---
 import Window from './Window.astro';
 import weekend from '../assets/shots/app-result-weekend.png';
+import type { Lang } from '../i18n';
 
-const left = [
-  { t: 'Курс в один клик', p: 'Дата и курс ЦБ видны сразу, календарь подсвечивает выходные. Кнопка «Сегодня» возвращает к текущему дню.' },
-  { t: 'Сравнение с другой датой', p: 'Референсная дата показывает, насколько курс вырос или упал, в процентах и в рублях.' },
-];
-const right = [
-  { t: 'Выходной не помеха', p: 'ЦБ курс не устанавливал? Программа возьмёт последний и прямо напишет, за какую дату.' },
-  { t: 'Строка для документа', p: 'Кнопка «Копировать» кладёт в буфер готовую строку: сумма в рублях, исходная сумма и курс.' },
-];
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const t = {
+  ru: {
+    h2: 'Что умеет программа',
+    sub: 'Одно небольшое окно, в котором есть всё для расчёта по курсу ЦБ.',
+    alt: 'Окно программы: курс фактически за 28.11.2026 на запрошенное воскресенье 29.11.2026 и сравнение с 07.09.2026',
+    left: [
+      { t: 'Курс в один клик', p: 'Дата и курс ЦБ видны сразу, календарь подсвечивает выходные. Кнопка «Сегодня» возвращает к текущему дню.' },
+      { t: 'Сравнение с другой датой', p: 'Референсная дата показывает, насколько курс вырос или упал, в процентах и в рублях.' },
+    ],
+    right: [
+      { t: 'Выходной не помеха', p: 'ЦБ курс не устанавливал? Программа возьмёт последний и прямо напишет, за какую дату.' },
+      { t: 'Строка для документа', p: 'Кнопка «Копировать» кладёт в буфер готовую строку: сумма в рублях, исходная сумма и курс.' },
+    ],
+  },
+  en: {
+    h2: 'What the app does',
+    sub: 'Rate, calendar, amount and result, all in one small window.',
+    alt: 'The app window: the rate actually dated 28.11.2026 for the requested Sunday 29.11.2026, compared with 07.09.2026',
+    left: [
+      { t: 'Rate in one click', p: 'The date and the Bank of Russia rate show up right away, and the calendar highlights weekends. The «Сегодня» (Today) button takes you back to the current day.' },
+      { t: 'Compare with another date', p: 'The reference date shows how much the rate went up or down, in percent and in rubles.' },
+    ],
+    right: [
+      { t: 'Weekends work too', p: 'No rate set that day? The app takes the last one and tells you which date it is from.' },
+      { t: 'A line for your document', p: 'The «Копировать» (Copy) button puts a ready line on the clipboard: the amount in rubles, the original amount and the rate.' },
+    ],
+  },
+}[lang];
 ---
 
 <section id="features" class="feat wrap">
-  <h2>Что умеет программа</h2>
-  <p class="sub">Одно небольшое окно, в котором есть всё для расчёта по курсу ЦБ.</p>
+  <h2>{t.h2}</h2>
+  <p class="sub">{t.sub}</p>
   <div class="board">
     <div class="col l">
-      {left.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
+      {t.left.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
     </div>
-    <Window shot={weekend} alt="Окно программы: курс фактически за 28.11.2026 на запрошенное воскресенье 29.11.2026 и сравнение с 07.09.2026" />
+    <Window shot={weekend} alt={t.alt} />
     <div class="col r">
-      {right.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
+      {t.right.map((c) => <div class="call"><h3>{c.t}</h3><p>{c.p}</p></div>)}
     </div>
   </div>
 </section>

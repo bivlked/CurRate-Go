@@ -1,12 +1,19 @@
 ---
 import { faq } from '../data/faq';
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const h2 = { ru: 'Частые вопросы', en: 'FAQ' }[lang];
 ---
 
 <section id="faq" class="faq wrap" aria-labelledby="faq-h">
-  <h2 id="faq-h">Частые вопросы</h2>
+  <h2 id="faq-h">{h2}</h2>
   <div class="list">
     {
-      faq.map((f) => (
+      faq[lang].map((f) => (
         <details>
           <summary>{f.q}</summary>
           <p>{f.a}</p>

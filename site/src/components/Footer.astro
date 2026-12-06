@@ -1,20 +1,51 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+  // Ссылка на страницу на другом языке; нет перевода - нет ссылки.
+  other?: string;
+}
+const { lang = 'ru', other } = Astro.props;
 const year = new Date().getFullYear();
+const t = {
+  ru: {
+    about: `«Курсы валют» (КурВа!) - бесплатная программа с открытым кодом, лицензия MIT. © ${year} BiV.`,
+    cbr: 'Курсы берутся с сайта Банка России. Программа не связана с Банком России.',
+    nav: 'Ссылки',
+    guide: 'Руководство',
+    guideHref: 'https://github.com/bivlked/CurRate-Go/blob/main/docs/user-guide.md',
+    privacy: 'Конфиденциальность',
+    other: 'English',
+    otherLang: 'en',
+  },
+  en: {
+    about: `«Курсы валют» (CurRate, «КурВа!» for short) is a free open source app, MIT license. © ${year} BiV.`,
+    cbr: 'Rates come from the Bank of Russia website. The app is not affiliated with the Bank of Russia.',
+    nav: 'Links',
+    guide: 'Readme',
+    guideHref: 'https://github.com/bivlked/CurRate-Go/blob/main/README.en.md',
+    privacy: 'Privacy (in Russian)',
+    other: 'Русский',
+    otherLang: 'ru',
+  },
+}[lang];
 ---
 
 <footer class="foot">
   <div class="wrap row">
     <Image src={logo} width={56} densities={[1, 2]} alt="" />
     <p>
-      «Курсы валют» (КурВа!) - бесплатная программа с открытым кодом, лицензия MIT. © {year} BiV.<br />
-      Курсы берутся с сайта Банка России. Программа не связана с Банком России.
+      {t.about}<br />
+      {t.cbr}
     </p>
-    <nav aria-label="Ссылки">
+    <nav aria-label={t.nav}>
       <a href="https://github.com/bivlked/CurRate-Go" data-goal="go-github">GitHub</a>
-      <a href="https://github.com/bivlked/CurRate-Go/blob/main/docs/user-guide.md">Руководство</a>
-      <a href="/privacy/">Конфиденциальность</a>
+      <a href={t.guideHref}>{t.guide}</a>
+      <a href="/privacy/">{t.privacy}</a>
+      {other && <a href={other} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>}
     </nav>
   </div>
 </footer>

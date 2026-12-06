@@ -63,6 +63,10 @@
         font: 800 62px/1.08 Unbounded, sans-serif;
         letter-spacing: -0.02em;
       }
+      /* Английский заголовок длиннее: меньше кегль и переносы в тексте. */
+      body.en h1 {
+        font-size: 52px;
+      }
       h1 em {
         font-style: normal;
         background: linear-gradient(90deg, #b35a0c, #bf7410);
@@ -128,8 +132,15 @@
           foot: '<b>Бесплатно</b> · Windows 10 и 11 · <b>curva.info</b>',
           shot: '../src/assets/shots/app-result-eur.png',
         },
+        en: {
+          name: 'CurRate',
+          title: 'Bank of Russia rate<br />for any date.<br />Rubles <em>in&nbsp;a&nbsp;second</em>.',
+          foot: '<b>Free</b> · Windows 10 and 11 · <b>curva.info/en</b>',
+          shot: '../src/assets/shots/app-result-eur.png',
+        },
       };
       const t = T[new URLSearchParams(location.search).get('lang') || 'ru'];
+      document.body.className = new URLSearchParams(location.search).get('lang') || 'ru';
       document.getElementById('name').textContent = t.name;
       document.getElementById('title').innerHTML = t.title;
       document.getElementById('foot').innerHTML = t.foot;

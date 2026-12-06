@@ -1,20 +1,45 @@
 ---
-const steps = [
-  { n: '1', t: 'Выберите дату', p: 'Щёлкните день в календаре или наберите дату. Курс ЦБ появится сразу.' },
-  { n: '2', t: 'Введите сумму', p: 'В долларах или евро, с копейками или без: 1500, 1 500 или 1500,50.' },
-  { n: '3', t: 'Скопируйте строку', p: 'Нажмите Enter, затем «Копировать», и вставьте строку в акт, счёт или письмо.' },
-];
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+// В примерах числа с неразрывным пробелом (\u00a0), чтобы не переносились по частям.
+const t = {
+  ru: {
+    h2: 'Три шага до строки в документе',
+    steps: [
+      { t: 'Выберите дату', p: 'Щёлкните день в календаре или наберите дату. Курс ЦБ появится сразу.' },
+      { t: 'Введите сумму', p: 'В долларах или евро, с копейками или без: 1500, 1\u00a0500 или 1500,50.' },
+      { t: 'Скопируйте строку', p: 'Нажмите Enter, затем «Копировать», и вставьте строку в акт, счёт или письмо.' },
+    ],
+    sample: 'В буфере обмена:',
+    tr: '',
+  },
+  en: {
+    h2: 'Three steps to a line in your document',
+    steps: [
+      { t: 'Pick a date', p: 'Click a day in the calendar or type the date. The rate shows up at once.' },
+      { t: 'Type the amount', p: 'In US dollars or euros, with or without kopecks: 1500, 1\u00a0500 or 1500,50.' },
+      { t: 'Copy the line', p: 'Press Enter, then «Копировать» (Copy), and paste the line into an act, an invoice or an email.' },
+    ],
+    sample: 'On the clipboard:',
+    tr: 'The line is in Russian: “226,436.50 rub. (€2,500.00 at the rate of 90.5746)”.',
+  },
+}[lang];
 ---
 
 <section class="steps wrap" aria-labelledby="steps-h">
-  <h2 id="steps-h">Три шага до строки в документе</h2>
+  <h2 id="steps-h">{t.h2}</h2>
   <ol>
-    {steps.map((s) => <li><span class="n" aria-hidden="true">{s.n}</span><h3>{s.t}</h3><p>{s.p}</p></li>)}
+    {t.steps.map((s, i) => <li><span class="n" aria-hidden="true">{i + 1}</span><h3>{s.t}</h3><p>{s.p}</p></li>)}
   </ol>
   <div class="sample">
-    <span>В буфере обмена:</span>
-    <code>226&nbsp;436,50 руб. (€2&nbsp;500,00 по курсу 90,5746)</code>
+    <span>{t.sample}</span>
+    <code translate="no">226&nbsp;436,50 руб. (€2&nbsp;500,00 по курсу 90,5746)</code>
   </div>
+  {t.tr && <p class="tr">{t.tr}</p>}
 </section>
 
 <style>
@@ -78,6 +103,11 @@ const steps = [
     color: #ffe2a8;
     padding: 12px 18px;
     border-radius: 12px;
+  }
+  .tr {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--ink-3);
   }
   @media (max-width: 800px) {
     ol {

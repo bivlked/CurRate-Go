@@ -1,25 +1,59 @@
 ---
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
 const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
+const t = {
+  ru: {
+    h2: 'Скачать «Курсы валют»',
+    sub: 'Бесплатно, для Windows 10 и 11. Программа в обоих вариантах одна и та же.',
+    tag: 'Рекомендую',
+    setup: 'Установщик',
+    setupP: 'Ставится в пару щелчков без прав администратора. Значок на рабочем столе и в меню «Пуск», удаление через «Параметры».',
+    setupGo: 'Скачать CurRate-Setup.exe',
+    exe: 'Без установки',
+    exeP: 'Один exe-файл: положите в любую папку и запустите. Удобно переслать коллеге или носить на флешке.',
+    exeGo: 'Скачать CurRate.exe',
+    more: 'Все версии, история изменений и контрольные суммы SHA-256 - на',
+    moreLink: 'странице релиза в GitHub',
+  },
+  en: {
+    h2: 'Download CurRate',
+    sub: 'Free, for Windows 10 and 11. Both options are the same app.',
+    tag: 'Recommended',
+    setup: 'Installer',
+    setupP: 'Installs in two clicks, no admin rights needed. Adds desktop and Start menu icons. Uninstall it from Settings.',
+    setupGo: 'Download CurRate-Setup.exe',
+    exe: 'No install',
+    exeP: 'A single exe: put it in any folder and run it. Handy to send to a colleague or carry on a USB stick.',
+    exeGo: 'Download CurRate.exe',
+    more: 'All versions, the changelog and SHA-256 checksums are on the',
+    moreLink: 'GitHub release page',
+  },
+}[lang];
 ---
 
 <section id="download" class="dl wrap" aria-labelledby="dl-h">
-  <h2 id="dl-h">Скачать «Курсы валют»</h2>
-  <p class="sub">Бесплатно, для Windows 10 и 11. Программа в обоих вариантах одна и та же.</p>
+  <h2 id="dl-h">{t.h2}</h2>
+  <p class="sub">{t.sub}</p>
   <div class="cards">
     <a class="card main" href="/download/CurRate-Setup.exe" data-goal="dl-setup">
-      <span class="tag">Рекомендую</span>
-      <h3>Установщик</h3>
-      <p>Ставится в пару щелчков без прав администратора. Значок на рабочем столе и в меню «Пуск», удаление через «Параметры».</p>
-      <span class="go">Скачать CurRate-Setup.exe</span>
+      <span class="tag">{t.tag}</span>
+      <h3>{t.setup}</h3>
+      <p>{t.setupP}</p>
+      <span class="go">{t.setupGo}</span>
     </a>
     <a class="card" href="/download/CurRate.exe" data-goal="dl-exe">
-      <h3>Без установки</h3>
-      <p>Один exe-файл: положите в любую папку и запустите. Удобно переслать коллеге или носить на флешке.</p>
-      <span class="go">Скачать CurRate.exe</span>
+      <h3>{t.exe}</h3>
+      <p>{t.exeP}</p>
+      <span class="go">{t.exeGo}</span>
     </a>
   </div>
   <p class="more">
-    Все версии, история изменений и контрольные суммы SHA-256 - на <a href={rel} data-goal="go-github">странице релиза в GitHub</a>.
+    {t.more} <a href={rel} data-goal="go-github">{t.moreLink}</a>.
   </p>
 </section>
 
