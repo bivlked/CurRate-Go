@@ -70,10 +70,11 @@ const COUNTER = 114914402;
     const a = e.target.closest('[data-goal]');
     if (a && loaded && consent === 'yes') window.ym(COUNTER, 'reachGoal', a.dataset.goal);
   });
-  // Выбор, сделанный в другой вкладке.
+  // Выбор, сделанный в другой вкладке. Значение читаем из хранилища, а не из события:
+  // событие может прийти позже выбора, уже сделанного в этой вкладке.
   window.addEventListener('storage', (e) => {
     if (e.key !== KEY) return;
-    consent = e.newValue;
+    consent = store.get();
     apply();
   });
 </script>
