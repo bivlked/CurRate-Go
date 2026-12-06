@@ -87,61 +87,34 @@ jobs:
         run: |
           wails build -clean -ldflags "-s -w -X 'github.com/bivlked/currate-go/internal/telegram.botToken=$env:TELEGRAM_BOT_TOKEN' -X 'github.com/bivlked/currate-go/internal/telegram.chatID=$env:TELEGRAM_CHAT_ID'"
 
-      - name: Install UPX
+      - name: Build installer
+        # Inno Setup есть в образе windows-latest. exe не сжимается: UPX
+        # у неподписанных программ даёт ложные срабатывания антивирусов
         shell: pwsh
         run: |
-          Write-Host "Installing UPX..."
-          winget install --id UPX.UPX --silent --accept-source-agreements --accept-package-agreements
-
-          # Refresh PATH after winget install (winget modifies system PATH but current session is stale)
-          $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-
-          # Verify UPX is available
-          $upxPath = (Get-Command upx -ErrorAction SilentlyContinue).Source
-          if ($upxPath) {
-            Write-Host "UPX installed successfully at: $upxPath"
-            upx --version
-          } else {
-            Write-Error "UPX installation failed"
-            exit 1
-          }
-
-      - name: Compress with UPX
-        shell: pwsh
-        run: |
-          # Refresh PATH to pick up winget-installed UPX
-          $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-
-          Write-Host "Compressing CurRate.exe with UPX..."
-          $exePath = "build\bin\CurRate.exe"
-
-          # Get original size
-          $originalSize = (Get-Item $exePath).Length
-          Write-Host "Original size: $([math]::Round($originalSize / 1MB, 2)) MB"
-
-          # Apply UPX compression
-          upx --best --lzma $exePath
-
-          # Get compressed size
-          $compressedSize = (Get-Item $exePath).Length
-          $ratio = [math]::Round(($compressedSize / $originalSize) * 100, 2)
-          Write-Host "Compressed size: $([math]::Round($compressedSize / 1MB, 2)) MB"
-          Write-Host "Compression ratio: $ratio%"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { Write-Error "Inno Setup не найден: $iscc"; exit 1 }
+          & $iscc /Q "/DAppVersion=$($env:GITHUB_REF_NAME -replace '^v', '')" installer\CurRate.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item build\bin\CurRate.exe, build\bin\CurRate-Setup.exe | ForEach-Object { "{0}: {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
 
       - name: Generate checksums
         shell: pwsh
         run: |
-          $exePath = "build\bin\CurRate.exe"
-          $hash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash.ToLower()
-          $line = "$hash  CurRate.exe"
-          Write-Host "SHA256: $line"
-          $line | Out-File -FilePath "build\bin\checksums.txt" -Encoding ascii -NoNewline
+          $lines = foreach ($name in 'CurRate.exe', 'CurRate-Setup.exe') {
+            $hash = (Get-FileHash -Path "build\bin\$name" -Algorithm SHA256).Hash.ToLower()
+            "$hash  $name"
+          }
+          $lines | ForEach-Object { Write-Host "SHA256: $_" }
+          ($lines -join "`n") | Out-File -FilePath "build\bin\checksums.txt" -Encoding ascii -NoNewline
 
       - name: Attest build provenance
         # Пользователь проверяет: gh attestation verify CurRate.exe -R bivlked/CurRate-Go
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: build/bin/CurRate.exe
+          subject-path: |
+            build/bin/CurRate.exe
+            build/bin/CurRate-Setup.exe
 
       - name: Prepare Release Notes
         id: release-notes
@@ -161,6 +134,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
+            build/bin/CurRate-Setup.exe
             build/bin/CurRate.exe
             build/bin/checksums.txt
           body_path: ${{ steps.release-notes.outputs.notes-path }}

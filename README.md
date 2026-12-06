@@ -8,7 +8,7 @@
 # CurRate-Go
 
 **Курсы валют ЦБ РФ на любую дату и пересчёт долларов и евро в рубли по официальному курсу.**
-Программа называется «Курсы валют», коротко «КурВа!»: КУРсы ВАлют. Один портативный exe для Windows 10 и 11, без установки и без регистрации.
+Программа называется «Курсы валют», коротко «КурВа!»: КУРсы ВАлют. Для Windows 10 и 11: установка в пару щелчков без прав администратора или один exe без установки. Без регистрации.
 
 [![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F)](https://github.com/bivlked/CurRate-Go/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9)](https://github.com/bivlked/CurRate-Go/releases)
@@ -18,9 +18,9 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/bivlked/CurRate-Go)](go.mod)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-### [⬇ Скачать CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
+### [⬇ Скачать установщик](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate-Setup.exe)
 
-<sub>один компактный файл · Windows 10 (22H2) и 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">все файлы релиза</a> · <a href="README.en.md">English</a></sub>
+<sub>или <a href="https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe">CurRate.exe без установки</a> · Windows 10 (22H2) и 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">все файлы релиза</a> · <a href="README.en.md">English</a></sub>
 
 </div>
 
@@ -45,7 +45,7 @@
 | Какие даты | Доллар с 01.07.1992, евро с 01.01.1999, по сегодняшний день |
 | Точность | До копейки, десятичная арифметика без ошибок округления |
 | Система | Windows 10 (22H2) и 11, нужен WebView2 и интернет |
-| Установка | Не нужна, один компактный exe |
+| Установка | Установщик без прав администратора, со значком на рабочем столе. Или один exe без установки |
 | Цена | Бесплатно, открытый код под лицензией MIT |
 | Язык интерфейса | Русский |
 
@@ -59,7 +59,7 @@
 - **Календарь** с выходными: щелчок по дню ставит дату курса, двойной щелчок - референсную дату. Кнопка «Сегодня» у даты курса возвращает календарь к текущему месяцу из любого прошлого.
 - **Ввод с клавиатуры:** дата без точек, привычные форматы суммы `1 500,50`, `1,500.50`, `1.500,50`.
 - **Быстро.** Полученные курсы программа держит в памяти до 24 часов, повторный расчёт на ту же дату обычно мгновенный. При сбое сети делает до трёх попыток.
-- **Портативность.** Один exe без установщика, настроек и записей в реестр.
+- **Два способа.** Установщик ставит программу только для вас, без прав администратора, и создаёт значки. Отдельный exe работает без установки: его удобно переслать коллеге.
 
 ## Как пользоваться
 
