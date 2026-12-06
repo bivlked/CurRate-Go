@@ -45,7 +45,7 @@ func main() {
 
 	// Запускаем Wails приложение
 	err := wails.Run(&options.App{
-		Title:         "Конвертер валют (c) BiV",
+		Title:         "Курсы валют (c) BiV",
 		Width:         windowWidth,
 		Height:        windowHeight,
 		MinWidth:      windowWidth,
