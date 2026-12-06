@@ -33,15 +33,24 @@ def read(path):
         return fh.read().replace("\r\n", "\n")
 
 
-def strip_code(text):
-    """Строки документа без блоков кода и `инлайн-кода`: ссылки там не ссылки."""
+def strip_code(text, inline=True):
+    """Строки документа без блоков кода и `инлайн-кода`: ссылки там не ссылки.
+
+    inline=False оставляет текст инлайн-кода (без кавычек): в заголовке он
+    входит в якорь, «## `go test`» даёт #go-test.
+    """
     out, fence = [], False
     for line in text.split("\n"):
         if re.match(r"^\s*(```|~~~)", line):
             fence = not fence
             out.append("")
             continue
-        out.append("" if fence else re.sub(r"`[^`]*`", "", line))
+        if fence:
+            out.append("")
+        elif inline:
+            out.append(re.sub(r"`[^`]*`", "", line))
+        else:
+            out.append(line.replace("`", ""))
     return out
 
 
@@ -62,7 +71,7 @@ def anchors(path):
         text = read(path)
         found, seen = set(), {}
         prev = ""
-        for line in strip_code(text):
+        for line in strip_code(text, inline=False):
             heading = None
             m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", line)
             if m:

@@ -455,3 +455,49 @@ func TestDefaultSleepWithContext(t *testing.T) {
 		}
 	})
 }
+
+// Обрыв соединения посреди тела ответа - такой же временный сбой, как ошибка
+// соединения: запрос повторяется, а не падает на разборе XML
+func TestFetchXML_RetriesWhenBodyIsCutOff(t *testing.T) {
+	originalSleep := sleepWithContext
+	sleepWithContext = func(context.Context, time.Duration) error { return nil }
+	t.Cleanup(func() { sleepWithContext = originalSleep })
+
+	const full = "<ValCurs>ok</ValCurs>"
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if hits == 1 {
+			// обещаем больше, чем отдаём, и рвём соединение
+			w.Header().Set("Content-Length", "1000")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte("<ValCurs>"))
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+			conn, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				conn.Close()
+			}
+			return
+		}
+		_, _ = w.Write([]byte(full))
+	}))
+	defer server.Close()
+
+	body, err := fetchXML(context.Background(), server.URL)
+	if err != nil {
+		t.Fatalf("fetchXML() error = %v, want nil after retry", err)
+	}
+	defer body.Close()
+	data, err := io.ReadAll(body)
+	if err != nil {
+		t.Fatalf("read body: %v", err)
+	}
+	if string(data) != full {
+		t.Errorf("body = %q, want %q", data, full)
+	}
+	if hits != 2 {
+		t.Errorf("hits = %d, want 2", hits)
+	}
+}

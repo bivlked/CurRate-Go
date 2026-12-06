@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -68,7 +69,14 @@ func fetchXML(ctx context.Context, url string) (io.ReadCloser, error) {
 	for attempt := 1; attempt <= MaxRetries; attempt++ {
 		resp, err := doRequest(ctx, client, url)
 		if err == nil {
-			return resp.Body, nil
+			// Тело читаем здесь же: обрыв соединения посреди ответа - такой же
+			// временный сбой, как ошибка соединения, и его стоит повторить
+			var data []byte
+			data, err = readBody(resp.Body)
+			if err == nil {
+				return io.NopCloser(bytes.NewReader(data)), nil
+			}
+			err = fmt.Errorf("%w: %w", ErrHTTPFailed, err)
 		}
 
 		lastErr = err
@@ -95,6 +103,13 @@ func fetchXML(ctx context.Context, url string) (io.ReadCloser, error) {
 	}
 
 	return nil, fmt.Errorf("%w after %d attempts: %w", ErrMaxRetries, MaxRetries, lastErr)
+}
+
+// readBody читает тело ответа целиком и закрывает его. Больше maxXMLSize+1
+// байт не читает: превышение размера распознаёт ParseXML
+func readBody(body io.ReadCloser) ([]byte, error) {
+	defer body.Close()
+	return io.ReadAll(io.LimitReader(body, maxXMLSize+1))
 }
 
 // doRequest выполняет одиночный HTTP запрос

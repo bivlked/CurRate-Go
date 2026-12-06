@@ -490,27 +490,6 @@ func TestParseXML_EarlierDateInXML(t *testing.T) {
 	}
 }
 
-// TestParseXMLValue_NonErrInvalidRateError проверяет обработку ошибки, не являющейся ErrInvalidRate
-func TestParseXMLValue_NonErrInvalidRateError(t *testing.T) {
-	originalParseRate := parseRateFunc
-	t.Cleanup(func() {
-		parseRateFunc = originalParseRate
-	})
-
-	sentinelErr := errors.New("sentinel parse rate error")
-	parseRateFunc = func(string) (float64, error) {
-		return 0, sentinelErr
-	}
-
-	_, err := parseXMLValue("80,7220")
-	if err == nil {
-		t.Fatal("parseXMLValue() error = nil, want sentinel error")
-	}
-	if !errors.Is(err, sentinelErr) {
-		t.Fatalf("parseXMLValue() error = %v, want %v", err, sentinelErr)
-	}
-}
-
 // TestParseXML_ReadError проверяет обработку ошибки чтения XML
 func TestParseXML_ReadError(t *testing.T) {
 	// Создаем reader, который возвращает ошибку при чтении

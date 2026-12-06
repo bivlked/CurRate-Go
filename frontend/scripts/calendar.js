@@ -8,6 +8,8 @@ let referenceDate = null; // обводится рамкой в календар
 // Дата курса до первого щелчка по дню: если щелчок окажется началом
 // двойного клика, selectReferenceDate вернёт её на место
 let dateBeforeClick = null;
+// День, в который календарь отрисован в последний раз (ДД.ММ.ГГГГ)
+let renderedDay = '';
 
 /**
  * Инициализация календаря
@@ -28,6 +30,21 @@ function initCalendar() {
     
     // Инициализация отображения
     renderCalendar();
+
+    // Программу оставили открытой на ночь: возврат в окно или наведение на
+    // календарь перерисовывает его, если наступил новый день
+    calendar.addEventListener('pointerenter', refreshCalendarOnNewDay);
+    window.addEventListener('focus', refreshCalendarOnNewDay);
+}
+
+/**
+ * Перерисовывает календарь, если с последней отрисовки сменился день:
+ * иначе новый сегодняшний день остался бы «будущим» и не выбирался щелчком
+ */
+function refreshCalendarOnNewDay() {
+    if (formatDate(new Date()) !== renderedDay) {
+        renderCalendar();
+    }
 }
 
 /**
@@ -85,6 +102,7 @@ function renderCalendar() {
     // Дни месяца
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    renderedDay = formatDate(today);
     
     for (let day = 1; day <= daysInMonth; day++) {
         const date = new Date(year, month, day);

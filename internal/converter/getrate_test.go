@@ -184,3 +184,45 @@ func TestConverter_GetRate_UsesCache(t *testing.T) {
 		t.Errorf("Курсы не совпадают: rate1 = %v, rate2 = %v", rate1, rate2)
 	}
 }
+
+// Один ответ ЦБ содержит курсы всех валют: после запроса USD курс EUR на ту
+// же дату берётся из кэша, второго обращения к сети нет
+func TestConverter_GetRate_CachesAllCurrenciesFromOneFetch(t *testing.T) {
+	requested := time.Date(2024, 1, 14, 0, 0, 0, 0, time.UTC) // воскресенье
+	actual := time.Date(2024, 1, 13, 0, 0, 0, 0, time.UTC)
+
+	mockProvider := &MockRateProvider{
+		rateData: &models.RateData{
+			Date: actual,
+			Rates: map[models.Currency]models.ExchangeRate{
+				models.USD: {Currency: models.USD, Rate: 88.1324, Nominal: 1, Date: actual},
+				models.EUR: {Currency: models.EUR, Rate: 965.305, Nominal: 10, Date: actual},
+			},
+		},
+	}
+	converter := NewConverter(mockProvider, NewMockCache())
+
+	if _, _, err := converter.GetRate(context.Background(), models.USD, requested); err != nil {
+		t.Fatalf("GetRate(USD) error = %v", err)
+	}
+	if mockProvider.callCount != 1 {
+		t.Fatalf("после первого запроса callCount = %d, want 1", mockProvider.callCount)
+	}
+
+	// и по запрошенной дате, и по фактической
+	for _, date := range []time.Time{requested, actual} {
+		rate, gotDate, err := converter.GetRate(context.Background(), models.EUR, date)
+		if err != nil {
+			t.Fatalf("GetRate(EUR, %s) error = %v", date.Format("02.01.2006"), err)
+		}
+		if rate != 96.5305 {
+			t.Errorf("GetRate(EUR) rate = %v, want 96.5305 (номинал 10 учтён)", rate)
+		}
+		if !gotDate.Equal(actual) {
+			t.Errorf("GetRate(EUR) date = %v, want %v", gotDate, actual)
+		}
+	}
+	if mockProvider.callCount != 1 {
+		t.Errorf("курс EUR должен прийти из кэша: callCount = %d, want 1", mockProvider.callCount)
+	}
+}

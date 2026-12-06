@@ -325,6 +325,42 @@ test('performConvert: логотип скрывается при первом р
     assert.ok(!els['result-card'].classList.contains('hidden'));
 });
 
+test('performConvert: ответ не показывается, если поля изменили, пока шёл запрос', async () => {
+    const { els, currency, run } = setup();
+    run(`
+        showError = () => {}; showSuccess = () => {}; clearStatus = () => {};
+        warnings = []; showWarning = (m) => { warnings.push(m); };
+        pendingConvert = [];
+        appInstance.Convert = () => new Promise(resolve => pendingConvert.push(resolve));
+    `);
+    const ok = `{ success: true, result: 'x', sourceAmount: 1000, targetAmountRUB: 80000,
+        rate: 80, currency: 'USD', currencySymbol: '$', requestedDate: '05.10.2026',
+        actualDate: '05.10.2026', hasReference: false }`;
+    els['amount-input'].value = '1000';
+    els['date-input'].value = '05.10.2026';
+    els['result-card'].classList.add('hidden');
+
+    // сумму и валюту меняют, пока ответ в пути: расчёт для 1000 USD рядом
+    // с полями «2000 EUR» вводил бы в заблуждение и уходил бы в буфер
+    let done = run('performConvert()');
+    els['amount-input'].value = '2000';
+    currency.value = 'EUR';
+    run(`pendingConvert.shift()(${ok})`);
+    await done;
+    assert.ok(els['result-card'].classList.contains('hidden'), 'устаревший результат не показан');
+    assert.equal(els['result-text'].textContent, '', 'и не попал в строку для копирования');
+    assert.equal(run('warnings.length'), 1);
+    assert.equal(els['convert-btn'].disabled, false, 'кнопка снова доступна');
+
+    // поля не трогали: результат показывается как обычно
+    done = run('performConvert()');
+    run(`pendingConvert.shift()(${ok})`);
+    await done;
+    assert.ok(!els['result-card'].classList.contains('hidden'));
+    assert.equal(els['result-text'].textContent, 'x');
+    assert.equal(run('warnings.length'), 1);
+});
+
 test('окно «О программе» открывают логотип, F1 и пункт меню значка окна', () => {
     const { els, run, keydown, wailsEvents } = setup();
     const modal = els['about-modal'];

@@ -76,7 +76,7 @@ The full user guide with screenshots is [in Russian](docs/user-guide.md).
 
 ### Windows says "Windows protected your PC". Is it safe?
 
-Yes. SmartScreen shows this for any program without a paid code signing certificate. Click "More info", then "Run anyway". The source is open and the exe is built from it in GitHub Actions, see [Verify the file](#verify-the-file).
+SmartScreen shows this for unsigned programs it has not seen often, and `CurRate.exe` is not signed yet. If you downloaded the file from this page, click "More info", then "Run anyway". The source is open and the exe is built from it in GitHub Actions. To check that you have the same file, see [Verify the file](#verify-the-file).
 
 ### Why is the rate for a different date?
 
