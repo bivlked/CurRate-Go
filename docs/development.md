@@ -44,15 +44,15 @@ internal/
   parser/                HTTP-клиент к ЦБ и разбор XML
   models/                валюты и структуры данных
   telegram/              кнопка «Послать звезду!»
-  window/                высота окна под экран (WinAPI)
+  window/                высота окна под экран, пункт меню окна (WinAPI)
 frontend/
   index.html             разметка окна
   styles/                CSS
   scripts/               utils.js, calendar.js, status-bar.js, main.js
-  images/                логотип и иконка для окна
+  images/                логотип для стартового экрана и окна «О программе»
   wailsjs/               обёртки Wails, генерируются сборкой
 tests/frontend/          тесты интерфейса на node:test
-build/                   иконка exe (appicon.png, windows/icon.ico), сюда же кладётся сборка
+build/                   значок exe, монета с рублём (appicon.png, windows/icon.ico); сюда же кладётся сборка
 .github/
   workflows/             CI и релиз
   release-notes/         тексты релизов
