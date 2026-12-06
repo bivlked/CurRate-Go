@@ -613,6 +613,10 @@ input.control.amount-input {
   padding: 0;
   max-width: 320px;
   width: calc(100% - 32px);
+  /* На низком экране окно программы ниже 784 px: тогда окно «О программе»
+     прокручивается, а не обрезается */
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   box-shadow: var(--shadow-xl);
   background: var(--bg-primary);
   position: fixed;
@@ -642,7 +646,8 @@ input.control.amount-input {
 }
 
 .about-modal-content {
-  padding: var(--spacing-xl);
+  /* Сверху и снизу плотнее: место отдано крупному логотипу */
+  padding: var(--spacing-lg) var(--spacing-xl);
   text-align: center;
   position: relative;
 }
@@ -672,7 +677,7 @@ input.control.amount-input {
 }
 
 .about-icon {
-  margin-bottom: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
 }
 
 .about-icon img {
@@ -697,7 +702,7 @@ input.control.amount-input {
 .about-divider {
   border: none;
   border-top: 1px solid var(--border-color);
-  margin: var(--spacing-md) 0;
+  margin: var(--spacing-sm) 0;
 }
 
 .about-description {
