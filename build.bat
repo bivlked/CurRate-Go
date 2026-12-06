@@ -20,13 +20,13 @@ REM
 REM Version comes from the sources (internal/app/app.go, wails.json)
 REM ========================================
 
-REM Параметры по умолчанию
-set MODE=prod
+REM Собираем проект из папки скрипта, откуда бы его ни запустили.
+REM setlocal вернёт прежнюю папку при выходе
+cd /d "%~dp0"
 
-REM Парсинг аргументов
-if "%1"=="dev" set MODE=dev
-if "%1"=="prod" set MODE=prod
-if "%1"=="prod-upx" set MODE=prod-upx
+REM Без аргумента - prod; неизвестный режим ниже даёт ошибку, а не тихий prod
+set MODE=prod
+if not "%~1"=="" set MODE=%~1
 
 echo.
 echo ========================================

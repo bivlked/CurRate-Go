@@ -9,6 +9,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    # edited: правка заголовка или описания PR тоже проверяется заново
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read

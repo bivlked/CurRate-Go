@@ -20,7 +20,7 @@ The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «
 
 ### [⬇ Download CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
 
-<sub>about 4 MB · Windows 10 (22H2) and 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">all release files</a> · <a href="README.md">Русский</a></sub>
+<sub>one small file · Windows 10 (22H2) and 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">all release files</a> · <a href="README.md">Русский</a></sub>
 
 </div>
 
@@ -47,7 +47,7 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 | Dates | USD from 1 July 1992, EUR from 1 January 1999, up to today |
 | Accuracy | Exact to the kopeck, decimal arithmetic with no float rounding errors |
 | System | Windows 10 (22H2) and 11, needs WebView2 and an internet connection |
-| Install | None, a single exe of about 4 MB |
+| Install | None, a single small exe |
 | Price | Free and open source, MIT license |
 | Interface language | Russian |
 
@@ -76,7 +76,7 @@ The full user guide with screenshots is [in Russian](docs/user-guide.md).
 
 ### Windows says "Windows protected your PC". Is it safe?
 
-Yes. SmartScreen shows this for any program without a paid code signing certificate. Click "More info", then "Run anyway". The source is open and the exe is built from it in GitHub Actions, see [Verify the file](#verify-the-file).
+SmartScreen shows this for unsigned programs it has not seen often, and `CurRate.exe` is not signed yet. If you downloaded the file from this page, click "More info", then "Run anyway". The source is open and the exe is built from it in GitHub Actions. To check that you have the same file, see [Verify the file](#verify-the-file).
 
 ### Why is the rate for a different date?
 

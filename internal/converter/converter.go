@@ -181,28 +181,30 @@ func (c *Converter) getRateInternal(ctx context.Context, currency models.Currenc
 		// Используем фактическую дату из XML
 		actualDate = normalizeDate(rateData.Date)
 
-		// Извлекаем курс для нужной валюты
-		exchangeRate, exists := rateData.Rates[currency]
-		if !exists {
+		// В ответе ЦБ курсы всех валют сразу: кладём в кэш каждую, чтобы
+		// переключение USD/EUR на ту же дату обходилось без нового запроса.
+		// Каждый курс сохраняется дважды:
+		// 1) по запрошенной дате - для повторных запросов на неё;
+		// 2) по фактической дате - запрос на воскресенье вернёт курс от
+		//    субботы, и запрос на субботу найдёт его в кэше
+		found := false
+		for cur, exchangeRate := range rateData.Rates {
+			unitRate := exchangeRate.Rate
+			if exchangeRate.Nominal > 1 {
+				// Десятично, а не во float64: 70.0025/10 во float64 даёт
+				// 7.000249999999999, и точное умножение потом теряет копейку
+				unitRate = divideNominal(unitRate, exchangeRate.Nominal)
+			}
+			c.cache.Set(cur, normalizedDate, unitRate, actualDate)
+			if !actualDate.Equal(normalizedDate) {
+				c.cache.Set(cur, actualDate, unitRate, actualDate)
+			}
+			if cur == currency {
+				rate, found = unitRate, true
+			}
+		}
+		if !found {
 			return 0, time.Time{}, fmt.Errorf("%w: %s", ErrRateNotFound, currency)
-		}
-
-		rate = exchangeRate.Rate
-		if exchangeRate.Nominal > 1 {
-			// Десятично, а не во float64: 70.0025/10 во float64 даёт
-			// 7.000249999999999, и точное умножение потом теряет копейку
-			rate = divideNominal(rate, exchangeRate.Nominal)
-		}
-
-		// Сохраняем в кэш дважды для максимальной эффективности:
-		// 1) По запрошенной дате - чтобы последующие запросы на ту же дату попадали в кэш
-		c.cache.Set(currency, normalizedDate, rate, actualDate)
-
-		// 2) По фактической дате - чтобы избежать повторных сетевых запросов
-		//    Например: запрос на воскресенье вернет курс от субботы, затем запрос на субботу
-		//    найдет данные в кэше без нового обращения к API ЦБ РФ
-		if !actualDate.Equal(normalizedDate) {
-			c.cache.Set(currency, actualDate, rate, actualDate)
 		}
 
 		return rate, actualDate, nil

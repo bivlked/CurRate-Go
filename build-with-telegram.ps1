@@ -48,30 +48,35 @@ function Invoke-Wails {
     }
 }
 
-# Сборка
-if ($Dev) {
-    Write-Host "Запуск в режиме разработки..."
-    # Без ldflags токены не внедряются, и SendStar в dev-режиме недоступен
-    Invoke-Wails dev -ldflags $ldflags
-} else {
-    Write-Host "Сборка production версии..."
-    Invoke-Wails build -clean -ldflags $ldflags
-
-    if ($LASTEXITCODE -eq 0) {
-        $exePath = "build\bin\CurRate.exe"
-
-        if ($UPX) {
-            Write-Host "Применение UPX сжатия..."
-            upx --best --lzma $exePath
-            if ($LASTEXITCODE -ne 0) {
-                Write-Warning "UPX сжатие не удалось, используется несжатый файл"
-            }
-        }
-
-        $size = [math]::Round((Get-Item $exePath).Length / 1MB, 2)
-        Write-Host "Сборка завершена: $exePath ($size MB)" -ForegroundColor Green
+# Сборка: из папки скрипта, откуда бы его ни запустили
+Push-Location $PSScriptRoot
+try {
+    if ($Dev) {
+        Write-Host "Запуск в режиме разработки..."
+        # Без ldflags токены не внедряются, и SendStar в dev-режиме недоступен
+        Invoke-Wails dev -ldflags $ldflags
     } else {
-        Write-Error "Ошибка сборки!"
-        exit 1
+        Write-Host "Сборка production версии..."
+        Invoke-Wails build -clean -ldflags $ldflags
+
+        if ($LASTEXITCODE -eq 0) {
+            $exePath = "build\bin\CurRate.exe"
+
+            if ($UPX) {
+                Write-Host "Применение UPX сжатия..."
+                upx --best --lzma $exePath
+                if ($LASTEXITCODE -ne 0) {
+                    Write-Warning "UPX сжатие не удалось, используется несжатый файл"
+                }
+            }
+
+            $size = [math]::Round((Get-Item $exePath).Length / 1MB, 2)
+            Write-Host "Сборка завершена: $exePath ($size MB)" -ForegroundColor Green
+        } else {
+            Write-Error "Ошибка сборки!"
+            exit 1
+        }
     }
+} finally {
+    Pop-Location
 }

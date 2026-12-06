@@ -171,16 +171,11 @@ func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 
 // parseXMLValue парсит строку значения из XML в формате "80,7220" (с запятой)
 // и возвращает float64
-var parseRateFunc = parseRate
-
 func parseXMLValue(s string) (float64, error) {
-	rate, err := parseRateFunc(s)
-	if err == nil {
-		return rate, nil
-	}
-	if errors.Is(err, ErrInvalidRate) {
+	// Все ошибки parseRate - это ErrInvalidRate: для XML даём свою
+	rate, err := parseRate(s)
+	if err != nil {
 		return 0, fmt.Errorf("%w: %s", ErrInvalidXMLRate, strings.TrimSpace(s))
 	}
-
-	return 0, err
+	return rate, nil
 }

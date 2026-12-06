@@ -485,6 +485,15 @@ async function performConvert() {
     // Получаем валюту
     const currency = currencyInput.value;
 
+    // Снимок полей: если их изменят, пока идёт запрос, ответ будет уже не про них
+    const inputsNow = () => [
+        amountInput.value,
+        dateInput.value,
+        document.getElementById('ref-date-input')?.value ?? '',
+        document.querySelector('input[name="currency"]:checked')?.value
+    ].join('|');
+    const sentInputs = inputsNow();
+
     // Блокируем кнопку
     convertBtn.disabled = true;
     convertBtn.textContent = 'Конвертация...';
@@ -498,6 +507,14 @@ async function performConvert() {
             date: dateStr,
             refDate: refDate
         });
+
+        // Расчёт для прежних значений рядом с новыми вводил бы в заблуждение
+        // и ушёл бы в буфер по кнопке «Копировать»
+        if (inputsNow() !== sentInputs) {
+            resultCard.classList.add('hidden');
+            showWarning('Данные изменились, пока шёл расчёт. Нажмите «Конвертировать» ещё раз');
+            return;
+        }
 
         if (response.success) {
             renderResult(response);

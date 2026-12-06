@@ -11,7 +11,7 @@
 # На сообщения коммитов тег не действует.
 set -uo pipefail
 
-MARKERS='generated with|claude|anthropic|\bcodex\b|chatgpt|openai|gpt-[0-9]|copilot|\bllm\b|myai-[a-z0-9]{4}'  # allow-markers
+MARKERS='generated with|claude|anthropic|\bcodex\b|chatgpt|openai|gpt-[0-9]|copilot|gemini|\bbard\b|\bai.(assist|generat|audit|tool)|large language model|\bllm\b|myai-[a-z0-9]{4}'  # allow-markers
 ALLOW_TAG='allow-markers'
 
 usage() {

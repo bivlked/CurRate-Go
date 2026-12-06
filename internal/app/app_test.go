@@ -63,18 +63,9 @@ func (m *mockCacheStorage) Set(currency models.Currency, requestedDate time.Time
 	}
 }
 
-// createTestConverter создает Converter с моками для тестирования
-func createTestConverter(rateData *models.RateData, rateError error, cacheRate float64, cacheFound bool) *converter.Converter {
-	mockProvider := &mockRateProvider{
-		rateData: rateData,
-		err:      rateError,
-	}
-	mockCache := newMockCache()
-	if cacheFound && cacheRate > 0 {
-		date := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
-		mockCache.Set(models.USD, date, cacheRate, date)
-	}
-	return converter.NewConverter(mockProvider, mockCache)
+// createTestConverter создает Converter с подставным источником курсов и пустым кэшем
+func createTestConverter(rateData *models.RateData) *converter.Converter {
+	return converter.NewConverter(&mockRateProvider{rateData: rateData}, newMockCache())
 }
 
 func TestNewApp_NilConverter(t *testing.T) {
@@ -99,7 +90,7 @@ func TestConvert_BeforeStartup(t *testing.T) {
 			models.USD: {Currency: models.USD, Rate: 80.0, Nominal: 1, Date: date},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	// Не вызываем Startup - a.ctx == nil
 
@@ -120,7 +111,7 @@ func TestGetRate_BeforeStartup(t *testing.T) {
 			models.USD: {Currency: models.USD, Rate: 80.0, Nominal: 1, Date: date},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	// Не вызываем Startup - a.ctx == nil
 
@@ -146,7 +137,7 @@ func TestNewApp(t *testing.T) {
 			},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 
 	if app == nil {
@@ -171,7 +162,7 @@ func TestApp_Startup(t *testing.T) {
 			},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 
 	type ctxKey struct{}
@@ -201,7 +192,7 @@ func TestApp_Convert_Success(t *testing.T) {
 			},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -232,7 +223,7 @@ func TestApp_Convert_InvalidCurrency(t *testing.T) {
 		Date:  date,
 		Rates: map[models.Currency]models.ExchangeRate{},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -263,7 +254,7 @@ func TestApp_Convert_InvalidDate(t *testing.T) {
 		Date:  date,
 		Rates: map[models.Currency]models.ExchangeRate{},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -302,7 +293,7 @@ func TestApp_Convert_NegativeAmount(t *testing.T) {
 			},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -340,7 +331,7 @@ func TestApp_GetRate_Success(t *testing.T) {
 			},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -365,7 +356,7 @@ func TestApp_GetRate_RUB(t *testing.T) {
 		Date:  date,
 		Rates: map[models.Currency]models.ExchangeRate{},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -387,7 +378,7 @@ func TestApp_GetRate_RUB(t *testing.T) {
 // RUB не должен обходить проверку даты: Convert отвергает будущую дату,
 // и превью курса обязано вести себя так же
 func TestApp_GetRate_RUBFutureDate(t *testing.T) {
-	conv := createTestConverter(nil, nil, 0, false)
+	conv := createTestConverter(nil)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -405,7 +396,7 @@ func TestApp_GetRate_RUBFutureDate(t *testing.T) {
 // В тестовой сборке токены не внедрены: SendStar сразу отвечает понятной
 // ошибкой и не ходит в сеть
 func TestApp_SendStar_NotConfigured(t *testing.T) {
-	app := NewApp(createTestConverter(nil, nil, 0, false))
+	app := NewApp(createTestConverter(nil))
 
 	result := app.SendStar()
 
@@ -423,7 +414,7 @@ func TestApp_GetRate_InvalidCurrency(t *testing.T) {
 		Date:  date,
 		Rates: map[models.Currency]models.ExchangeRate{},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -448,7 +439,7 @@ func TestApp_GetRate_InvalidDate(t *testing.T) {
 		Date:  date,
 		Rates: map[models.Currency]models.ExchangeRate{},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
@@ -481,7 +472,7 @@ func TestApp_GetRate_ConverterError(t *testing.T) {
 			},
 		},
 	}
-	conv := createTestConverter(rateData, nil, 0, false)
+	conv := createTestConverter(rateData)
 	app := NewApp(conv)
 	app.Startup(context.Background())
 

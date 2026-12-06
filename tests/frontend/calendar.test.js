@@ -25,7 +25,8 @@ function fakeButton(id) {
 }
 
 function setup() {
-    const calendar = { innerHTML: '' };
+    const listeners = {}; // подписки календаря и окна: 'calendar:pointerenter', 'window:focus'
+    const calendar = { innerHTML: '', addEventListener: (type, fn) => { listeners[`calendar:${type}`] = fn; } };
     const fakeInput = () => ({
         value: '',
         events: [],
@@ -51,18 +52,19 @@ function setup() {
     class FakeEvent {
         constructor(type, opts = {}) { this.type = type; this.bubbles = !!opts.bubbles; }
     }
-    const ctx = vm.createContext({ document, console, Event: FakeEvent });
+    const window = { addEventListener: (type, fn) => { listeners[`window:${type}`] = fn; } };
+    const ctx = vm.createContext({ document, window, console, Event: FakeEvent });
     vm.runInContext(utilsSrc, ctx, { filename: path.join(scripts, 'utils.js') });
     vm.runInContext(calendarSrc, ctx, { filename: path.join(scripts, 'calendar.js') });
     const run = (code) => vm.runInContext(code, ctx);
     const html = () => calendar.innerHTML;
     // Ячейка дня по дате ДД.ММ.ГГГГ: строка div целиком
     const cell = (d) => {
-        const m = html().match(new RegExp(`<div class="([^"]*)" data-date="${d.replace(/\./g, '\\.')}"[^>]*>`));
+        const m = html().match(new RegExp(`<div class="([^"]*)" data-date="${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`));
         return m ? { classes: m[1].split(' '), tag: m[0] } : null;
     };
     const header = () => (html().match(/calendar-month-year">([^<]+)</) || [])[1];
-    return { ctx, run, html, cell, header, buttons, document, dateInput, refInput };
+    return { ctx, run, html, cell, header, buttons, document, dateInput, refInput, listeners, calendar };
 }
 
 test('ноябрь 2026 начинается с воскресенья: 6 пустых ячеек перед 1-м числом', () => {
@@ -198,4 +200,36 @@ test('после двойного щелчка календарь остаётс
     assert.equal(dateInput.value, '10.04.2026');
     assert.equal(header(), 'Март 2026');
     assert.ok(cell('03.03.2026').classes.includes('reference'));
+});
+
+test('после полуночи новый сегодняшний день становится доступным', () => {
+    const { run, cell, listeners, calendar } = setup();
+    // часы стенда можно сдвинуть: new Date() без аргументов учитывает clockShift
+    run(`
+        clockShift = 0;
+        RealDate = Date;
+        Date = class extends RealDate {
+            constructor(...args) { if (args.length) { super(...args); } else { super(RealDate.now() + clockShift); } }
+        };
+        initCalendar();
+    `);
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const d = `${String(tomorrow.getDate()).padStart(2, '0')}.${String(tomorrow.getMonth() + 1).padStart(2, '0')}.${tomorrow.getFullYear()}`;
+    // показываем месяц завтрашнего дня (на случай последнего числа месяца)
+    run(`currentDate = new Date(${tomorrow.getFullYear()}, ${tomorrow.getMonth()}, 1); renderCalendar();`);
+    assert.ok(cell(d).classes.includes('disabled'), 'завтра пока недоступно');
+
+    // тот же день: календарь не перерисовывается
+    calendar.innerHTML = 'метка';
+    listeners['window:focus']();
+    assert.equal(calendar.innerHTML, 'метка');
+
+    // прошли сутки: возврат в окно или наведение на календарь перерисовывает его
+    run(`currentDate = new Date(${tomorrow.getFullYear()}, ${tomorrow.getMonth()}, 1); renderCalendar();`);
+    run('clockShift = 24 * 60 * 60 * 1000;');
+    assert.ok(cell(d).classes.includes('disabled'), 'отрисовано ещё вчера');
+    listeners['calendar:pointerenter']();
+    assert.ok(!cell(d).classes.includes('disabled'), 'новый сегодняшний день кликается');
+    assert.ok(cell(d).classes.includes('today'));
 });

@@ -28,7 +28,7 @@ func TestApp_SendStar_Success(t *testing.T) {
 			return nil
 		})
 
-	app := NewApp(createTestConverter(nil, nil, 0, false))
+	app := NewApp(createTestConverter(nil))
 	res := app.SendStar()
 
 	if !res.Success || res.Error != "" {
@@ -48,7 +48,7 @@ func TestApp_SendStar_UserIDError(t *testing.T) {
 		func() (string, error) { return "", errors.New("нет доступа к %APPDATA%") },
 		func(context.Context, string, string) error { sent = true; return nil })
 
-	res := NewApp(createTestConverter(nil, nil, 0, false)).SendStar()
+	res := NewApp(createTestConverter(nil)).SendStar()
 
 	if res.Success {
 		t.Fatal("SendStar() Success = true при ошибке ID")
@@ -66,7 +66,7 @@ func TestApp_SendStar_SendError(t *testing.T) {
 		func() (string, error) { return "user-1", nil },
 		func(context.Context, string, string) error { return errors.New("dial tcp: timeout") })
 
-	res := NewApp(createTestConverter(nil, nil, 0, false)).SendStar()
+	res := NewApp(createTestConverter(nil)).SendStar()
 
 	if res.Success {
 		t.Fatal("SendStar() Success = true при ошибке сети")
@@ -82,7 +82,7 @@ func TestApp_SendStar_NotConfiguredSkipsEverything(t *testing.T) {
 		func() (string, error) { called = true; return "user-1", nil },
 		func(context.Context, string, string) error { called = true; return nil })
 
-	res := NewApp(createTestConverter(nil, nil, 0, false)).SendStar()
+	res := NewApp(createTestConverter(nil)).SendStar()
 
 	if res.Success || res.Error != "Функция доступна только в release-версии приложения." {
 		t.Errorf("SendStar() = %+v", res)
