@@ -5,10 +5,10 @@
   <img src="docs/images/logo.png" alt="Логотип CurRate-Go: бобёр с монетой и надпись «КурВа!» (КУРсы ВАлют)" width="260">
 </picture>
 
-# CurRate-Go
+# Курсы валют
 
-**Курсы валют ЦБ РФ на любую дату и пересчёт долларов и евро в рубли по официальному курсу.**
-Программа называется «Курсы валют», коротко «КурВа!»: КУРсы ВАлют. Для Windows 10 и 11: установка в пару щелчков без прав администратора или один exe без установки. Без регистрации.
+**Официальный курс ЦБ РФ на любую дату и пересчёт долларов и евро в рубли.**
+Коротко «КурВа!»: КУРсы ВАлют. Для Windows 10 и 11: установка в пару щелчков без прав администратора или один exe без установки. Без регистрации.
 
 [![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go?label=%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%8F)](https://github.com/bivlked/CurRate-Go/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bivlked/CurRate-Go/total?label=%D1%81%D0%BA%D0%B0%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D0%B9)](https://github.com/bivlked/CurRate-Go/releases)
@@ -25,8 +25,11 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/app-result.png" alt="CurRate-Go: 1500 долларов в рублях по курсу ЦБ РФ на 01.12.2026 и сравнение с курсом на референсную дату" width="300">
+  <img src="docs/images/app-result-eur.png" alt="CurRate-Go: 2500 евро в рублях по курсу ЦБ РФ на 03.12.2026, курс выше референса 01.12.2026" width="280">
+  &nbsp;&nbsp;
+  <img src="docs/images/app-result-weekend.png" alt="CurRate-Go: 1500 долларов на воскресенье 29.11.2026 по курсу ЦБ РФ за субботу 28.11.2026, курс ниже референса 07.09.2026" width="280">
 </p>
+<p align="center"><sub>Слева обычный день: евро, курс выше референсной даты. Справа воскресенье: ЦБ курс не устанавливал, программа берёт последний и прямо об этом пишет.</sub></p>
 
 ## Зачем это
 
