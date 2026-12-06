@@ -52,7 +52,7 @@ frontend/
   images/                логотип для стартового экрана и окна «О программе»
   wailsjs/               обёртки Wails, генерируются сборкой
 tests/frontend/          тесты интерфейса на node:test
-build/                   значок exe, монета с рублём (appicon.png, windows/icon.ico); сюда же кладётся сборка
+build/                   значок exe, монета с рублём (appicon.png, windows/icon.ico), свойства exe (windows/info.json); сюда же кладётся сборка
 .github/
   workflows/             CI и релиз
   release-notes/         тексты релизов
