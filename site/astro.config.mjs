@@ -37,7 +37,23 @@ export default defineConfig({
   trailingSlash: 'always',
   fonts: [
     fontsource('Unbounded', 'unbounded', [800], '--font-display', 'system-ui'),
-    fontsource('Manrope', 'manrope', [400, 600, 700, 800], '--font-body', 'system-ui'),
+    {
+      // Переменный Manrope: один файл на диапазон вместо четырёх начертаний.
+      provider: fontProviders.local(),
+      name: 'Manrope',
+      cssVariable: '--font-body',
+      fallbacks: ['system-ui'],
+      options: {
+        variants: /** @type {const} */ (['latin', 'cyrillic']).map((subset) => ({
+          weight: '200 800',
+          style: /** @type {const} */ ('normal'),
+          display: /** @type {const} */ ('swap'),
+          unicodeRange: SUBSETS[subset],
+          /** @type {NonEmpty<string>} */
+          src: [`./node_modules/@fontsource-variable/manrope/files/manrope-${subset}-wght-normal.woff2`],
+        })),
+      },
+    },
   ],
   i18n: { locales: ['ru', 'en'], defaultLocale: 'ru', routing: { prefixDefaultLocale: false } },
   integrations: [sitemap({ filter: (p) => !p.endsWith('/404/'), i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } } })],
