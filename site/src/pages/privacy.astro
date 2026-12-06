@@ -42,12 +42,12 @@ import Footer from '../components/Footer.astro';
 
     <h2>Срок и отзыв согласия</h2>
     <p>
-      Согласие действует, пока вы его не отзовёте. Отозвать можно кнопкой ниже: Метрика перестанет загружаться, а сайт
-      снова спросит разрешения. Удалить уже собранные данные можно письмом на
+      Согласие действует, пока вы его не отзовёте. Отозвать можно кнопкой ниже: Метрика перестанет загружаться, её cookies в
+      браузере удалятся, а сайт снова спросит разрешения. Удалить уже собранные данные можно письмом на
       <a href="mailto:ivan@bondarev.net">ivan@bondarev.net</a>. Вы также вправе узнать, какие данные о вас обрабатываются,
       и потребовать их уточнения или удаления.
     </p>
-    <p><button type="button" id="revoke" class="revoke">Отозвать согласие на Метрику</button> <span id="revoked" hidden>Готово.</span></p>
+    <p><button type="button" class="revoke" data-consent-revoke>Отозвать согласие на Метрику</button></p>
 
     <h2>Программа «Курсы валют»</h2>
     <p>
@@ -58,14 +58,6 @@ import Footer from '../components/Footer.astro';
   </main>
   <Footer />
 </Base>
-
-<script>
-  document.getElementById('revoke')?.addEventListener('click', () => {
-    localStorage.setItem('curva-consent', 'no');
-    const ok = document.getElementById('revoked');
-    if (ok) ok.hidden = false;
-  });
-</script>
 
 <style>
   .doc {

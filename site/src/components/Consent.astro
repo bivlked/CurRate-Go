@@ -17,7 +17,16 @@ const COUNTER = 114914402;
 
 <script define:vars={{ COUNTER }}>
   const KEY = 'curva-consent';
+  // localStorage может быть запрещён (приватный режим, политика браузера): тогда выбор живёт до конца страницы.
+  const store = {
+    get: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
+    set: (v) => { try { v === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, v); } catch {} },
+  };
+  let consent = store.get();
+  let loaded = false;
   const load = () => {
+    if (loaded) return;
+    loaded = true;
     (function (m, e, t, r, i, k, a) {
       m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
       m[i].l = 1 * new Date();
@@ -26,20 +35,46 @@ const COUNTER = 114914402;
     })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
     window.ym(COUNTER, 'init', { ssr: true, clickmap: true, accurateTrackBounce: true, trackLinks: true });
   };
+  // Загруженный счётчик со страницы не выгрузить: после отзыва такую страницу перезагружаем.
+  const apply = () => {
+    if (loaded && consent !== 'yes') return location.reload();
+    if (consent === 'yes') load();
+    box.hidden = consent !== null;
+  };
+  const clearYm = () => {
+    for (const c of document.cookie.split('; ')) {
+      const name = c.split('=')[0];
+      if (!name.startsWith('_ym')) continue;
+      for (const d of ['', `; domain=${location.hostname}`, `; domain=.${location.hostname}`]) {
+        document.cookie = `${name}=; max-age=0; path=/${d}`;
+      }
+    }
+    try { Object.keys(localStorage).filter((k) => k.startsWith('_ym')).forEach((k) => localStorage.removeItem(k)); } catch {}
+  };
   const box = document.getElementById('consent');
-  const saved = localStorage.getItem(KEY);
-  if (saved === 'yes') load();
-  else if (!saved) box.hidden = false;
+  apply();
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-consent]');
     if (!b) return;
-    localStorage.setItem(KEY, b.dataset.consent);
-    box.hidden = true;
-    if (b.dataset.consent === 'yes') load();
+    consent = b.dataset.consent;
+    store.set(consent);
+    apply();
   });
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-consent-revoke]')) {
+      consent = null;
+      store.set(null);
+      clearYm();
+      return apply();
+    }
     const a = e.target.closest('[data-goal]');
-    if (a && window.ym) window.ym(COUNTER, 'reachGoal', a.dataset.goal);
+    if (a && loaded && consent === 'yes') window.ym(COUNTER, 'reachGoal', a.dataset.goal);
+  });
+  // Выбор, сделанный в другой вкладке.
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    consent = e.newValue;
+    apply();
   });
 </script>
 
@@ -51,6 +86,8 @@ const COUNTER = 114914402;
     bottom: 16px;
     z-index: 50;
     max-width: 720px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
     margin: 0 auto;
     display: flex;
     gap: 16px;
