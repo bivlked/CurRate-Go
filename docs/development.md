@@ -65,7 +65,7 @@ docs/                    документация
 wails build -clean
 ```
 
-Результат: `build/bin/CurRate.exe`, около 12 МБ. Релизный exe сжат UPX до 4 МБ. Для Windows есть скрипт с режимами:
+Результат: `build/bin/CurRate.exe`, около 12 МБ. Релизный exe сжат UPX и в несколько раз меньше. Для Windows есть скрипт с режимами:
 
 ```bat
 build.bat dev        :: отладочная сборка (wails build -debug), DevTools по F12

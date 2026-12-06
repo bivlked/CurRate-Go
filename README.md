@@ -20,7 +20,7 @@
 
 ### [⬇ Скачать CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe)
 
-<sub>около 4 МБ · Windows 10 (22H2) и 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">все файлы релиза</a> · <a href="README.en.md">English</a></sub>
+<sub>один компактный файл · Windows 10 (22H2) и 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">все файлы релиза</a> · <a href="README.en.md">English</a></sub>
 
 </div>
 
@@ -45,7 +45,7 @@
 | Какие даты | Доллар с 01.07.1992, евро с 01.01.1999, по сегодняшний день |
 | Точность | До копейки, десятичная арифметика без ошибок округления |
 | Система | Windows 10 (22H2) и 11, нужен WebView2 и интернет |
-| Установка | Не нужна, один exe около 4 МБ |
+| Установка | Не нужна, один компактный exe |
 | Цена | Бесплатно, открытый код под лицензией MIT |
 | Язык интерфейса | Русский |
 
