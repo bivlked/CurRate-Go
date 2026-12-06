@@ -35,6 +35,8 @@ const fontsource = (name, pkg, weights, cssVariable, generic) => {
 export default defineConfig({
   site: 'https://curva.info',
   trailingSlash: 'always',
+  // CSS всего 2,5 КБ в gzip: встроенный в html он не задерживает первую отрисовку отдельным запросом.
+  build: { inlineStylesheets: 'always' },
   fonts: [
     fontsource('Unbounded', 'unbounded', [800], '--font-display', 'system-ui'),
     {
