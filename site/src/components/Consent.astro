@@ -1,0 +1,103 @@
+---
+// Яндекс Метрика грузится только после согласия посетителя (152-ФЗ).
+// Выбор хранится в localStorage; цели шлются по кликам на элементах с data-goal.
+const COUNTER = 114914402;
+---
+
+<div id="consent" class="consent" hidden role="dialog" aria-live="polite" aria-label="Cookies и статистика">
+  <p>
+    Я считаю посещения сайта через Яндекс Метрику, она использует cookies. Разрешите, чтобы я видел, что людям
+    полезно. <a href="/privacy/">Подробнее</a>
+  </p>
+  <div class="btns">
+    <button type="button" data-consent="yes" class="yes">Разрешить</button>
+    <button type="button" data-consent="no">Не нужно</button>
+  </div>
+</div>
+
+<script define:vars={{ COUNTER }}>
+  const KEY = 'curva-consent';
+  const load = () => {
+    (function (m, e, t, r, i, k, a) {
+      m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
+      m[i].l = 1 * new Date();
+      k = e.createElement(t); a = e.getElementsByTagName(t)[0];
+      k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
+    })(window, document, 'script', 'https://mc.yandex.ru/metrika/tag.js', 'ym');
+    window.ym(COUNTER, 'init', { ssr: true, clickmap: true, accurateTrackBounce: true, trackLinks: true });
+  };
+  const box = document.getElementById('consent');
+  const saved = localStorage.getItem(KEY);
+  if (saved === 'yes') load();
+  else if (!saved) box.hidden = false;
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-consent]');
+    if (!b) return;
+    localStorage.setItem(KEY, b.dataset.consent);
+    box.hidden = true;
+    if (b.dataset.consent === 'yes') load();
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-goal]');
+    if (a && window.ym) window.ym(COUNTER, 'reachGoal', a.dataset.goal);
+  });
+</script>
+
+<style>
+  .consent {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    box-shadow: 0 18px 50px rgb(var(--shadow) / 0.2);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .consent[hidden] {
+    display: none;
+  }
+  .consent a {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .btns {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  button {
+    font: 700 14px var(--font-t);
+    border-radius: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-2);
+  }
+  button.yes {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  @media (max-width: 640px) {
+    .consent {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .btns button {
+      flex: 1;
+    }
+  }
+</style>

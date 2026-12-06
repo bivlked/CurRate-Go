@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { Font } from 'astro:assets';
+import Consent from '../components/Consent.astro';
 
 interface Props {
   title: string;
@@ -31,5 +32,6 @@ const en = new URL('/en/', Astro.site);
   </head>
   <body>
     <slot />
+    <Consent />
   </body>
 </html>
