@@ -391,6 +391,16 @@ function initAboutButton() {
     });
     window.runtime?.EventsOn?.('about:open', openAbout);
 
+    // Ссылку на сайт открывает браузер пользователя: обычный переход
+    // увёл бы саму программу (WebView2) со страницы калькулятора
+    const siteLink = document.getElementById('about-site-link');
+    if (siteLink && typeof window.runtime?.BrowserOpenURL === 'function') {
+        siteLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.runtime.BrowserOpenURL(siteLink.href);
+        });
+    }
+
     // Закрытие по кнопке ×
     if (closeBtn) {
         closeBtn.addEventListener('click', () => {
