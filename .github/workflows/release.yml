@@ -10,6 +10,12 @@ permissions:
   # аттестация сборки: подпись Sigstore через OIDC и запись в API аттестаций
   id-token: write
   attestations: write
+  # проверка, что CI на коммите тега прошёл
+  checks: read
+
+# Сторонние действия закреплены по SHA коммита: тег действия можно
+# передвинуть, а здесь есть секреты и право писать в репозиторий.
+# Номера версий в комментариях обновляет Dependabot вместе с SHA
 
 jobs:
   release:
@@ -17,7 +23,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # вся история: нужна проверка, что коммит тега есть в main
+          fetch-depth: 0
 
       - name: Check version matches tag
         # Версия в программе пишется руками в трёх местах. Без этой проверки
@@ -42,8 +51,42 @@ jobs:
           }
           if ($bad) { exit 1 }
 
+      - name: Check tag is on main and CI passed
+        # Релиз собирается только с коммита из main, на котором прошли
+        # обязательные проверки. Если CI ещё идёт (тег поставили сразу
+        # после мержа), ждём до 20 минут
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "::error::Тег $env:GITHUB_REF_NAME стоит на коммите $env:GITHUB_SHA, которого нет в main"
+            exit 1
+          }
+          $required = 'build', 'test (ubuntu-latest, -race)', 'test (windows-latest)', 'lint'
+          $deadline = (Get-Date).AddMinutes(20)
+          while ($true) {
+            $runs = gh api "repos/$env:GITHUB_REPOSITORY/commits/$env:GITHUB_SHA/check-runs?per_page=100" --paginate `
+              --jq '.check_runs[] | {name, status, conclusion, id}' | ForEach-Object { $_ | ConvertFrom-Json }
+            if ($LASTEXITCODE -ne 0) { Write-Output "::error::Не удалось получить проверки коммита"; exit 1 }
+            $pending = @(); $failed = @()
+            foreach ($name in $required) {
+              # при перезапуске проверки берём последнюю
+              $run = $runs | Where-Object name -eq $name | Sort-Object id -Descending | Select-Object -First 1
+              if (-not $run -or $run.status -ne 'completed') { $pending += $name }
+              elseif ($run.conclusion -ne 'success') { $failed += "$name ($($run.conclusion))" }
+            }
+            if ($failed) { Write-Output "::error::Проверки не прошли: $($failed -join ', ')"; exit 1 }
+            if (-not $pending) { Write-Output "Все обязательные проверки прошли: $($required -join ', ')"; break }
+            if ((Get-Date) -gt $deadline) { Write-Output "::error::Не дождались проверок: $($pending -join ', ')"; exit 1 }
+            Write-Output "Ждём проверки: $($pending -join ', ')"
+            Start-Sleep -Seconds 30
+          }
+
       - name: Setup Go
-        uses: actions/setup-go@v7
+        id: setup-go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
           # свежий патч Go, а не отстающий кэш раннера (security-фиксы stdlib)
@@ -58,13 +101,13 @@ jobs:
           echo "path=$goBinPath" >> $env:GITHUB_OUTPUT
 
       - name: Cache Wails CLI
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache-wails
         with:
           path: ${{ steps.go-bin-path.outputs.path }}
-          key: ${{ runner.os }}-wails-${{ hashFiles('go.mod') }}
-          restore-keys: |
-            ${{ runner.os }}-wails-
+          # с версией Go: CLI, собранный прежним Go, после его обновления
+          # не должен попадать в релиз из кэша
+          key: ${{ runner.os }}-wails-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod') }}
 
       - name: Download dependencies
         run: go mod download
@@ -110,7 +153,7 @@ jobs:
 
       - name: Attest build provenance
         # Пользователь проверяет: gh attestation verify CurRate.exe -R bivlked/CurRate-Go
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             build/bin/CurRate.exe
@@ -131,15 +174,25 @@ jobs:
           echo "notes-path=$env:GITHUB_WORKSPACE/release-notes.md" >> $env:GITHUB_OUTPUT
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            build/bin/CurRate-Setup.exe
-            build/bin/CurRate.exe
-            build/bin/checksums.txt
-          body_path: ${{ steps.release-notes.outputs.notes-path }}
-          draft: false
-          prerelease: false
+        # gh из образа раннера вместо стороннего действия: меньше чужого кода
+        # с правом писать в репозиторий
+        shell: pwsh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $files = 'build/bin/CurRate-Setup.exe', 'build/bin/CurRate.exe', 'build/bin/checksums.txt'
+          $notes = "${{ steps.release-notes.outputs.notes-path }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # Релиз остался от прошлого запуска (например, оборвалась загрузка
+            # файлов и он висит черновиком): дозагружаем файлы и публикуем
+            Write-Output "Релиз $tag уже есть: обновляю файлы и описание"
+            gh release upload $tag @files --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --title $tag --notes-file $notes --draft=false
+          } else {
+            gh release create $tag @files --title $tag --notes-file $notes --verify-tag
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

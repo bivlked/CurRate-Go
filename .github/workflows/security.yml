@@ -57,5 +57,9 @@ jobs:
           # свежий патч Go, а не отстающий кэш раннера (security-фиксы stdlib)
           check-latest: true
           cache-dependency-path: go.sum
-      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      # версия закреплена: @latest мог бы молча поменять поведение проверки
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      # программа собирается только под Windows: проверяем код этой сборки
       - run: govulncheck ./...
+        env:
+          GOOS: windows

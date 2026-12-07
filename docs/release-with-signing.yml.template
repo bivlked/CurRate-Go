@@ -6,6 +6,10 @@ name: Release with Code Signing
 # - SHA256 и аттестация считаются по ПОДПИСАННОМУ файлу: подпись меняет exe,
 #   и хэш неподписанного файла пользователю бесполезен.
 # Подробности: docs/code-signing.md
+#
+# Шаблон отстаёт от release.yml: перед включением перенести оттуда сборку
+# установщика (Inno Setup), проверку тега в main с зелёным CI, закрепление
+# действий по SHA и вторую подпись - установщика.
 
 on:
   push:
@@ -167,13 +171,8 @@ jobs:
           fi
 
       - name: Create Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            release/CurRate.exe
-            release/checksums.txt
-          body_path: release-notes.md
-          draft: false
-          prerelease: false
+        # gh из образа раннера вместо стороннего действия, как в release.yml
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/CurRate.exe release/checksums.txt             --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag
