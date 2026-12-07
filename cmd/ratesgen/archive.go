@@ -12,18 +12,23 @@ import (
 	"github.com/bivlked/currate-go/internal/parser"
 )
 
-// currency - валюта архива: код ЦБ для XML_dynamic.asp и названия для страницы
+// currency - валюта архива: код ЦБ для XML_dynamic.asp и названия для страницы.
+// dailyFrom - с этой даты валюта есть в XML_daily.asp; более ранние записи
+// XML_dynamic (ежемесячные курсы) в архив не идут, чтобы архив отвечал так же,
+// как ежедневный курс ЦБ и программа
 type currency struct {
-	Code   string `json:"code"`
-	cbrID  string
-	NameRU string `json:"name_ru"`
-	NameEN string `json:"name_en"`
+	Code      string `json:"code"`
+	cbrID     string
+	dailyFrom time.Time
+	NameRU    string `json:"name_ru"`
+	NameEN    string `json:"name_en"`
 }
 
 var currencies = []currency{
 	{Code: "USD", cbrID: "R01235", NameRU: "Доллар США", NameEN: "US Dollar"},
 	{Code: "EUR", cbrID: "R01239", NameRU: "Евро", NameEN: "Euro"},
-	{Code: "CNY", cbrID: "R01375", NameRU: "Китайский юань", NameEN: "Chinese Yuan"},
+	// До 11.05.2006 ЦБ устанавливал курс юаня раз в месяц, в XML_daily.asp его не было
+	{Code: "CNY", cbrID: "R01375", dailyFrom: time.Date(2006, 5, 11, 0, 0, 0, 0, time.UTC), NameRU: "Китайский юань", NameEN: "Chinese Yuan"},
 }
 
 // latestDays - сколько последних записей каждой валюты кладётся в latest.json
@@ -71,6 +76,12 @@ func byYear(recs []parser.Record) map[int][]parser.Record {
 		out[r.Date.Year()] = append(out[r.Date.Year()], r)
 	}
 	return out
+}
+
+// sinceDaily отбрасывает записи раньше c.dailyFrom (записи по возрастанию даты)
+func sinceDaily(c currency, recs []parser.Record) []parser.Record {
+	i := sort.Search(len(recs), func(i int) bool { return !recs[i].Date.Before(c.dailyFrom) })
+	return recs[i:]
 }
 
 // lookup - курс, действующий на дату d: последняя запись с датой не позже d.

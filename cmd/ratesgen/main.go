@@ -60,6 +60,10 @@ func main() {
 		if err != nil {
 			log.Fatalf("%s: %v", c.Code, err)
 		}
+		recs = sinceDaily(c, recs)
+		if len(recs) == 0 {
+			log.Fatalf("%s: нет записей с %s", c.Code, c.dailyFrom.Format(time.DateOnly))
+		}
 		data[c.Code] = recs
 		log.Printf("%s: %d записей, %s .. %s", c.Code, len(recs), recs[0].Date.Format(time.DateOnly), recs[len(recs)-1].Date.Format(time.DateOnly))
 	}
@@ -84,7 +88,7 @@ func fetch[T any](ctx context.Context, client *http.Client, url string, parse fu
 	var lastErr error
 	for attempt := range 3 {
 		if attempt > 0 {
-			time.Sleep(time.Duration(attempt) * 5 * time.Second)
+			time.Sleep(time.Duration(attempt) * 15 * time.Second) // ЦБ отвечает 429 на частые запросы
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 		if err != nil {
@@ -140,7 +144,7 @@ func verifyDates(ctx context.Context, client *http.Client, data map[string][]par
 	}
 	checked, skipped := 0, 0
 	for _, d := range dates {
-		time.Sleep(300 * time.Millisecond)
+		time.Sleep(time.Second)
 		resp, err := fetch(ctx, client, fmt.Sprintf("%s?date_req=%s", dailyURL, d.Format("02/01/2006")), parse)
 		if err != nil {
 			log.Printf("%s: XML_daily: %v", d.Format(time.DateOnly), err)

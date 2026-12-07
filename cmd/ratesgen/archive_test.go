@@ -152,3 +152,15 @@ func TestSampleDates(t *testing.T) {
 		}
 	}
 }
+
+func TestSinceDaily(t *testing.T) {
+	cny := currency{Code: "CNY", dailyFrom: d("2006-05-11")}
+	recs := []parser.Record{rec("2006-04-01", 34.5951, 10), rec("2006-05-01", 34.1258, 10), rec("2006-05-11", 33.7674, 10), rec("2006-05-12", 33.8253, 10)}
+	got := sinceDaily(cny, recs)
+	if len(got) != 2 || got[0].Date.Format(time.DateOnly) != "2006-05-11" {
+		t.Errorf("sinceDaily = %v", got)
+	}
+	if got := sinceDaily(currency{Code: "USD"}, recs); len(got) != 4 {
+		t.Errorf("без dailyFrom записи не отбрасываются, got %d", len(got))
+	}
+}
