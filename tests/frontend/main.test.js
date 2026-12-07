@@ -41,7 +41,7 @@ function setup() {
     const ids = ['date-input', 'ref-date-input', 'rate-preview', 'rate-value', 'ref-rate-preview',
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
-        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link'];
+        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link', 'about-update-link'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const modal = els['about-modal'];
     modal.opened = 0;
@@ -389,16 +389,18 @@ test('окно «О программе» открывают логотип, F1 �
     assert.equal(modal.opened, 3);
 });
 
-test('ссылка на сайт в окне «О программе» открывается в браузере, а не в окне программы', () => {
+test('ссылки на сайт и на новую версию в окне «О программе» открываются в браузере, а не в окне программы', () => {
     const { els, run, opened } = setup();
-    const link = els['about-site-link'];
-    link.href = 'https://curva.info/';
+    els['about-site-link'].href = 'https://curva.info/';
+    els['about-update-link'].href = 'https://github.com/bivlked/CurRate-Go/releases/latest';
     run('initAboutButton()');
 
-    const e = { prevented: false, preventDefault() { this.prevented = true; } };
-    link.fire('click', e);
-    assert.ok(e.prevented, 'WebView2 не уходит со страницы программы');
-    assert.deepEqual(opened, ['https://curva.info/']);
+    for (const id of ['about-site-link', 'about-update-link']) {
+        const e = { prevented: false, preventDefault() { this.prevented = true; } };
+        els[id].fire('click', e);
+        assert.ok(e.prevented, `${id}: WebView2 не уходит со страницы программы`);
+    }
+    assert.deepEqual(opened, ['https://curva.info/', 'https://github.com/bivlked/CurRate-Go/releases/latest']);
 });
 
 test('кнопка «Сегодня» у даты курса ставит сегодняшнюю дату и запрашивает курс', async () => {

@@ -699,6 +699,11 @@ input.control.amount-input {
   margin: 0;
 }
 
+.about-update {
+  font-size: var(--font-size-sm);
+  margin: var(--spacing-xs) 0 0;
+}
+
 .about-divider {
   border: none;
   border-top: 1px solid var(--border-color);
