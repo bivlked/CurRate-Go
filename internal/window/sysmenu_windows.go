@@ -35,8 +35,12 @@ var gwlpWndProc = -4
 
 var (
 	sysMenuOnce sync.Once
-	// Процедура окна Wails и обработчик пункта: их читает оконная процедура
-	// в потоке окна, а записывает AddAboutMenuItem из другого потока
+	// Своя оконная процедура ставится один раз, для пункта меню
+	// и для слежения за экраном сразу
+	subclassOnce sync.Once
+	subclassErr  error
+	// Процедура окна Wails и обработчики: их читает оконная процедура
+	// в потоке окна, а записывают AddAboutMenuItem и WatchScreen из другого
 	prevWndProc atomic.Uintptr
 	onAbout     atomic.Pointer[func()]
 	// Обратный вызов создаётся один раз: число таких вызовов в процессе ограничено
@@ -67,15 +71,10 @@ func addAboutMenuItem(className, label string, onClick func()) error {
 		return err
 	}
 
-	// Сначала запоминаем процедуру Wails и обработчик, потом подменяем:
-	// сообщение может прийти сразу после SetWindowLongPtrW
-	prev, err := call(procGetWindowLongPtr, hwnd, uintptr(gwlpWndProc))
-	if err != nil {
-		return err
-	}
-	prevWndProc.Store(prev)
+	// Обработчик запоминаем до подмены процедуры: сообщение может прийти
+	// сразу после SetWindowLongPtrW
 	onAbout.Store(&onClick)
-	if _, err := call(procSetWindowLongPtr, hwnd, uintptr(gwlpWndProc), wndProcCallback); err != nil {
+	if err := subclass(hwnd); err != nil {
 		return err
 	}
 
@@ -91,12 +90,30 @@ func addAboutMenuItem(className, label string, onClick func()) error {
 	return err
 }
 
+// subclass ставит окну свою процедуру поверх процедуры Wails.
+// Срабатывает один раз, повторные вызовы возвращают тот же результат
+func subclass(hwnd uintptr) error {
+	subclassOnce.Do(func() {
+		// Сначала запоминаем процедуру Wails, потом подменяем:
+		// сообщение может прийти сразу после SetWindowLongPtrW
+		prev, err := call(procGetWindowLongPtr, hwnd, uintptr(gwlpWndProc))
+		if err != nil {
+			subclassErr = err
+			return
+		}
+		prevWndProc.Store(prev)
+		_, subclassErr = call(procSetWindowLongPtr, hwnd, uintptr(gwlpWndProc), wndProcCallback)
+	})
+	return subclassErr
+}
+
 // isAboutCommand: сообщение - выбор нашего пункта системного меню
 func isAboutCommand(msg uint32, wparam uintptr) bool {
 	return msg == wmSysCommand && wparam&0xFFF0 == idmAbout
 }
 
-// sysMenuWndProc ловит наш пункт меню, всё остальное отдаёт процедуре Wails
+// sysMenuWndProc ловит наш пункт меню, всё остальное отдаёт процедуре Wails.
+// После ответа Wails смотрит, не сменился ли экран под окном
 func sysMenuWndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 	if isAboutCommand(msg, wparam) {
 		if f := onAbout.Load(); f != nil {
@@ -106,5 +123,6 @@ func sysMenuWndProc(hwnd uintptr, msg uint32, wparam, lparam uintptr) uintptr {
 	}
 	// У CallWindowProcW нет кода ошибки: r - ответ процедуры Wails на сообщение
 	r, _, _ := procCallWindowProc.Call(prevWndProc.Load(), hwnd, uintptr(msg), wparam, lparam) //nolint:errcheck
+	watchScreenMessage(hwnd, msg, wparam)
 	return r
 }

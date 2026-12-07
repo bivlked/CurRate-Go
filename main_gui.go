@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"log"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v2"
@@ -59,8 +60,10 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 255, G: 255, B: 255, A: 255},
 		OnStartup: func(ctx context.Context) {
 			appInstance.Startup(ctx)
-			fitWindowToScreen(ctx)
+			fittedHeight.Store(windowHeight)
+			fitWindowToScreen(ctx, true)
 			addAboutMenuItem(ctx)
+			watchScreen(ctx)
 		},
 		Bind: []interface{}{
 			appInstance,
@@ -78,6 +81,9 @@ func main() {
 	}
 }
 
+// fittedHeight - высота окна после последней подгонки
+var fittedHeight atomic.Int32
+
 // fitWindowToScreen уменьшает окно по высоте, если оно не помещается
 // в рабочую область своего монитора (экран без панели задач). Так бывает
 // на низких экранах: 1280x720 или 1920x1080 при масштабе от 125%. Размер окна
@@ -85,8 +91,11 @@ func main() {
 // за краем экрана, а так страница просто прокручивается.
 // Монитор берётся у самого окна, а не у курсора: Windows может открыть
 // окно и на другом мониторе. Если система данные не отдала, окно остаётся
-// полного размера, как раньше
-func fitWindowToScreen(ctx context.Context) {
+// прежнего размера.
+// При запуске (center) уменьшенное окно ставится по центру. При переносе
+// на другой экран высота может и вернуться к полной; тогда окно остаётся
+// где было и только поднимается, если его низ ушёл за край
+func fitWindowToScreen(ctx context.Context, center bool) {
 	workPx, dpi, err := window.WorkArea(windowClassName)
 	if err != nil {
 		// В production Wails пишет только ошибки, так что пользователь этого
@@ -95,15 +104,31 @@ func fitWindowToScreen(ctx context.Context) {
 		return
 	}
 	height := window.FitHeight(windowHeight, workPx, dpi)
-	if height == windowHeight {
+	if fittedHeight.Swap(int32(height)) == int32(height) {
 		return
 	}
 	// Wails держит минимум не больше максимума, поэтому SetMaxSize опускает
-	// и минимум; SetMinSize оставлен для явности
+	// и минимум, когда окно уменьшается; при увеличении максимум поднимается
+	// первым, и минимум за ним
 	runtime.WindowSetMaxSize(ctx, windowWidth, height)
 	runtime.WindowSetMinSize(ctx, windowWidth, height)
 	runtime.WindowSetSize(ctx, windowWidth, height)
-	runtime.WindowCenter(ctx)
+	if center {
+		runtime.WindowCenter(ctx)
+		return
+	}
+	if err := window.KeepInWorkArea(windowClassName); err != nil {
+		runtime.LogWarningf(ctx, "окно не поднято в границы экрана: %v", err)
+	}
+}
+
+// watchScreen повторяет подгонку, когда окно переносят на другой монитор,
+// меняют разрешение или масштаб экрана или двигают панель задач
+func watchScreen(ctx context.Context) {
+	err := window.WatchScreen(windowClassName, func() { fitWindowToScreen(ctx, false) })
+	if err != nil {
+		runtime.LogWarningf(ctx, "слежение за экраном не включено: %v", err)
+	}
 }
 
 // addAboutMenuItem добавляет пункт «О программе» в меню значка окна
