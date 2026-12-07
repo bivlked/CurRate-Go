@@ -41,7 +41,7 @@ function setup() {
     const ids = ['date-input', 'ref-date-input', 'rate-preview', 'rate-value', 'ref-rate-preview',
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
-        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal'];
+        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const modal = els['about-modal'];
     modal.opened = 0;
@@ -64,7 +64,11 @@ function setup() {
         querySelector: (sel) => (sel === 'input[name="currency"]:checked' ? currency : null),
         addEventListener: (type, fn) => { (docHandlers[type] ||= []).push(fn); }
     };
-    const window = { runtime: { EventsOn: (name, fn) => { wailsEvents[name] = fn; } } };
+    const opened = []; // адреса, переданные браузеру системы (runtime.BrowserOpenURL)
+    const window = { runtime: {
+        EventsOn: (name, fn) => { wailsEvents[name] = fn; },
+        BrowserOpenURL: (url) => { opened.push(url); }
+    } };
     const ctx = vm.createContext({ console, setTimeout, clearTimeout, document, window, Event });
     vm.runInContext(utilsSrc, ctx, { filename: path.join(scripts, 'utils.js') });
     vm.runInContext(mainSrc, ctx, { filename: path.join(scripts, 'main.js') });
@@ -87,7 +91,7 @@ function setup() {
         (docHandlers.keydown || []).forEach(fn => fn(e));
         return e;
     };
-    return { els, currency, calls, run, compare, keydown, wailsEvents };
+    return { els, currency, calls, run, compare, keydown, wailsEvents, opened };
 }
 
 // debounce превью - 300 мс; ждём срабатывания и разбора промисов
@@ -383,6 +387,18 @@ test('окно «О программе» открывают логотип, F1 �
     assert.equal(typeof wailsEvents['about:open'], 'function', 'подписка на событие из Go');
     wailsEvents['about:open']();
     assert.equal(modal.opened, 3);
+});
+
+test('ссылка на сайт в окне «О программе» открывается в браузере, а не в окне программы', () => {
+    const { els, run, opened } = setup();
+    const link = els['about-site-link'];
+    link.href = 'https://curva.info/';
+    run('initAboutButton()');
+
+    const e = { prevented: false, preventDefault() { this.prevented = true; } };
+    link.fire('click', e);
+    assert.ok(e.prevented, 'WebView2 не уходит со страницы программы');
+    assert.deepEqual(opened, ['https://curva.info/']);
 });
 
 test('кнопка «Сегодня» у даты курса ставит сегодняшнюю дату и запрашивает курс', async () => {
