@@ -130,10 +130,10 @@ go test -tags integration ./internal/parser/        # с живым API ЦБ, е
 | `test.yml` | push в main, PR | `go test -p 4` с покрытием на Ubuntu (с `-race`) и Windows, тесты интерфейса с отчётом покрытия на Ubuntu |
 | `build.yml` | push в main, PR | `wails build -clean` и установщик на Windows, оба файла выкладываются артефактом на 7 дней |
 | `lint.yml` | push в main, PR | golangci-lint v2.15 |
-| `security.yml` | push в main, PR, по воскресеньям | CodeQL для Go и JavaScript, govulncheck |
+| `security.yml` | push в main, PR, по воскресеньям | CodeQL для Go и JavaScript, govulncheck (закреплённой версии, по коду сборки для Windows) |
 | `docs.yml` | push в main, PR | `scripts/check-docs.py`: относительные ссылки и якоря во всех `.md`, тире вместо дефиса. На PR ещё `scripts/check-markers.sh`: служебные метки и трейлеры соавторов в коммитах, добавленных строках, заголовке и описании PR |
 | `links.yml` | по понедельникам, вручную, PR с правкой самой проверки | Внешние ссылки в `.md` корня, `docs/` и `.github/` через [lychee](https://lychee.cli.rs/), настройки в `lychee.toml`. Архив `docs/archive/` и тексты прошлых релизов не проверяются |
-| `release.yml` | тег `v*` | Сверка тега с версией, сборка exe и установщика, checksums, аттестация, релиз |
+| `release.yml` | тег `v*` | Сверка тега с версией, проверка, что тег в `main` с зелёным CI, сборка exe и установщика, checksums, аттестация, релиз |
 
 Dependabot раз в неделю предлагает обновления Go-модулей и actions, `golang.org/x/*` и actions приходят группами. PR Dependabot по `go.mod` часто конфликтуют друг с другом: после мержа одного напишите в остальных `@dependabot rebase` и дождитесь CI. Алерты по `labstack/echo/v4` касаются dev-сервера Wails, в exe этот пакет не попадает (`go list -deps . | grep labstack` пусто), а исправления есть только в echo v5.
 
@@ -153,7 +153,9 @@ Dependabot раз в неделю предлагает обновления Go-�
 
 Первым делом `release.yml` сверяет тег с версией в трёх местах: если тег `v2.2.0`, а в коде осталось 2.1.0, релиз останавливается до сборки, и в логе видно, какой файл забыт. Тогда поднимите версию, смержите, удалите тег (`git push --delete origin vX.Y.Z`, `git tag -d vX.Y.Z`) и поставьте его заново на новый коммит.
 
-Дальше `release.yml` собирает exe с токенами из секретов и установщик из него, пишет `checksums.txt` с SHA256 обоих файлов, публикует аттестацию сборки для обоих и создаёт релиз с `CurRate-Setup.exe`, `CurRate.exe` и `checksums.txt`. Если файла с текстом релиза нет, в описание попадает ссылка на CHANGELOG.
+Вторая проверка: коммит тега должен быть в `main`, и на нём должны пройти обязательные проверки CI (`build`, `test (ubuntu-latest, -race)`, `test (windows-latest)`, `lint`). Если тег поставлен сразу после мержа и CI ещё идёт, `release.yml` ждёт его до 20 минут. Тег на коммите вне `main` или с упавшей проверкой останавливает релиз до сборки.
+
+Дальше `release.yml` собирает exe с токенами из секретов и установщик из него, пишет `checksums.txt` с SHA256 обоих файлов, публикует аттестацию сборки для обоих и создаёт релиз с `CurRate-Setup.exe`, `CurRate.exe` и `checksums.txt` командой `gh release create`. Если файла с текстом релиза нет, в описание попадает ссылка на CHANGELOG. Действия в `release.yml` закреплены по SHA коммита (в комментарии номер версии), их обновляет Dependabot.
 
 После релиза проверьте страницу релиза и аттестацию:
 
