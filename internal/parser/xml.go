@@ -62,29 +62,9 @@ type Valute struct {
 // r - io.Reader с XML контентом (может быть в кодировке windows-1251)
 // date - дата курсов (используется для установки даты в ExchangeRate)
 func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
-	// Читаем весь XML в память с ограничением размера
-	// Читаем maxXMLSize+1 байт: если прочитано больше лимита - явная ошибка
-	r = io.LimitReader(r, maxXMLSize+1)
-	xmlData, err := io.ReadAll(r)
+	xmlData, err := readXML(r)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read XML: %w", err)
-	}
-	if int64(len(xmlData)) > maxXMLSize {
-		return nil, fmt.Errorf("%w: received %d bytes (limit %d)", ErrXMLTooLarge, len(xmlData), maxXMLSize)
-	}
-
-	// Если XML содержит декларацию windows-1251 (case-insensitive), конвертируем в UTF-8
-	// Используем regex с флагом (?i) для case-insensitive проверки без копирования данных
-	if windows1251Regex.Match(xmlData) {
-		decoder := charmap.Windows1251.NewDecoder()
-		xmlData, err = decoder.Bytes(xmlData)
-		if err != nil {
-			return nil, fmt.Errorf("failed to decode windows-1251: %w", err)
-		}
-		// Заменяем декларацию кодировки на UTF-8 (case-insensitive)
-		// Используем regex для полностью регистронезависимой замены
-		// Это обрабатывает все возможные варианты регистра (windows-1251, Windows-1251, WINDOWS-1251, WinDows-1251 и т.д.)
-		xmlData = windows1251Regex.ReplaceAll(xmlData, []byte("UTF-8"))
+		return nil, err
 	}
 
 	// Декодируем XML в структуру
@@ -167,6 +147,35 @@ func ParseXML(r io.Reader, date time.Time) (*models.RateData, error) {
 	}
 
 	return rateData, nil
+}
+
+// readXML читает ответ ЦБ с ограничением размера и переводит windows-1251 в UTF-8
+func readXML(r io.Reader) ([]byte, error) {
+	// Читаем весь XML в память с ограничением размера
+	// Читаем maxXMLSize+1 байт: если прочитано больше лимита - явная ошибка
+	r = io.LimitReader(r, maxXMLSize+1)
+	xmlData, err := io.ReadAll(r)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read XML: %w", err)
+	}
+	if int64(len(xmlData)) > maxXMLSize {
+		return nil, fmt.Errorf("%w: received %d bytes (limit %d)", ErrXMLTooLarge, len(xmlData), maxXMLSize)
+	}
+
+	// Если XML содержит декларацию windows-1251 (case-insensitive), конвертируем в UTF-8
+	// Используем regex с флагом (?i) для case-insensitive проверки без копирования данных
+	if windows1251Regex.Match(xmlData) {
+		decoder := charmap.Windows1251.NewDecoder()
+		xmlData, err = decoder.Bytes(xmlData)
+		if err != nil {
+			return nil, fmt.Errorf("failed to decode windows-1251: %w", err)
+		}
+		// Заменяем декларацию кодировки на UTF-8 (case-insensitive)
+		// Используем regex для полностью регистронезависимой замены
+		// Это обрабатывает все возможные варианты регистра (windows-1251, Windows-1251, WINDOWS-1251, WinDows-1251 и т.д.)
+		xmlData = windows1251Regex.ReplaceAll(xmlData, []byte("UTF-8"))
+	}
+	return xmlData, nil
 }
 
 // parseXMLValue парсит строку значения из XML в формате "80,7220" (с запятой)
