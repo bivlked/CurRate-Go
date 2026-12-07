@@ -1,0 +1,154 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/bivlked/currate-go/internal/parser"
+)
+
+func d(s string) time.Time {
+	t, err := time.Parse(time.DateOnly, s)
+	if err != nil {
+		panic(err)
+	}
+	return t
+}
+
+func rec(date string, value float64, nominal int) parser.Record {
+	return parser.Record{Date: d(date), Value: value, Nominal: nominal}
+}
+
+// Реальные даты ЦБ: 29.12.2024 (последний курс 2024 года), 10.01.2025, 11.01.2025 (суббота)
+var sample = []parser.Record{
+	rec("2024-12-29", 101.6797, 1),
+	rec("2025-01-10", 102.2911, 1),
+	rec("2025-01-11", 101.9146, 1),
+	rec("2025-01-14", 102.7081, 1),
+}
+
+func TestLookup(t *testing.T) {
+	tests := []struct {
+		date, want string
+		ok         bool
+	}{
+		{"2024-12-28", "", false}, // раньше первой записи
+		{"2024-12-29", "2024-12-29", true},
+		{"2025-01-01", "2024-12-29", true}, // каникулы
+		{"2025-01-09", "2024-12-29", true},
+		{"2025-01-10", "2025-01-10", true},
+		{"2025-01-12", "2025-01-11", true}, // воскресенье
+		{"2025-01-13", "2025-01-11", true}, // понедельник до установки курса на 14.01
+		{"2025-01-14", "2025-01-14", true},
+		{"2026-01-01", "2025-01-14", true},
+	}
+	for _, tt := range tests {
+		got, ok := lookup(sample, d(tt.date))
+		if ok != tt.ok || (ok && got.Date.Format(time.DateOnly) != tt.want) {
+			t.Errorf("lookup(%s) = %v %v, want %s %v", tt.date, got.Date.Format(time.DateOnly), ok, tt.want, tt.ok)
+		}
+	}
+}
+
+func archiveData() map[string][]parser.Record {
+	return map[string][]parser.Record{
+		"USD": sample,
+		"EUR": {rec("2025-01-10", 106.0, 1)},
+		"CNY": {rec("2019-12-31", 89.1234, 10), rec("2025-01-10", 13.9, 1)},
+	}
+}
+
+func TestWriteArchive(t *testing.T) {
+	dir := t.TempDir()
+	checked := time.Date(2025, 1, 14, 15, 45, 0, 0, msk)
+	changed, err := writeArchive(dir, archiveData(), checked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// USD 2024 и 2025, EUR 2025, CNY 2019 и 2025
+	if changed != 5 {
+		t.Errorf("changed = %d, want 5", changed)
+	}
+
+	got, err := os.ReadFile(filepath.Join(dir, "USD", "2025.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"code":"USD","year":2025,"r":[["2025-01-10",102.2911],["2025-01-11",101.9146],["2025-01-14",102.7081]]}`
+	if string(got) != want {
+		t.Errorf("USD/2025.json:\n got %s\nwant %s", got, want)
+	}
+	// Номинал не 1 пишется третьим элементом
+	got, _ = os.ReadFile(filepath.Join(dir, "CNY", "2019.json"))
+	if !strings.Contains(string(got), `["2019-12-31",89.1234,10]`) {
+		t.Errorf("CNY/2019.json = %s", got)
+	}
+
+	var meta metaFile
+	b, _ := os.ReadFile(filepath.Join(dir, "meta.json"))
+	if err := json.Unmarshal(b, &meta); err != nil {
+		t.Fatal(err)
+	}
+	if meta.Version != 1 || len(meta.Currencies) != 3 || meta.Currencies[2].Code != "CNY" ||
+		meta.Currencies[2].Count != 2 || len(meta.Currencies[2].Years) != 2 || meta.Currencies[0].Last != "2025-01-14" {
+		t.Errorf("meta = %s", b)
+	}
+	if !strings.Contains(string(b), `"name_ru":"Доллар США"`) || strings.Contains(string(b), "R01235") {
+		t.Errorf("meta names/ids = %s", b)
+	}
+
+	// Повторный запуск с теми же данными годовые файлы не трогает
+	changed, err = writeArchive(dir, archiveData(), checked.Add(time.Hour))
+	if err != nil || changed != 0 {
+		t.Errorf("второй запуск: changed = %d, err = %v", changed, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "USD", "2025.json.tmp")); !os.IsNotExist(err) {
+		t.Error("остался временный файл")
+	}
+}
+
+func TestWriteArchive_RefusesShrink(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := writeArchive(dir, archiveData(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	short := archiveData()
+	short["USD"] = sample[:2]
+	if _, err := writeArchive(dir, short, time.Now()); err == nil {
+		t.Fatal("урезанный ответ ЦБ должен остановить запись")
+	}
+	// Архив остался прежним
+	got, _ := os.ReadFile(filepath.Join(dir, "USD", "2025.json"))
+	if !strings.Contains(string(got), "2025-01-14") {
+		t.Errorf("архив затёрт: %s", got)
+	}
+}
+
+func TestWriteArchive_EmptyCurrency(t *testing.T) {
+	data := archiveData()
+	delete(data, "EUR")
+	if _, err := writeArchive(t.TempDir(), data, time.Now()); err == nil {
+		t.Fatal("валюта без записей должна быть ошибкой")
+	}
+}
+
+func TestSampleDates(t *testing.T) {
+	today := d("2026-12-08")
+	a := sampleDates(50, 42, today)
+	b := sampleDates(50, 42, today)
+	if len(a) != 58 {
+		t.Fatalf("len = %d", len(a))
+	}
+	for i := range a {
+		if !a[i].Equal(b[i]) {
+			t.Fatal("одно зерно должно давать одни даты")
+		}
+		if a[i].Before(d("1998-01-01")) && i >= 8 || a[i].After(today) {
+			t.Errorf("дата вне диапазона: %s", a[i].Format(time.DateOnly))
+		}
+	}
+}
