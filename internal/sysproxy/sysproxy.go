@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	// Сколько помнить найденный прокси для хоста: настройки Windows могут
+	// Сколько помнить найденный прокси для адреса: настройки Windows могут
 	// поменяться, пока программа открыта, а спрашивать систему на каждый
 	// запрос дорого (автоопределение ходит в сеть)
 	cacheTTL = 5 * time.Minute
@@ -93,7 +93,10 @@ func (r *resolver) proxyFor(target *url.URL) (*url.URL, error) {
 	if r.lookup == nil {
 		return nil, nil
 	}
-	key := target.Scheme + "://" + target.Host
+	// Ключ - адрес без параметров запроса: сценарий PAC получает полный
+	// адрес и может выбирать прокси по пути, а параметры у запросов к ЦБ
+	// разные (дата), и спрашивать систему на каждую дату незачем
+	key := target.Scheme + "://" + target.Host + target.EscapedPath()
 	r.mu.Lock()
 	if e, ok := r.cache[key]; ok && r.now().Before(e.expires) {
 		r.mu.Unlock()

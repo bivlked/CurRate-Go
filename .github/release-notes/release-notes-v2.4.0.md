@@ -49,8 +49,8 @@ SHA256 обоих файлов лежат в `checksums.txt`.
 
 ## Для разработчиков
 
-- Новый пакет `internal/sysproxy`: при запуске ставит выбор прокси в `http.DefaultTransport`. Порядок: `HTTPS_PROXY` и `NO_PROXY`, затем WinHTTP (`WinHttpGetIEProxyConfigForCurrentUser`, `WinHttpGetProxyForUrl`). Ответ кэшируется на 5 минут для каждого сайта, свой компьютер (localhost) всегда напрямую.
-- `internal/window`: та же оконная процедура, что ловит пункт меню, следит за `WM_EXITSIZEMOVE`, `WM_WINDOWPOSCHANGED` со сменой монитора, `WM_DISPLAYCHANGE` и `WM_SETTINGCHANGE` с `SPI_SETWORKAREA`. Пачка сообщений сводится в одну подгонку.
+- Новый пакет `internal/sysproxy`: при запуске ставит выбор прокси в `http.DefaultTransport`. Порядок: `HTTPS_PROXY` и `NO_PROXY`, затем WinHTTP (`WinHttpGetIEProxyConfigForCurrentUser`, `WinHttpGetProxyForUrl`). Ответ кэшируется на 5 минут для каждого адреса без параметров запроса, свой компьютер (localhost) всегда напрямую.
+- `internal/window`: та же оконная процедура, что ловит пункт меню, следит за `WM_EXITSIZEMOVE`, `WM_WINDOWPOSCHANGED` со сменой монитора, `WM_DPICHANGED`, `WM_DISPLAYCHANGE` и `WM_SETTINGCHANGE` с `SPI_SETWORKAREA`. Пачка сообщений сводится в одну подгонку, подгонки идут по одной.
 - `converter`: одновременные запросы курса на одну дату ждут один ответ провайдера, без новой зависимости. Ждущий прерывает ожидание своим контекстом, ошибка не запоминается.
 - `release.yml`: тег собирается только с коммита из `main` с зелёными `build`, тестами и `lint` (ждёт CI до 20 минут), действия закреплены по SHA, релиз создаёт `gh release create`. `govulncheck` закреплён на v1.10.0 и проверяет код сборки для Windows.
 

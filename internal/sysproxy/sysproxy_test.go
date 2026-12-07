@@ -86,7 +86,7 @@ func mustURL(t *testing.T, s string) *url.URL {
 	return u
 }
 
-func TestResolver_CachesPerHost(t *testing.T) {
+func TestResolver_CachesPerURL(t *testing.T) {
 	var calls atomic.Int32
 	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
 	r := &resolver{
@@ -113,6 +113,35 @@ func TestResolver_CachesPerHost(t *testing.T) {
 	}
 	if calls.Load() != 2 {
 		t.Errorf("после истечения кэша система спрошена %d раз, ожидалось 2", calls.Load())
+	}
+}
+
+func TestResolver_CacheKeyIgnoresQueryButNotPath(t *testing.T) {
+	var calls atomic.Int32
+	r := &resolver{
+		lookup: func(*url.URL) (string, string, error) {
+			calls.Add(1)
+			return "proxy.corp:3128", "", nil
+		},
+		timeout: time.Second,
+		now:     time.Now,
+	}
+	for _, s := range []string{
+		"https://www.cbr.ru/scripts/XML_daily.asp?date_req=01/12/2026",
+		"https://www.cbr.ru/scripts/XML_daily.asp?date_req=02/12/2026",
+	} {
+		if _, err := r.proxyFor(mustURL(t, s)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls.Load() != 1 {
+		t.Errorf("другая дата в параметрах: система спрошена %d раз, ожидался 1", calls.Load())
+	}
+	if _, err := r.proxyFor(mustURL(t, "https://www.cbr.ru/other/path")); err != nil {
+		t.Fatal(err)
+	}
+	if calls.Load() != 2 {
+		t.Errorf("другой путь: система спрошена %d раз, ожидалось 2", calls.Load())
 	}
 }
 

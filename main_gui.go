@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"log"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -87,8 +88,13 @@ func main() {
 	}
 }
 
-// fittedHeight - высота окна после последней подгонки
-var fittedHeight atomic.Int32
+var (
+	// fittedHeight - высота окна после последней подгонки
+	fittedHeight atomic.Int32
+	// fitMu: подгонки идут по одной, иначе вызовы Wails двух подгонок
+	// перемешаются и окно останется не той высоты, что записана
+	fitMu sync.Mutex
+)
 
 // fitWindowToScreen уменьшает окно по высоте, если оно не помещается
 // в рабочую область своего монитора (экран без панели задач). Так бывает
@@ -102,6 +108,8 @@ var fittedHeight atomic.Int32
 // на другой экран высота может и вернуться к полной; тогда окно остаётся
 // где было и только поднимается, если его низ ушёл за край
 func fitWindowToScreen(ctx context.Context, center bool) {
+	fitMu.Lock()
+	defer fitMu.Unlock()
 	workPx, dpi, err := window.WorkArea(windowClassName)
 	if err != nil {
 		// В production Wails пишет только ошибки, так что пользователь этого

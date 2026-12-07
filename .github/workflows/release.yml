@@ -180,10 +180,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME `
-            build/bin/CurRate-Setup.exe build/bin/CurRate.exe build/bin/checksums.txt `
-            --title $env:GITHUB_REF_NAME `
-            --notes-file "${{ steps.release-notes.outputs.notes-path }}" `
-            --verify-tag
+          $tag = $env:GITHUB_REF_NAME
+          $files = 'build/bin/CurRate-Setup.exe', 'build/bin/CurRate.exe', 'build/bin/checksums.txt'
+          $notes = "${{ steps.release-notes.outputs.notes-path }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            # Релиз остался от прошлого запуска (например, оборвалась загрузка
+            # файлов и он висит черновиком): дозагружаем файлы и публикуем
+            Write-Output "Релиз $tag уже есть: обновляю файлы и описание"
+            gh release upload $tag @files --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --title $tag --notes-file $notes --draft=false
+          } else {
+            gh release create $tag @files --title $tag --notes-file $notes --verify-tag
+          }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

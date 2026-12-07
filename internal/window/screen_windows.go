@@ -20,6 +20,7 @@ const (
 	wmDisplayChange    = 0x007E // WM_DISPLAYCHANGE
 	wmEnterSizeMove    = 0x0231 // WM_ENTERSIZEMOVE
 	wmExitSizeMove     = 0x0232 // WM_EXITSIZEMOVE
+	wmDPIChanged       = 0x02E0 // WM_DPICHANGED: сменился масштаб под окном
 	spiSetWorkArea     = 0x002F // SPI_SETWORKAREA: сменилась рабочая область (панель задач)
 
 	swpNoSize     = 0x0001 // SWP_NOSIZE
@@ -38,9 +39,10 @@ var (
 )
 
 // WatchScreen вызывает onChange (в отдельной горутине), когда окно могло
-// оказаться на экране другого размера: его перетащили на другой монитор
-// (мышью или Win+Shift+стрелкой), сменили разрешение или масштаб,
-// передвинули панель задач. Окно ищется по классу, как в WorkArea
+// оказаться на экране другого размера: его перетащили (мышью или
+// Win+Shift+стрелкой), сменили разрешение или масштаб, передвинули панель
+// задач. Вызовы могут идти одновременно: onChange сам их упорядочивает.
+// Окно ищется по классу, как в WorkArea
 func WatchScreen(className string, onChange func()) error {
 	if onChange == nil {
 		return errors.New("не задан обработчик смены экрана")
@@ -71,7 +73,7 @@ func watchScreenMessage(hwnd uintptr, msg uint32, wparam uintptr) {
 		inSizeMove.Store(false)
 	}
 	monitorChanged := false
-	if msg == wmExitSizeMove || msg == wmWindowPosChanged {
+	if msg == wmWindowPosChanged {
 		// MonitorFromWindow не падает: с MONITOR_DEFAULTTONEAREST монитор есть всегда
 		mon, _, _ := procMonitorFromWindow.Call(hwnd, monitorDefaultToNearest) //nolint:errcheck
 		monitorChanged = mon != 0 && lastMonitor.Swap(mon) != mon
@@ -82,15 +84,15 @@ func watchScreenMessage(hwnd uintptr, msg uint32, wparam uintptr) {
 }
 
 // refitNeeded решает по сообщению, пора ли заново подогнать окно под экран.
-// Пока окно тащат, не дёргаем: подгонка будет по отпусканию (WM_EXITSIZEMOVE)
+// Пока окно тащат, не дёргаем: подгонка будет по отпусканию (WM_EXITSIZEMOVE).
+// По отпусканию проверяем всегда: монитор мог смениться посреди
+// перетаскивания, а повторная подгонка на том же экране ничего не меняет
 func refitNeeded(msg uint32, wparam uintptr, inMove, monitorChanged bool) bool {
 	switch msg {
-	case wmDisplayChange:
+	case wmDisplayChange, wmDPIChanged, wmExitSizeMove:
 		return true
 	case wmSettingChange:
 		return wparam == spiSetWorkArea
-	case wmExitSizeMove:
-		return monitorChanged
 	case wmWindowPosChanged:
 		return monitorChanged && !inMove
 	}
