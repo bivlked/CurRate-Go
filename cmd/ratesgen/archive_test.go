@@ -128,6 +128,25 @@ func TestWriteArchive_RefusesShrink(t *testing.T) {
 	}
 }
 
+// Урезан ответ по последней валюте, а у первой есть новые данные: архив не меняется целиком
+func TestWriteArchive_ShrinkLeavesOtherCurrenciesUntouched(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := writeArchive(dir, archiveData(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := os.ReadFile(filepath.Join(dir, "USD", "2025.json"))
+	next := archiveData()
+	next["USD"] = append(append([]parser.Record{}, sample...), rec("2025-01-15", 103.0, 1))
+	next["CNY"] = next["CNY"][:1]
+	if _, err := writeArchive(dir, next, time.Now()); err == nil {
+		t.Fatal("урезанный ответ по юаню должен остановить запись")
+	}
+	after, _ := os.ReadFile(filepath.Join(dir, "USD", "2025.json"))
+	if string(after) != string(before) {
+		t.Errorf("файл доллара перезаписан до проверки юаня: %s", after)
+	}
+}
+
 func TestWriteArchive_EmptyCurrency(t *testing.T) {
 	data := archiveData()
 	delete(data, "EUR")

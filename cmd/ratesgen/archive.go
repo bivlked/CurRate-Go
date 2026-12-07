@@ -152,14 +152,18 @@ func writeArchive(dir string, data map[string][]parser.Record, checked time.Time
 	}
 	meta := metaFile{Version: 1, Checked: checked.Format(time.RFC3339)}
 	latest := latestFile{Checked: meta.Checked, Rates: map[string][][]any{}}
+	// Сначала проверяем все валюты: урезанный ответ по одной не должен оставить
+	// архив, где годы других валют уже перезаписаны, а meta.json прежний
+	for _, c := range currencies {
+		if len(data[c.Code]) == 0 {
+			return 0, fmt.Errorf("%s: нет записей", c.Code)
+		}
+		if err := checkShrink(prev, c.Code, len(data[c.Code])); err != nil {
+			return 0, err
+		}
+	}
 	for _, c := range currencies {
 		recs := data[c.Code]
-		if len(recs) == 0 {
-			return changed, fmt.Errorf("%s: нет записей", c.Code)
-		}
-		if err := checkShrink(prev, c.Code, len(recs)); err != nil {
-			return changed, err
-		}
 		years := byYear(recs)
 		mc := metaCurrency{currency: c, First: recs[0].Date.Format(time.DateOnly), Last: recs[len(recs)-1].Date.Format(time.DateOnly), Count: len(recs)}
 		for y := recs[0].Date.Year(); y <= recs[len(recs)-1].Date.Year(); y++ {
