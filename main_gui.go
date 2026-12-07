@@ -17,6 +17,7 @@ import (
 	"github.com/bivlked/currate-go/internal/cache"
 	"github.com/bivlked/currate-go/internal/converter"
 	"github.com/bivlked/currate-go/internal/parser"
+	"github.com/bivlked/currate-go/internal/sysproxy"
 	"github.com/bivlked/currate-go/internal/window"
 )
 
@@ -35,6 +36,11 @@ const (
 )
 
 func main() {
+	// Прокси для запросов к ЦБ и Telegram: HTTPS_PROXY или настройки Windows
+	if !sysproxy.Install() {
+		log.Println("выбор прокси не включён: http.DefaultTransport подменён")
+	}
+
 	// Создаем кэш для курсов валют
 	cacheStorage := cache.NewLRUCache(100, 24*time.Hour)
 
