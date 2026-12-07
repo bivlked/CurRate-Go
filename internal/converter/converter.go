@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/bivlked/currate-go/internal/models"
@@ -53,6 +54,17 @@ var (
 type Converter struct {
 	provider RateProvider
 	cache    CacheStorage
+
+	// Запросы к provider, которые идут прямо сейчас, по запрошенной дате
+	mu       sync.Mutex
+	inflight map[time.Time]*fetchCall
+}
+
+// fetchCall - один запрос курсов, результата которого ждут все желающие
+type fetchCall struct {
+	done chan struct{} // закрывается, когда data и err заполнены
+	data *models.RateData
+	err  error
 }
 
 // NewConverter создает новый конвертер валют
@@ -169,45 +181,19 @@ func (c *Converter) getRateInternal(ctx context.Context, currency models.Currenc
 	// Ключ кэша - запрошенная дата, но в Entry хранится фактическая дата
 	rate, actualDate, found := c.cache.Get(currency, normalizedDate)
 	if !found {
-		// Курса нет в кэше - получаем через provider
-		rateData, err := c.provider.FetchRates(ctx, normalizedDate)
+		// Курса нет в кэше - получаем через provider. Одновременные запросы
+		// на ту же дату (при старте оба превью просят сегодняшний курс)
+		// ждут один ответ ЦБ, а не шлют по запросу каждый
+		rateData, err := c.fetchShared(ctx, normalizedDate)
 		if err != nil {
-			return 0, time.Time{}, fmt.Errorf("%w: %w", ErrFetchRates, err)
-		}
-		if rateData == nil {
-			return 0, time.Time{}, errors.New("rate provider returned nil data")
+			return 0, time.Time{}, err
 		}
 
-		// Используем фактическую дату из XML
-		actualDate = normalizeDate(rateData.Date)
-
-		// В ответе ЦБ курсы всех валют сразу: кладём в кэш каждую, чтобы
-		// переключение USD/EUR на ту же дату обходилось без нового запроса.
-		// Каждый курс сохраняется дважды:
-		// 1) по запрошенной дате - для повторных запросов на неё;
-		// 2) по фактической дате - запрос на воскресенье вернёт курс от
-		//    субботы, и запрос на субботу найдёт его в кэше
-		found := false
-		for cur, exchangeRate := range rateData.Rates {
-			unitRate := exchangeRate.Rate
-			if exchangeRate.Nominal > 1 {
-				// Десятично, а не во float64: 70.0025/10 во float64 даёт
-				// 7.000249999999999, и точное умножение потом теряет копейку
-				unitRate = divideNominal(unitRate, exchangeRate.Nominal)
-			}
-			c.cache.Set(cur, normalizedDate, unitRate, actualDate)
-			if !actualDate.Equal(normalizedDate) {
-				c.cache.Set(cur, actualDate, unitRate, actualDate)
-			}
-			if cur == currency {
-				rate, found = unitRate, true
-			}
-		}
-		if !found {
+		exchangeRate, ok := rateData.Rates[currency]
+		if !ok {
 			return 0, time.Time{}, fmt.Errorf("%w: %s", ErrRateNotFound, currency)
 		}
-
-		return rate, actualDate, nil
+		return unitRate(exchangeRate), normalizeDate(rateData.Date), nil
 	}
 
 	// Курс найден в кэше - возвращаем с фактической датой из кэша
@@ -232,6 +218,76 @@ func (c *Converter) GetRate(ctx context.Context, currency models.Currency, date 
 	// Фактическая дата нужна превью: на выходные ЦБ отдаёт последний
 	// установленный курс со своей датой (обычно субботней)
 	return c.getRateInternal(ctx, currency, normalizedDate)
+}
+
+// fetchShared получает курсы на дату через provider и кладёт их в кэш.
+// Если запрос на эту дату уже идёт, ждёт его результат вместо нового запроса.
+// Ожидание прерывается отменой своего ctx; сам запрос при этом продолжается
+// для того, кто его начал.
+func (c *Converter) fetchShared(ctx context.Context, date time.Time) (*models.RateData, error) {
+	c.mu.Lock()
+	if call, ok := c.inflight[date]; ok {
+		c.mu.Unlock()
+		select {
+		case <-call.done:
+			return call.data, call.err
+		case <-ctx.Done():
+			return nil, fmt.Errorf("%w: %w", ErrFetchRates, ctx.Err())
+		}
+	}
+	call := &fetchCall{done: make(chan struct{})}
+	if c.inflight == nil {
+		c.inflight = make(map[time.Time]*fetchCall)
+	}
+	c.inflight[date] = call
+	c.mu.Unlock()
+
+	call.data, call.err = c.fetchAndCache(ctx, date)
+
+	c.mu.Lock()
+	delete(c.inflight, date)
+	c.mu.Unlock()
+	close(call.done)
+	return call.data, call.err
+}
+
+// fetchAndCache запрашивает курсы у provider и кладёт в кэш все валюты ответа
+func (c *Converter) fetchAndCache(ctx context.Context, date time.Time) (*models.RateData, error) {
+	rateData, err := c.provider.FetchRates(ctx, date)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrFetchRates, err)
+	}
+	if rateData == nil {
+		return nil, errors.New("rate provider returned nil data")
+	}
+
+	// Используем фактическую дату из XML
+	actualDate := normalizeDate(rateData.Date)
+
+	// В ответе ЦБ курсы всех валют сразу: кладём в кэш каждую, чтобы
+	// переключение USD/EUR на ту же дату обходилось без нового запроса.
+	// Каждый курс сохраняется дважды:
+	// 1) по запрошенной дате - для повторных запросов на неё;
+	// 2) по фактической дате - запрос на воскресенье вернёт курс от
+	//    субботы, и запрос на субботу найдёт его в кэше
+	for cur, exchangeRate := range rateData.Rates {
+		rate := unitRate(exchangeRate)
+		c.cache.Set(cur, date, rate, actualDate)
+		if !actualDate.Equal(date) {
+			c.cache.Set(cur, actualDate, rate, actualDate)
+		}
+	}
+	return rateData, nil
+}
+
+// unitRate - курс за одну единицу валюты с учётом номинала
+func unitRate(r models.ExchangeRate) float64 {
+	if r.Nominal > 1 {
+		// Десятично, а не во float64: 70.0025/10 во float64 даёт
+		// 7.000249999999999, и точное умножение потом теряет копейку
+		return divideNominal(r.Rate, r.Nominal)
+	}
+	return r.Rate
 }
 
 type noopCache struct{}
