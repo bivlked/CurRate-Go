@@ -87,6 +87,10 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
       q: 'Совпадёт ли результат с программой для Windows?',
       a: 'Да, до копейки: для доллара, евро и юаня страница считает тем же способом и округляет так же. Строка, которую копирует кнопка «Копировать», такая же, как в программе. Другие валюты есть только на сайте.',
     },
+    {
+      q: 'Работает ли страница без интернета?',
+      a: 'Да. Когда вы открыли её с интернетом, браузер сохраняет страницу, курсы доллара, евро и юаня за этот и прошлый год и курсы, по которым вы уже считали. Без сети страница считает по ним и пишет, когда архив обновлялся; курса, которого нет в сохранённых, она не придумает. На телефоне страницу можно поставить на главный экран, как приложение: в Chrome - пункт меню «Добавить на главный экран» или «Установить приложение», в Safari на iPhone - «Поделиться», затем «На экран „Домой“».',
+    },
   ],
   en: [
     {
@@ -104,6 +108,10 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     {
       q: 'Will the result match the Windows app?',
       a: 'Yes, to the kopeck: for the US dollar, euro and yuan the page calculates and rounds the same way. The app itself has only these three currencies.',
+    },
+    {
+      q: 'Does the page work offline?',
+      a: 'Yes. Once you have opened it online, the browser keeps the page, the US dollar, euro and yuan rates for this year and last year, and the rates you have already used. Offline the page converts with them and shows when the archive was last updated; it never makes up a rate it does not have. On a phone you can put the page on the home screen like an app: in Chrome use the menu item “Add to Home screen” or “Install app”, in Safari on iPhone tap Share, then “Add to Home Screen”.',
     },
   ],
 };

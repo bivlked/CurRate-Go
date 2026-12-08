@@ -14,7 +14,8 @@ const t = {
     form: 'Пересчёт в рубли по курсу ЦБ',
     cur: 'Валюта',
     more: 'Ещё',
-    moreLabel: 'Все валюты ЦБ: найти и выбрать',
+    // Начинается с видимого слова кнопки: голосовое управление и экранный диктор ищут её по нему (WCAG 2.5.3)
+    moreLabel: 'Ещё: все валюты ЦБ, найти и выбрать',
     pickCur: 'Валюта',
     search: 'Название или код',
     searchLabel: 'Найти валюту по названию или коду',
@@ -43,7 +44,7 @@ const t = {
     form: 'Convert to rubles at the Bank of Russia rate',
     cur: 'Currency',
     more: 'More',
-    moreLabel: 'All Bank of Russia currencies: find and pick',
+    moreLabel: 'More: all Bank of Russia currencies, find and pick',
     pickCur: 'Currency',
     search: 'Name or code',
     searchLabel: 'Find a currency by name or code',
@@ -188,6 +189,10 @@ const calendar =
   import { initKurs } from '../scripts/kurs.js';
   const root = document.getElementById('calc');
   if (root) initKurs(root);
+  // Работа без сети: sw.js появляется только при сборке (scripts/sw-build.mjs), в astro dev его нет
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('sw:', e)));
+  }
 </script>
 
 <style>

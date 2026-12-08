@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import offline from './scripts/sw-build.mjs';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -99,6 +100,7 @@ export default defineConfig({
   ],
   i18n: { locales: ['ru', 'en'], defaultLocale: 'ru', routing: { prefixDefaultLocale: false } },
   integrations: [
+    offline(),
     sitemap({
       filter: (p) => !p.endsWith('/404/'),
       i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } },

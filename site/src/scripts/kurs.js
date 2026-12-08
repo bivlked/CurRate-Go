@@ -542,4 +542,10 @@ export function initKurs(root) {
   el.rate.textContent = t.loading;
   showUpdated();
   recalc();
+  // Вкладку или приложение на телефоне открыли снова через часы: архив мог обновиться, а сохранённые курсы - устареть
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    showUpdated();
+    recalc();
+  });
 }

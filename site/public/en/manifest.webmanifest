@@ -1,0 +1,18 @@
+{
+  "id": "/en/rates/",
+  "name": "CurRate: Bank of Russia exchange rates",
+  "short_name": "CurRate",
+  "description": "The official Bank of Russia rate for any date and the amount in rubles. Works offline too.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/en/rates/",
+  "scope": "/en/rates/",
+  "display": "standalone",
+  "background_color": "#fff7ec",
+  "theme_color": "#fff7ec",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
