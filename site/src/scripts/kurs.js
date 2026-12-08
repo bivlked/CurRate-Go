@@ -5,7 +5,7 @@ import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat } from 
 import { FIRST_RATE_DATE, MESSAGES, addDays, formatNumber, isoToRu, parseRuDate, ratePending, SYMBOLS } from './rates-core.js';
 import { createWebBackend, todayIso } from './web-backend.js';
 import { createCalendar } from './calendar.js';
-import { CURRENCIES } from './currencies.js';
+import { CURRENCIES, SIGNS } from './currencies.js';
 
 /** Код -> [код, название, name, «за 100 тенге»] */
 const CUR = new Map(CURRENCIES.map((c) => [c[0], c]));
@@ -188,8 +188,8 @@ export function initKurs(root) {
 
   const el = {
     curs: root.querySelectorAll('input[name="cur"]'),
-    other: $(root, '#k-other'),
-    otherCode: $(root, '#k-other-code'),
+    more: $(root, '#k-more'),
+    curX: $(root, '#k-cur-x'),
     dlg: $(root, '#k-cur-dlg'),
     q: $(root, '#k-cur-q'),
     list: $(root, '#k-cur-list'),
@@ -224,19 +224,26 @@ export function initKurs(root) {
   let statusTimer = 0;
   let checkedIso = ''; // дата (МСК) последней проверки архива: курсы на более поздние даты могли ещё не попасть в него
 
-  // Валюта не из трёх кнопок: показана на четвёртой кнопке, нажатой, пока она выбрана
-  let other = '';
-  const currency = () => [...el.curs].find((c) => c.checked)?.value ?? (other || 'USD');
+  // Валюта из списка встаёт четвёртой кнопкой рядом с USD, EUR и CNY и остаётся там,
+  // пока не выбрана другая из списка: к ней можно вернуться одним нажатием
+  const currency = () => [...el.curs].find((c) => c.checked)?.value || 'USD';
   function setCurrency(code) {
-    const radio = [...el.curs].find((c) => c.value === code);
-    if (radio) radio.checked = true;
-    else {
-      for (const c of el.curs) c.checked = false;
-      other = code;
-      el.otherCode.textContent = code;
-      el.other.setAttribute('aria-label', `${code}. ${el.other.dataset.label}`);
+    let radio = [...el.curs].find((c) => c.value === code);
+    if (!radio) {
+      radio = el.curX.querySelector('input');
+      radio.value = code;
+      const span = el.curX.querySelector('span');
+      span.textContent = `${code} `;
+      if (SIGNS[code]) {
+        const b = document.createElement('b');
+        b.setAttribute('aria-hidden', 'true');
+        b.textContent = SIGNS[code];
+        span.append(b);
+      }
+      el.curX.hidden = false;
+      el.curX.parentElement.classList.add('four');
     }
-    el.other.setAttribute('aria-pressed', String(!radio));
+    radio.checked = true;
   }
 
   /** Список валют: поиск по коду и названию, стрелки и Enter, выбор закрывает окно. */
@@ -259,7 +266,7 @@ export function initKurs(root) {
     setCurrency(code);
     recalc();
   }
-  el.other.addEventListener('click', openList);
+  el.more.addEventListener('click', openList);
   el.q.addEventListener('input', filter);
   el.q.addEventListener('keydown', (e) => {
     const v = visible();
@@ -391,7 +398,7 @@ export function initKurs(root) {
     // Пока идёт расчёт для нового ввода, прежний результат нельзя скопировать или отправить ссылкой
     el.copy.disabled = el.share.disabled = true;
     el.result.classList.add('pending');
-    el.suffix.textContent = SYMBOLS[currency()] ?? currency();
+    el.suffix.textContent = SIGNS[currency()] ?? currency();
     const cur = currency();
     const date = validDate(el.date);
     const refRaw = el.ref.value.trim();
@@ -504,11 +511,7 @@ export function initKurs(root) {
     el.refBox.open = true;
   }
 
-  for (const c of el.curs)
-    c.addEventListener('change', () => {
-      el.other.setAttribute('aria-pressed', 'false');
-      recalc();
-    });
+  for (const c of el.curs) c.addEventListener('change', recalc);
   el.sum.addEventListener('input', recalc);
   bindDateMask(el.date, recalc);
   bindDateMask(el.ref, recalc);
