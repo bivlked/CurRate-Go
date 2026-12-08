@@ -29,7 +29,7 @@ const (
 var envProxyVars = []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"}
 
 // Install ставит Proxy в http.DefaultTransport: им пользуются клиенты
-// запросов к ЦБ и Telegram. Вызывать при запуске, до первого запроса.
+// запросов к ЦБ. Вызывать при запуске, до первого запроса.
 // false - DefaultTransport кто-то подменил, прокси не поставлен
 func Install() bool {
 	t, ok := http.DefaultTransport.(*http.Transport)

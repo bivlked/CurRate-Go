@@ -43,7 +43,7 @@ function setup() {
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
         'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link', 'about-update-link',
-        'send-star-btn', 'about-status', 'amount-suffix', 'copy-btn', 'copy-number-btn'];
+        'about-star-link', 'amount-suffix', 'copy-btn', 'copy-number-btn'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const modal = els['about-modal'];
     modal.opened = 0;
@@ -391,18 +391,20 @@ test('окно «О программе» открывают логотип, F1 �
     assert.equal(modal.opened, 3);
 });
 
-test('ссылки на сайт и на новую версию в окне «О программе» открываются в браузере, а не в окне программы', () => {
+test('ссылки на сайт, на новую версию и на звезду в окне «О программе» открываются в браузере, а не в окне программы', () => {
     const { els, run, opened } = setup();
     els['about-site-link'].href = 'https://curva.info/';
     els['about-update-link'].href = 'https://github.com/bivlked/CurRate-Go/releases/latest';
+    els['about-star-link'].href = 'https://github.com/bivlked/CurRate-Go';
     run('initAboutButton()');
 
-    for (const id of ['about-site-link', 'about-update-link']) {
+    for (const id of ['about-site-link', 'about-update-link', 'about-star-link']) {
         const e = { prevented: false, preventDefault() { this.prevented = true; } };
         els[id].fire('click', e);
         assert.ok(e.prevented, `${id}: WebView2 не уходит со страницы программы`);
     }
-    assert.deepEqual(opened, ['https://curva.info/', 'https://github.com/bivlked/CurRate-Go/releases/latest']);
+    assert.deepEqual(opened, ['https://curva.info/', 'https://github.com/bivlked/CurRate-Go/releases/latest',
+        'https://github.com/bivlked/CurRate-Go']);
 });
 
 test('кнопка «Сегодня» у даты курса ставит сегодняшнюю дату и запрашивает курс', async () => {
@@ -424,24 +426,6 @@ test('кнопка «Сегодня» у даты курса ставит сег
     await afterDebounce();
     assert.equal(calls.at(-1).date, today);
     assert.ok(calls.length > before);
-});
-
-test('ошибка отправки звезды - в окне «О программе», а не в строке состояния под ним', async () => {
-    const { els, run } = setup();
-    run('statusErrors = []; showError = (m) => statusErrors.push(m); showSuccess = () => {};');
-    run(`appInstance.SendStar = () => Promise.resolve({ success: false, error: 'Нет связи с Telegram' });`);
-    run('initAboutButton()');
-    els['start-logo'].fire('click');
-    els['send-star-btn'].fire('click');
-    await flush();
-    await flush();
-    assert.equal(els['about-status'].textContent, 'Нет связи с Telegram');
-    assert.equal(run('statusErrors.length'), 0);
-    assert.equal(els['about-modal'].open, true);
-    // окно открыли заново: прежней ошибки нет
-    els['about-modal'].close();
-    els['start-logo'].fire('click');
-    assert.equal(els['about-status'].textContent, '');
 });
 
 test('setFieldInvalid: красная рамка и aria-invalid, без ссылки на общую строку состояния', () => {

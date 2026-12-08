@@ -37,7 +37,7 @@ const (
 )
 
 func main() {
-	// Прокси для запросов к ЦБ и Telegram: HTTPS_PROXY или настройки Windows
+	// Прокси для запросов к ЦБ: HTTPS_PROXY или настройки Windows
 	if !sysproxy.Install() {
 		log.Println("выбор прокси не включён: http.DefaultTransport подменён")
 	}

@@ -422,23 +422,13 @@ function initCopyButton() {
 function initAboutButton() {
     const aboutModal = document.getElementById('about-modal');
     const closeBtn = aboutModal?.querySelector('.about-modal-close');
-    const sendStarBtn = document.getElementById('send-star-btn');
-    const aboutStatus = document.getElementById('about-status');
 
     if (!aboutModal) return;
-
-    // Ошибка звезды - в самом окне: строка состояния под ним не видна,
-    // а фон открытого окна недоступен экранному диктору
-    const setAboutStatus = (text) => {
-        if (aboutStatus) aboutStatus.textContent = text;
-        else if (text) showError(text);
-    };
 
     // Открытие модального окна: пунктом «О программе» в меню значка окна
     // (событие присылает Go), клавишей F1 и щелчком по логотипу
     const openAbout = () => {
         if (!aboutModal.open) {
-            setAboutStatus('');
             aboutModal.showModal();
         }
     };
@@ -451,11 +441,11 @@ function initAboutButton() {
     });
     window.runtime?.EventsOn?.('about:open', openAbout);
 
-    // Ссылки на сайт и на страницу релизов открывает браузер пользователя:
-    // обычный переход увёл бы саму программу (WebView2) со страницы
-    // калькулятора. Программа сама ничего не запрашивает, новую версию
-    // человек видит на странице релизов
-    for (const id of ['about-site-link', 'about-update-link']) {
+    // Ссылки на сайт, на страницу релизов и на репозиторий (звезда на GitHub)
+    // открывает браузер пользователя: обычный переход увёл бы саму программу
+    // (WebView2) со страницы калькулятора. Программа сама ничего не
+    // запрашивает, новую версию человек видит на странице релизов
+    for (const id of ['about-site-link', 'about-update-link', 'about-star-link']) {
         const link = document.getElementById(id);
         if (link && typeof window.runtime?.BrowserOpenURL === 'function') {
             link.addEventListener('click', (e) => {
@@ -478,35 +468,6 @@ function initAboutButton() {
             aboutModal.close();
         }
     });
-
-    // Кнопка "Отправить звезду"
-    if (sendStarBtn) {
-        sendStarBtn.addEventListener('click', async () => {
-            // Повторные клики во время отправки не шлют вторую звезду
-            if (sendStarBtn.disabled) return;
-            setAboutStatus('');
-            if (appInstance && typeof appInstance.SendStar === 'function') {
-                sendStarBtn.disabled = true;
-                try {
-                    const response = await appInstance.SendStar();
-                    if (response.success) {
-                        showSuccess('Спасибо за звезду! ⭐', 3000);
-                        aboutModal.close();
-                    } else {
-                        setAboutStatus(response.error || 'Не удалось отправить звезду');
-                    }
-                } catch (error) {
-                    console.error('SendStar error:', error);
-                    setAboutStatus('Произошла ошибка при отправке');
-                } finally {
-                    sendStarBtn.disabled = false;
-                }
-            } else {
-                // Биндинги Wails не подключились (например, страница открыта в браузере)
-                setAboutStatus('Нет связи с приложением: звезду отправить не получилось');
-            }
-        });
-    }
 }
 
 /**

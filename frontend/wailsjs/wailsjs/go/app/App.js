@@ -10,10 +10,6 @@ export function GetRate(arg1, arg2) {
   return window['go']['app']['App']['GetRate'](arg1, arg2);
 }
 
-export function SendStar() {
-  return window['go']['app']['App']['SendStar']();
-}
-
 export function Startup(arg1) {
   return window['go']['app']['App']['Startup'](arg1);
 }

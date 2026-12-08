@@ -66,7 +66,7 @@ Name: "{autoprograms}\Курсы валют"; Filename: "{app}\CurRate.exe"
 Name: "{autodesktop}\Курсы валют"; Filename: "{app}\CurRate.exe"; Tasks: desktopicon
 
 [UninstallDelete]
-; служебная папка WebView2 (движок окна) и файл кнопки «Послать звезду!»,
+; служебная папка WebView2 (движок окна) и файл прежней кнопки «Послать звезду!» (до 2.5.0),
 ; см. docs/user-guide.md, «Сохраняет ли программа что-нибудь на компьютере»
 Type: filesandordirs; Name: "{userappdata}\CurRate.exe"
 Type: filesandordirs; Name: "{userappdata}\CurRate"
