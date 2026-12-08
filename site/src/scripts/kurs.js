@@ -2,8 +2,9 @@
 // (frontend/scripts/utils.js), расчёт - rates-core.js через web-backend.js, ответы той же
 // формы, что у программы. Пересчёт идёт сразу при вводе, без кнопки.
 import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat } from '../../../frontend/scripts/utils.js';
-import { MESSAGES, formatNumber, isoToRu, parseRuDate, SYMBOLS } from './rates-core.js';
+import { FIRST_RATE_DATE, MESSAGES, formatNumber, isoToRu, parseRuDate, SYMBOLS } from './rates-core.js';
 import { createWebBackend, todayIso } from './web-backend.js';
+import { createCalendar } from './calendar.js';
 
 /** Архив старше этого считается устаревшим: генератор запускается несколько раз в день. */
 const STALE_MS = 36 * 3600 * 1000;
@@ -193,11 +194,28 @@ export function initKurs(root) {
   };
 
   let last = null; // последний успешный ConvertResponse
+  let counted = false; // цель «пересчёт» отправлена: один раз за открытие страницы
   let seq = 0; // номер расчёта: ответы на устаревший ввод отбрасываются
   let statusTimer = 0;
   let checkedIso = ''; // дата (МСК) последней проверки архива: курсы на более поздние даты могли ещё не попасть в него
 
   const currency = () => [...el.curs].find((c) => c.checked)?.value ?? 'USD';
+
+  // Календарь: выбор дня ставит дату курса или дату сравнения - по переключателю над сеткой
+  const calTarget = () => root.querySelector('input[name="cal-target"]:checked')?.value ?? 'main';
+  const calendar = createCalendar($(root, '#k-cal'), {
+    lang,
+    min: FIRST_RATE_DATE,
+    today: todayIso,
+    onPick(day) {
+      const input = calTarget() === 'ref' ? el.ref : el.date;
+      if (input === el.ref) el.refBox.open = true;
+      input.value = isoToRu(day);
+      recalc();
+    },
+  });
+  // Выбрали «дату сравнения» - раскрываем её поле, чтобы было видно, куда встанет дата
+  for (const r of root.querySelectorAll('input[name="cal-target"]')) r.addEventListener('change', () => r.value === 'ref' && (el.refBox.open = true));
   const validDate = (input) => {
     const v = input.value.trim();
     return isValidDateFormat(v) && parseRuDate(v) <= todayIso() ? v : null;
@@ -294,6 +312,7 @@ export function initKurs(root) {
     el.date.setAttribute('aria-invalid', String(Boolean(dateBad)));
     const refBad = dateProblem(el.ref, ref);
     el.ref.setAttribute('aria-invalid', String(Boolean(refBad)));
+    calendar.set({ main: date ? parseRuDate(date) : '', ref: ref ? parseRuDate(ref) : '' });
 
     try {
       const [main, refR] = await Promise.all([
@@ -333,6 +352,8 @@ export function initKurs(root) {
       showError('');
       setResult(resp);
       updateUrl();
+      // Отменённое событие = цель отправлена (Consent.astro); до согласия попробуем снова при следующем расчёте
+      if (!counted) counted = !document.dispatchEvent(new CustomEvent('curva:goal', { detail: 'calc-web', cancelable: true }));
     } catch (e) {
       if (id !== seq) return;
       console.warn('rates:', e);

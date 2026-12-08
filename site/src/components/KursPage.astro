@@ -4,6 +4,8 @@ import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Converter from './Converter.astro';
 import Footer from './Footer.astro';
+import Faq from './Faq.astro';
+import { kursFaq } from '../data/faq';
 import { home, kurs, type Lang } from '../i18n';
 
 interface Props {
@@ -33,6 +35,7 @@ const t = {
     ],
     dl: 'Скачать для Windows',
     more: 'О программе',
+    appName: 'Пересчёт валют по курсу ЦБ онлайн',
   },
   en: {
     title: 'Bank of Russia rate for any date: USD, EUR and CNY to rubles online | CurRate',
@@ -50,42 +53,70 @@ const t = {
     appItems: ['Its own window that does not get lost among browser tabs', 'Gets the rate straight from the Bank of Russia', 'The calendar with weekends is always in view'],
     dl: 'Download for Windows',
     more: 'About the app',
+    appName: 'Bank of Russia rate converter online',
   },
 }[lang];
+
+// Разметка для поисковиков: веб-приложение и вопросы (текст вопросов совпадает с видимым блоком).
+const url = new URL(kurs(lang), 'https://curva.info').href;
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: t.appName,
+    url,
+    description: t.description,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    inLanguage: lang,
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'RUB' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: kursFaq[lang].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
 ---
 
 <Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
   <div class="glow" aria-hidden="true"></div>
   <Header lang={lang} page="kurs" />
-  <main class="wrap">
-    <h1 set:html={t.h1} />
-    <p class="lead">{t.lead}</p>
-    <Converter lang={lang} />
+  <main>
+    <div class="wrap">
+      <h1 set:html={t.h1} />
+      <p class="lead">{t.lead}</p>
+      <Converter lang={lang} />
 
-    <section class="how" aria-labelledby="how-h">
-      <h2 id="how-h">{t.how}</h2>
-      <ul>
-        {
-          t.howItems.map(([h, p]) => (
-            <li>
-              <h3>{h}</h3>
-              <p>{p}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+      <section class="how" aria-labelledby="how-h">
+        <h2 id="how-h">{t.how}</h2>
+        <ul>
+          {
+            t.howItems.map(([h, p]) => (
+              <li>
+                <h3>{h}</h3>
+                <p>{p}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
 
-    <section class="app" aria-labelledby="app-h">
-      <h2 id="app-h">{t.app}</h2>
-      <ul>
-        {t.appItems.map((s) => <li>{s}</li>)}
-      </ul>
-      <div class="cta">
-        <a class="btn p" href="/download/CurRate-Setup.exe" data-goal="dl-setup-kurs">{t.dl}</a>
-        <a class="btn s" href={home(lang)}>{t.more}</a>
-      </div>
-    </section>
+      <section class="app" aria-labelledby="app-h">
+        <h2 id="app-h">{t.app}</h2>
+        <ul>
+          {t.appItems.map((s) => <li>{s}</li>)}
+        </ul>
+        <div class="cta">
+          <a class="btn p" href="/download/CurRate-Setup.exe" data-goal="dl-setup">{t.dl}</a>
+          <a class="btn s" href={home(lang)}>{t.more}</a>
+        </div>
+      </section>
+    </div>
+    <Faq lang={lang} items={kursFaq[lang]} />
   </main>
   <Footer lang={lang} other={other} />
 </Base>
@@ -100,9 +131,9 @@ const t = {
       radial-gradient(900px 600px at 85% 10%, var(--glow-1), transparent 60%),
       radial-gradient(700px 500px at 10% 60%, var(--glow-2), transparent 60%);
   }
-  main {
+  main > .wrap {
     padding-top: 16px;
-    padding-bottom: 72px;
+    padding-bottom: 48px;
   }
   h1 {
     font: 800 clamp(28px, 4.2vw, 46px) / 1.1 var(--font-h);
