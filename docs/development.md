@@ -73,6 +73,15 @@ go run ./cmd/ratesgen -out ./rates -verify 300     # и сверить 300 сл�
 
 Пересчёт в браузере - `site/src/scripts/rates-core.js`: те же округления и тексты ошибок, что в программе. Совпадение до копейки проверяют примеры из `tests/frontend/fixtures/money.json`, их генерирует Go (см. [testing.md](testing.md)).
 
+Страница пересчёта - `/kurs/` и `/en/rates/` (`site/src/components/Converter.astro`, `KursPage.astro`). `site/src/scripts/web-backend.js` даёт методы `Convert` и `GetRate` с ответами той же формы, что у программы, и подгружает из `/rates/v1/` только нужные годы. Разбор суммы и маска даты берутся из `frontend/scripts/utils.js` программы: при сборке сайта к нему дописывается `export` (настройка Vite в `site/astro.config.mjs`).
+
+Локально с архивом (в `dist` архив не попадает, на сайте `/rates/` отдаёт веб-сервер):
+
+```bash
+go run ./cmd/ratesgen -out ../rates-local
+cd site && CURVA_RATES_DIR=../../rates-local npx astro dev
+```
+
 ## Сборка
 
 ```bash

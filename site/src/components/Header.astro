@@ -1,24 +1,28 @@
 ---
 import { Image } from 'astro:assets';
 import logo from '../assets/logo.png';
-import { home, type Lang } from '../i18n';
+import { home, kurs, type Lang } from '../i18n';
 
 interface Props {
   lang?: Lang;
+  // На странице пересчёта ссылки разделов ведут на главную.
+  page?: 'home' | 'kurs';
 }
-const { lang = 'ru' } = Astro.props;
+const { lang = 'ru', page = 'home' } = Astro.props;
 const t = {
-  ru: { brand: 'Курсы валют', nav: 'Разделы', features: 'Возможности', faq: 'Вопросы', download: 'Скачать' },
-  en: { brand: 'CurRate', nav: 'Sections', features: 'Features', faq: 'FAQ', download: 'Download' },
+  ru: { brand: 'Курсы валют', nav: 'Разделы', online: 'Онлайн', features: 'Возможности', faq: 'Вопросы', download: 'Скачать' },
+  en: { brand: 'CurRate', nav: 'Sections', online: 'Online', features: 'Features', faq: 'FAQ', download: 'Download' },
 }[lang];
+const at = page === 'home' ? '' : home(lang);
 ---
 
 <header class="nav wrap">
   <a class="brand" href={home(lang)}><Image src={logo} width={44} densities={[1, 2]} alt="" />{t.brand}</a>
   <nav class="links" aria-label={t.nav}>
-    <a href="#features">{t.features}</a>
-    <a href="#faq">{t.faq}</a>
-    <a href="#download">{t.download}</a>
+    <a href={kurs(lang)} aria-current={page === 'kurs' ? 'page' : undefined}>{t.online}</a>
+    <a href={`${at}#features`}>{t.features}</a>
+    <a href={`${at}#faq`}>{t.faq}</a>
+    <a href={`${at}#download`}>{t.download}</a>
   </nav>
   <a class="gh" href="https://github.com/bivlked/CurRate-Go" data-goal="go-github">GitHub</a>
 </header>
@@ -49,6 +53,7 @@ const t = {
     color: var(--ink-2);
   }
   .links a:hover,
+  .links a[aria-current='page'],
   .gh:hover {
     color: var(--accent-ink);
   }

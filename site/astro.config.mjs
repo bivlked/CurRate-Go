@@ -1,6 +1,45 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { createReadStream, existsSync, statSync } from 'node:fs';
+import { isAbsolute, join, normalize, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Разбор ввода на странице пересчёта - тот же код, что в программе (frontend/scripts/utils.js).
+// Там это обычный скрипт с глобальными функциями, сюда он попадает модулем с явным экспортом.
+const APP_UTILS = fileURLToPath(new URL('../frontend/scripts/utils.js', import.meta.url));
+const APP_UTILS_EXPORTS = ['parseAmount', 'autoFormatDate', 'isValidDateChar', 'isValidDateFormat'];
+const appUtils = {
+  name: 'curva-app-utils',
+  /** @param {string} code @param {string} id */
+  transform(code, id) {
+    if (normalize(id.split('?')[0]) === normalize(APP_UTILS)) return `${code}
+export { ${APP_UTILS_EXPORTS.join(', ')} };
+`;
+  },
+};
+
+// Архив курсов в astro dev: CURVA_RATES_DIR - папка, где лежит v1/ (вывод cmd/ratesgen -out).
+// На сайте /rates/ отдаёт nginx из папки, которую обновляет генератор; в dist архив не попадает.
+const RATES_DIR = process.env.CURVA_RATES_DIR;
+/** @type {import('vite').Connect.NextHandleFunction} */
+const serveRates = (req, res, next) => {
+  const url = (req.url ?? '').split('?')[0];
+  if (!RATES_DIR || !url.startsWith('/rates/')) return next();
+  const root = resolve(RATES_DIR);
+  const file = resolve(join(root, decodeURIComponent(url.slice('/rates/'.length))));
+  const rel = relative(root, file);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel) || !existsSync(file) || !statSync(file).isFile()) return next();
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  createReadStream(file).pipe(res);
+};
+const ratesDev = {
+  name: 'curva-rates-dev',
+  /** @param {import('vite').ViteDevServer} server */
+  configureServer(server) {
+    server.middlewares.use(serveRates);
+  },
+};
 
 // Шрифты из пакетов @fontsource: файлы лежат на нашем сервере, внешних запросов нет.
 // Диапазоны latin/cyrillic - как у Google Fonts; браузер качает только нужное подмножество.
@@ -37,6 +76,7 @@ export default defineConfig({
   trailingSlash: 'always',
   // CSS всего 2,5 КБ в gzip: встроенный в html он не задерживает первую отрисовку отдельным запросом.
   build: { inlineStylesheets: 'always' },
+  vite: { plugins: [appUtils, ratesDev], server: { fs: { allow: ['.', '../frontend/scripts'] } } },
   fonts: [
     fontsource('Unbounded', 'unbounded', [800], '--font-display', 'system-ui'),
     {

@@ -1,0 +1,404 @@
+---
+// Калькулятор пересчёта по курсу ЦБ: логика в scripts/kurs.js, курсы из архива /rates/v1/.
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang?: Lang;
+}
+const { lang = 'ru' } = Astro.props;
+const t = {
+  ru: {
+    form: 'Пересчёт в рубли по курсу ЦБ',
+    cur: 'Валюта',
+    sum: 'Сумма',
+    sumPh: 'например, 1 500',
+    sumErr: 'Введите сумму числом, например 1 500 или 1500,50',
+    date: 'Дата курса',
+    datePh: 'ДД.ММ.ГГГГ',
+    pick: 'Выбрать дату в календаре',
+    ref: 'Сравнить с другой датой',
+    refDate: 'Дата для сравнения',
+    pickRef: 'Выбрать дату для сравнения в календаре',
+    result: 'В рублях',
+    copy: 'Копировать',
+    copyTitle: 'Скопировать строку для акта или счёта',
+    share: 'Ссылка на расчёт',
+    retry: 'Повторить',
+    src: 'Курсы: Банк России, cbr.ru.',
+  },
+  en: {
+    form: 'Convert to rubles at the Bank of Russia rate',
+    cur: 'Currency',
+    sum: 'Amount',
+    sumPh: 'for example, 1500',
+    sumErr: 'Type the amount as a number, for example 1500 or 1,500.50',
+    date: 'Rate date',
+    datePh: 'DD.MM.YYYY',
+    pick: 'Pick a date in the calendar',
+    ref: 'Compare with another date',
+    refDate: 'Date to compare with',
+    pickRef: 'Pick the date to compare with in the calendar',
+    result: 'In rubles',
+    copy: 'Copy',
+    copyTitle: 'Copy the result line',
+    share: 'Link to this calculation',
+    retry: 'Try again',
+    src: 'Rates: Bank of Russia, cbr.ru.',
+  },
+}[lang];
+const currencies = [
+  { code: 'USD', sign: '$' },
+  { code: 'EUR', sign: '€' },
+  { code: 'CNY', sign: '¥' },
+];
+const calendar =
+  '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="2.5"/><path d="M2.5 8.5h15M6.5 2v4M13.5 2v4"/></svg>';
+---
+
+<section class="calc" id="calc" data-lang={lang} data-base="/rates/v1/">
+  <form class="card input" aria-label={t.form} novalidate>
+    <div class="seg" role="radiogroup" aria-label={t.cur}>
+      {
+        currencies.map((c, i) => (
+          <label>
+            <input type="radio" name="cur" value={c.code} checked={i === 0} />
+            <span>
+              {c.code} <b aria-hidden="true">{c.sign}</b>
+            </span>
+          </label>
+        ))
+      }
+    </div>
+
+    <div class="field">
+      <label for="k-sum">{t.sum}</label>
+      <div class="box">
+        <input id="k-sum" type="text" inputmode="decimal" autocomplete="off" placeholder={t.sumPh} aria-describedby="k-sum-err" />
+        <span id="k-suffix" class="suffix" aria-hidden="true">$</span>
+      </div>
+      <p id="k-sum-err" class="hint bad" hidden>{t.sumErr}</p>
+    </div>
+
+    <div class="field">
+      <label for="k-date">{t.date}</label>
+      <div class="box">
+        <input id="k-date" type="text" inputmode="numeric" autocomplete="off" placeholder={t.datePh} aria-describedby="k-rate" />
+        <span class="pick" set:html={calendar} />
+        <input id="k-date-pick" class="native" type="date" min="1992-07-01" aria-label={t.pick} />
+      </div>
+      <p id="k-rate" class="hint" aria-live="polite"></p>
+    </div>
+
+    <details id="k-ref-box" class="ref">
+      <summary>{t.ref}</summary>
+      <div class="field">
+        <label for="k-ref">{t.refDate}</label>
+        <div class="box">
+          <input id="k-ref" type="text" inputmode="numeric" autocomplete="off" placeholder={t.datePh} aria-describedby="k-ref-rate" />
+          <span class="pick" set:html={calendar} />
+          <input id="k-ref-pick" class="native" type="date" min="1992-07-01" aria-label={t.pickRef} />
+        </div>
+        <p id="k-ref-rate" class="hint" aria-live="polite"></p>
+        <p id="k-rate-cmp" class="cmp" hidden></p>
+      </div>
+    </details>
+  </form>
+
+  <div class="card out">
+    <div id="k-result" class="result empty" aria-live="polite">
+      <p class="label">{t.result}</p>
+      <p id="k-rub" class="rub">-</p>
+      <p id="k-meta" class="meta"></p>
+      <p id="k-sum-cmp" class="cmp" hidden></p>
+    </div>
+    <p id="k-error" class="error" role="alert" hidden></p>
+    <button id="k-retry" type="button" class="btn ghost" hidden>{t.retry}</button>
+    <div id="k-actions" class="actions" hidden>
+      <button id="k-copy" type="button" class="btn main" title={t.copyTitle} data-goal="copy-web">{t.copy}</button>
+      <button id="k-share" type="button" class="btn ghost" data-goal="share-web">{t.share}</button>
+    </div>
+    <p id="k-status" class="status" role="status"></p>
+    <p class="src">{t.src} <span id="k-updated"></span></p>
+  </div>
+</section>
+
+<script>
+  import { initKurs } from '../scripts/kurs.js';
+  const root = document.getElementById('calc');
+  if (root) initKurs(root);
+</script>
+
+<style>
+  .calc {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 14px 40px rgb(var(--shadow) / 0.1);
+  }
+  .input {
+    display: grid;
+    gap: 18px;
+  }
+
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px;
+  }
+  .seg label {
+    position: relative;
+  }
+  .seg input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+  .seg span {
+    display: block;
+    text-align: center;
+    padding: 10px 4px;
+    border-radius: 10px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .seg b {
+    color: var(--ink-3);
+  }
+  .seg input:checked + span {
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+  }
+  .seg input:checked + span b {
+    color: inherit;
+  }
+  .seg input:focus-visible + span {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+
+  .field > label {
+    display: block;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  .box {
+    position: relative;
+  }
+  .box input[type='text'] {
+    width: 100%;
+    font: 600 20px var(--font-t);
+    color: var(--ink);
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 52px 12px 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .box input[type='text']::placeholder {
+    color: var(--ink-3);
+    font-weight: 500;
+    opacity: 0.8;
+  }
+  .box input[type='text']:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgb(224 122 31 / 0.25);
+  }
+  .box input[aria-invalid='true'] {
+    border-color: #c0392b;
+  }
+  .suffix,
+  .pick {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+  .pick :global(svg) {
+    display: block;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--accent-ink);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  /* Системный выбор даты: прозрачное поле type=date ровно над значком календаря. */
+  .native {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    opacity: 0;
+    cursor: pointer;
+    border: 0;
+  }
+  .native::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    cursor: pointer;
+  }
+  .box:has(.native:focus-visible) .pick {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .hint {
+    margin-top: 8px;
+    font-size: 15px;
+    color: var(--ink-2);
+    min-height: 1.4em;
+  }
+  .hint.bad,
+  .error {
+    color: #b0281a;
+  }
+  .ref summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--accent-ink);
+    width: fit-content;
+  }
+  .ref[open] summary {
+    margin-bottom: 12px;
+  }
+  .cmp {
+    margin-top: 8px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .cmp.up::before {
+    content: '▲ ';
+    content: '▲ ' / '';
+  }
+  .cmp.down::before {
+    content: '▼ ';
+    content: '▼ ' / '';
+  }
+  .cmp.up {
+    color: #1f7a33;
+  }
+  .cmp.down {
+    color: #b0281a;
+  }
+  .cmp.eq {
+    color: var(--ink-2);
+  }
+
+  .out {
+    display: grid;
+    gap: 14px;
+  }
+  .label {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .rub {
+    font: 800 clamp(30px, 4.4vw, 44px) / 1.15 var(--font-h);
+    letter-spacing: -0.02em;
+    margin: 6px 0 8px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .result.pending {
+    opacity: 0.55;
+  }
+  .btn:disabled {
+    cursor: default;
+    opacity: 0.55;
+  }
+  .result.empty .rub {
+    color: var(--ink-3);
+  }
+  .meta {
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .error {
+    font-weight: 700;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    font: 800 16px var(--font-t);
+    padding: 12px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .btn.main {
+    border: 0;
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+  }
+  .btn.ghost {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    color: var(--ink);
+    width: fit-content;
+  }
+  .btn:hover {
+    filter: brightness(1.04);
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .status {
+    min-height: 1.4em;
+    font-weight: 700;
+    color: #1f7a33;
+  }
+  .src {
+    font-size: 14px;
+    color: var(--ink-3);
+    line-height: 1.5;
+  }
+  .src :global(.stale) {
+    color: #b0281a;
+  }
+
+  @media (max-width: 900px) {
+    .calc {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 400px) {
+    .card {
+      padding: 18px 16px;
+    }
+    .seg span {
+      font-size: 15px;
+    }
+  }
+</style>

@@ -1,0 +1,93 @@
+// Источник курсов для страницы пересчёта: те же методы и та же форма ответа, что у App
+// в программе (Convert -> ConvertResponse, GetRate -> RateResponse), только курсы берутся
+// не у ЦБ, а из статического архива /rates/v1/, который собирает cmd/ratesgen.
+import { convert, getRate, parseRuDate, yearsFor } from './rates-core.js';
+
+/** Сегодняшняя дата по часам пользователя: так же «будущее» определяет программа. */
+export function todayIso(now = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+/**
+ * @param {string} base - адрес архива, например "/rates/v1/"
+ * @param {typeof fetch} fetchImpl
+ */
+/** Через сколько вкладка заново спрашивает meta.json: архив обновляется несколько раз в день. */
+export const META_TTL_MS = 30 * 60 * 1000;
+
+export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetch(...a), now = () => Date.now()) {
+  let metaPromise = null;
+  let metaAt = 0;
+  let checked = '';
+  const years = new Map(); // "USD/2025" -> Promise<записи>
+
+  async function getJSON(path) {
+    const res = await fetchImpl(base + path);
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
+  }
+
+  /**
+   * meta.json: какие валюты и годы есть в архиве и когда его проверяли. Сбой не запоминается.
+   * Во вкладке, открытой долго, meta.json перечитывается; архив обновился - годовые файлы тоже.
+   */
+  function meta() {
+    if (!metaPromise || now() - metaAt > META_TTL_MS) {
+      metaAt = now();
+      metaPromise = getJSON('meta.json').then(
+        (m) => {
+          if (checked && m.checked !== checked) years.clear();
+          checked = m.checked;
+          return m;
+        },
+        (e) => {
+          metaPromise = null;
+          throw e;
+        },
+      );
+    }
+    return metaPromise;
+  }
+
+  function year(code, y) {
+    const key = `${code}/${y}`;
+    if (!years.has(key)) {
+      const p = getJSON(`${code}/${y}.json`).then((f) => f.r);
+      p.catch(() => years.delete(key));
+      years.set(key, p);
+    }
+    return years.get(key);
+  }
+
+  /**
+   * Записи архива, достаточные для дат isos: по каждой дате свой и предыдущий год.
+   * Нет валюты в архиве - null (rates-core ответит «курс не публиковался» или «не поддерживается»).
+   */
+  async function recordsFor(code, isos) {
+    const m = await meta();
+    const cur = m.currencies.find((c) => c.code === code);
+    if (!cur) return null;
+    const want = new Set(isos.flatMap((iso) => yearsFor(iso)).filter((y) => cur.years.includes(y)));
+    const parts = await Promise.all([...want].sort((a, b) => a - b).map((y) => year(code, y)));
+    return parts.flat();
+  }
+
+  const isoOf = (date) => parseRuDate(date) ?? '0000-00-00';
+
+  return {
+    meta,
+    /** Как App.Convert: { amount, currency, date: "ДД.ММ.ГГГГ", refDate? }. */
+    async Convert(req) {
+      const isos = [isoOf(req.date)];
+      if (req.refDate) isos.push(isoOf(req.refDate));
+      const records = await recordsFor(req.currency, isos);
+      return convert(req, () => records, todayIso());
+    },
+    /** Как App.GetRate(currency, "ДД.ММ.ГГГГ"). */
+    async GetRate(currency, date) {
+      const records = await recordsFor(currency, [isoOf(date)]);
+      return getRate(currency, date, () => records, todayIso());
+    },
+  };
+}

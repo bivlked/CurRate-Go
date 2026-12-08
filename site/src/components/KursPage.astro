@@ -1,0 +1,200 @@
+---
+// Страница пересчёта онлайн: русская /kurs/, английская /en/rates/.
+import Base from '../layouts/Base.astro';
+import Header from './Header.astro';
+import Converter from './Converter.astro';
+import Footer from './Footer.astro';
+import { home, kurs, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const alternates = { ru: kurs('ru'), en: kurs('en') };
+const other = lang === 'ru' ? alternates.en : alternates.ru;
+const t = {
+  ru: {
+    title: 'Курс ЦБ на дату онлайн: доллар, евро и юань в рубли | Курсы валют',
+    description:
+      'Официальный курс Банка России на любую дату с 1992 года и пересчёт долларов, евро и юаней в рубли до копейки. Выходные и праздники учтены. Бесплатно, без регистрации.',
+    h1: 'Курс ЦБ на&nbsp;любую дату и&nbsp;пересчёт в&nbsp;рубли',
+    lead: 'Доллары, евро и юани по официальному курсу Банка России. Выберите дату и введите сумму: результат появится сразу.',
+    how: 'Как считается',
+    howItems: [
+      ['Курс ЦБ на дату', 'На выходные и праздники действует курс, установленный перед ними. Я покажу, за какое число он взят.'],
+      ['До копейки', 'Сумма и результат округляются до копеек, половина копейки - в большую сторону. Так же считает программа для Windows.'],
+      ['Без отправки данных', 'Расчёт идёт в вашем браузере. Сумма и даты никуда не уходят, их видно только в ссылке на расчёт.'],
+    ],
+    app: 'В программе для Windows удобнее',
+    appItems: [
+      'Своё окно: не теряется среди вкладок браузера',
+      'Курс запрашивается прямо у Банка России',
+      'Календарь с выходными всегда на виду',
+    ],
+    dl: 'Скачать для Windows',
+    more: 'О программе',
+  },
+  en: {
+    title: 'Bank of Russia rate for any date: USD, EUR and CNY to rubles online | CurRate',
+    description:
+      'The official Bank of Russia exchange rate for any date since 1992, with US dollars, euros and yuan converted to rubles to the kopeck. Weekends and holidays handled. Free, no sign-up.',
+    h1: 'Bank of Russia rate for&nbsp;any&nbsp;date, converted to&nbsp;rubles',
+    lead: 'US dollars, euros and Chinese yuan at the official Bank of Russia rate. Pick a date and type an amount: the result shows up right away.',
+    how: 'How it works',
+    howItems: [
+      ['The rate for the date', 'On weekends and holidays the rate set before them applies. I show which date it was set for.'],
+      ['To the kopeck', 'The amount and the result are rounded to kopecks, half a kopeck rounds up. The Windows app does the same.'],
+      ['Nothing is sent', 'The calculation runs in your browser. The amount and dates go nowhere; they only appear in the link to the calculation.'],
+    ],
+    app: 'The Windows app is handier',
+    appItems: ['Its own window that does not get lost among browser tabs', 'Gets the rate straight from the Bank of Russia', 'The calendar with weekends is always in view'],
+    dl: 'Download for Windows',
+    more: 'About the app',
+  },
+}[lang];
+---
+
+<Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
+  <div class="glow" aria-hidden="true"></div>
+  <Header lang={lang} page="kurs" />
+  <main class="wrap">
+    <h1 set:html={t.h1} />
+    <p class="lead">{t.lead}</p>
+    <Converter lang={lang} />
+
+    <section class="how" aria-labelledby="how-h">
+      <h2 id="how-h">{t.how}</h2>
+      <ul>
+        {
+          t.howItems.map(([h, p]) => (
+            <li>
+              <h3>{h}</h3>
+              <p>{p}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="app" aria-labelledby="app-h">
+      <h2 id="app-h">{t.app}</h2>
+      <ul>
+        {t.appItems.map((s) => <li>{s}</li>)}
+      </ul>
+      <div class="cta">
+        <a class="btn p" href="/download/CurRate-Setup.exe" data-goal="dl-setup-kurs">{t.dl}</a>
+        <a class="btn s" href={home(lang)}>{t.more}</a>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>
+
+<style>
+  .glow {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1000px;
+    z-index: -1;
+    background:
+      radial-gradient(900px 600px at 85% 10%, var(--glow-1), transparent 60%),
+      radial-gradient(700px 500px at 10% 60%, var(--glow-2), transparent 60%);
+  }
+  main {
+    padding-top: 16px;
+    padding-bottom: 72px;
+  }
+  h1 {
+    font: 800 clamp(28px, 4.2vw, 46px) / 1.1 var(--font-h);
+    letter-spacing: -0.02em;
+    max-width: 900px;
+  }
+  .lead {
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink-2);
+    max-width: 680px;
+    margin: 16px 0 28px;
+  }
+  h2 {
+    font: 800 clamp(22px, 3vw, 30px) / 1.2 var(--font-h);
+    margin-bottom: 18px;
+  }
+  .how {
+    margin-top: 64px;
+  }
+  .how ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .how li {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .how h3 {
+    font: 800 17px var(--font-t);
+    margin-bottom: 8px;
+  }
+  .how p {
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .app {
+    margin-top: 56px;
+  }
+  .app ul {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .app li::before {
+    content: '✓ ';
+    content: '✓ ' / '';
+    color: var(--ok);
+    font-weight: 800;
+  }
+  .cta {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 14px 22px;
+    border-radius: 14px;
+    font-weight: 800;
+    font-size: 17px;
+  }
+  .btn.p {
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+    box-shadow: 0 10px 30px rgb(208 112 28 / 0.3);
+  }
+  .btn.s {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    color: var(--ink-2);
+  }
+  @media (max-width: 900px) {
+    .how ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .lead {
+      font-size: 17px;
+    }
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
