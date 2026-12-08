@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 // Разбор ввода на странице пересчёта - тот же код, что в программе (frontend/scripts/utils.js).
 // Там это обычный скрипт с глобальными функциями, сюда он попадает модулем с явным экспортом.
 const APP_UTILS = fileURLToPath(new URL('../frontend/scripts/utils.js', import.meta.url));
-const APP_UTILS_EXPORTS = ['parseAmount', 'autoFormatDate', 'isValidDateChar', 'isValidDateFormat', 'compareRates'];
+const APP_UTILS_EXPORTS = ['parseAmount', 'autoFormatDate', 'isValidDateChar', 'isValidDateFormat'];
 const appUtils = {
   name: 'curva-app-utils',
   /** @param {string} code @param {string} id */

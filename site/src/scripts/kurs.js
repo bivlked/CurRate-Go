@@ -1,8 +1,8 @@
 // Страница пересчёта /kurs/ и /en/rates/. Разбор суммы и маска даты - код программы
 // (frontend/scripts/utils.js), расчёт - rates-core.js через web-backend.js, ответы той же
 // формы, что у программы. Пересчёт идёт сразу при вводе, без кнопки.
-import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat, compareRates } from '../../../frontend/scripts/utils.js';
-import { MESSAGES, formatNumber, formatRate, isoToRu, parseRuDate, SYMBOLS } from './rates-core.js';
+import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat } from '../../../frontend/scripts/utils.js';
+import { MESSAGES, formatNumber, isoToRu, parseRuDate, SYMBOLS } from './rates-core.js';
 import { createWebBackend, todayIso } from './web-backend.js';
 
 /** Архив старше этого считается устаревшим: генератор запускается несколько раз в день. */
@@ -19,10 +19,28 @@ const EN_ERRORS = {
 
 const enNum = (n, d) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+/**
+ * Курс: 4 знака, как у ЦБ, но без потери знаков курса за единицу при номинале 10 и 100
+ * (старые курсы юаня за 10 юаней: 33,7674 / 10 = 3,37674).
+ */
+const rateText = (r, locale) => r.toLocaleString(locale, { minimumFractionDigits: 4, maximumFractionDigits: 6, useGrouping: false });
+
+/**
+ * Сравнение курсов точно до 1e-8: compareRates программы считает в 0,0001 ₽ (USD и EUR),
+ * а курсы юаня за единицу бывают с 5-6 знаками.
+ */
+function compareExact(rate, refRate) {
+  const u = Math.round(rate * 1e8);
+  const r = Math.round(refRate * 1e8);
+  if (!(u > 0 && r > 0)) return null;
+  const d = u - r;
+  return { direction: d > 0 ? 'up' : d < 0 ? 'down' : 'equal', diff: Math.abs(d) / 1e8, percent: (Math.abs(d) / r) * 100 };
+}
+
 const TEXT = {
   ru: {
     num: (n) => formatNumber(n),
-    rate: (r) => formatRate(r),
+    rate: (r) => rateText(r, 'ru-RU'),
     rub: (n) => `${formatNumber(n)} ₽`,
     err: (e) => e,
     rateOn: (d, r) => `Курс ЦБ на ${d}: ${r} ₽`,
@@ -52,7 +70,7 @@ const TEXT = {
   },
   en: {
     num: (n) => enNum(n, 2),
-    rate: (r) => enNum(Number(formatRate(r).replace(',', '.')), 4),
+    rate: (r) => rateText(r, 'en-US'),
     rub: (n) => `${enNum(n, 2)} ₽`,
     err: (e) => EN_ERRORS[e] ?? 'Could not convert this amount',
     rateOn: (d, r) => `Bank of Russia rate for ${d}: ${r} ₽`,
@@ -197,6 +215,8 @@ export function initKurs(root) {
   }
 
   function setResult(resp) {
+    el.copy.disabled = el.share.disabled = false;
+    el.result.classList.remove('pending');
     last = resp;
     el.result.classList.toggle('empty', !resp);
     el.actions.hidden = !resp;
@@ -248,6 +268,9 @@ export function initKurs(root) {
 
   async function recalc() {
     const id = ++seq;
+    // Пока идёт расчёт для нового ввода, прежний результат нельзя скопировать или отправить ссылкой
+    el.copy.disabled = el.share.disabled = true;
+    el.result.classList.add('pending');
     el.suffix.textContent = SYMBOLS[currency()];
     const cur = currency();
     const date = validDate(el.date);
@@ -286,7 +309,7 @@ export function initKurs(root) {
       el.rate.classList.toggle('bad', Boolean(dateBad) || main?.success === false);
       el.refRate.classList.toggle('bad', Boolean(refBad) || refR?.success === false);
 
-      const cmp = main?.success && refR?.success ? compareRates(main.rate, refR.rate) : null;
+      const cmp = main?.success && refR?.success ? compareExact(main.rate, refR.rate) : null;
       el.rateCmp.hidden = !cmp || ref === date;
       if (cmp) {
         el.rateCmp.className = `cmp ${cmp.direction === 'equal' ? 'eq' : cmp.direction}`;
@@ -368,7 +391,7 @@ export function initKurs(root) {
   });
 
   el.copy.addEventListener('click', async () => {
-    if (!last) return;
+    if (!last || el.copy.disabled) return;
     say((await copyText(t.copyLine(last))) ? t.copied : t.copyFail);
   });
   el.share.addEventListener('click', async () => {
