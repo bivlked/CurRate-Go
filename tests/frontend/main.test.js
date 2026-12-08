@@ -43,7 +43,7 @@ function setup() {
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
         'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link', 'about-update-link',
-        'send-star-btn', 'about-status'];
+        'send-star-btn', 'about-status', 'amount-suffix'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const modal = els['about-modal'];
     modal.opened = 0;
@@ -467,4 +467,20 @@ test('результат для экранного диктора: сумма, �
     els['result-ref'].classList.remove('hidden');
     els['result-ref-text'].textContent = 'На 1 200,00 ₽ больше, чем по референсу';
     assert.match(run('describeResultForSpeech()'), /83,2502 ₽\. На 1 200,00 ₽ больше/);
+});
+
+test('курс показывается с 4-6 знаками: юань за 10 единиц не теряет пятый знак', () => {
+    const { run } = setup();
+    assert.equal(run('formatRate(83.2502)'), '83,2502');
+    assert.equal(run('formatRate(4.31075)'), '4,31075');
+    assert.equal(run('formatRate(12)'), '12,0000');
+});
+
+test('знак валюты в поле суммы: $, €, ¥', () => {
+    const { els, currency, run } = setup();
+    for (const [code, sign] of [['USD', '$'], ['EUR', '€'], ['CNY', '¥']]) {
+        currency.value = code;
+        run('updateAmountSuffix()');
+        assert.equal(run("document.getElementById('amount-suffix').textContent"), sign);
+    }
 });

@@ -318,6 +318,22 @@ function initCurrencySelection() {
     updateAmountSuffix();
 }
 
+// Знаки валют в поле суммы (те же, что models.Currency.Symbol в Go)
+const CURRENCY_SIGNS = { USD: '$', EUR: '€', CNY: '¥' };
+
+/**
+ * Курс для показа: не меньше 4 знаков после запятой и все значащие до 6.
+ * Курс юаня за 10 единиц (ЦБ в разные годы давал его за 1 или за 10) даёт за 1 юань
+ * 5 знаков: 43,1075 / 10 = 4,31075.
+ * Строка для копирования (Go, FormatResult) остаётся с 4 знаками
+ * @param {number} rate
+ * @returns {string}
+ */
+function formatRate(rate) {
+    if (isNaN(rate)) return '0';
+    return rate.toLocaleString('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+}
+
 /**
  * Знак выбранной валюты в поле суммы
  */
@@ -325,7 +341,7 @@ function updateAmountSuffix() {
     const suffix = document.getElementById('amount-suffix');
     const currencyInput = document.querySelector('input[name="currency"]:checked');
     if (suffix && currencyInput) {
-        suffix.textContent = currencyInput.value === 'EUR' ? '€' : '$';
+        suffix.textContent = CURRENCY_SIGNS[currencyInput.value] || currencyInput.value;
     }
 }
 
@@ -625,7 +641,7 @@ function renderResult(response) {
             ? `Курс фактически за ${actualDate} (запрошено ${requestedDate})`
             : (actualDate ? `Курс за ${actualDate}` : '');
 
-        resultMetaEl.textContent = `${dateLine}${dateLine ? ' · ' : ''}${symbol}${formatNumber(srcAmount, 2)} по курсу ${formatNumber(rate, 4)} ₽`;
+        resultMetaEl.textContent = `${dateLine}${dateLine ? ' · ' : ''}${symbol}${formatNumber(srcAmount, 2)} по курсу ${formatRate(rate)} ₽`;
     }
 
     // Сравнение с суммой по референсному курсу. Не показываем, если референса
@@ -651,7 +667,7 @@ function renderResult(response) {
     const view = describeAmountComparison(response.refDiffRUB, response.refAmountRUB);
     refEl.className = `compare result-ref ${view.className}`;
     refTextEl.textContent = view.text;
-    refEl.title = `Референс ${response.refRequestedDate}: курс ${formatNumber(response.refRate, 4)} ₽ (курс ЦБ за ${response.refActualDate})`;
+    refEl.title = `Референс ${response.refRequestedDate}: курс ${formatRate(response.refRate)} ₽ (курс ЦБ за ${response.refActualDate})`;
 }
 
 /**
@@ -703,7 +719,7 @@ function createRatePreview(cfg) {
                 const title = response.actualDate && response.actualDate !== dateStr
                     ? `Курс ЦБ за ${response.actualDate}: на ${cfg.dateLabel}${dateStr} курс не устанавливался`
                     : `Курс ЦБ на ${cfg.dateLabel}${dateStr}`;
-                show(`${formatNumber(response.rate, 4)} ₽`, title);
+                show(`${formatRate(response.rate)} ₽`, title);
             } else {
                 rateState[cfg.stateKey] = null;
                 show('н/д', response.error || '');

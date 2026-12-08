@@ -395,7 +395,7 @@ input.control.error {
 /* ===== Выбор валюты: сегментный переключатель ===== */
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 3px;
   padding: 3px;
   margin-bottom: var(--spacing-md);

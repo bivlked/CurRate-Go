@@ -7,7 +7,7 @@
 
 # Курсы валют (CurRate)
 
-**Official Central Bank of Russia exchange rates for any date, and US dollars and euros converted to Russian rubles at that rate.**
+**Official Central Bank of Russia exchange rates for any date, and US dollars, euros and Chinese yuan converted to Russian rubles at that rate.**
 The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «КурВа!» for short. Free, for Windows 10 and 11: a two-click installer that needs no admin rights, or a single exe with no install. No sign-up.
 
 [![Release](https://img.shields.io/github/v/release/bivlked/CurRate-Go)](https://github.com/bivlked/CurRate-Go/releases/latest)
@@ -47,7 +47,7 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 
 | | |
 |---|---|
-| What it does | Converts USD and EUR to RUB at the official Central Bank of Russia rate for a chosen date |
+| What it does | Converts USD, EUR and CNY to RUB at the official Central Bank of Russia rate for a chosen date |
 | Rate source | The official CBR XML service at `cbr.ru` |
 | Dates | USD from 1 July 1992, EUR from 1 January 1999, up to today |
 | Accuracy | Exact to the kopeck, decimal arithmetic with no float rounding errors |
@@ -71,7 +71,7 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 ## How to use
 
 1. Download [CurRate.exe](https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe) and run it.
-2. Choose the currency (USD or EUR) and the date: in the calendar or by typing `DD.MM.YYYY`.
+2. Choose the currency (USD, EUR or CNY) and the date: in the calendar or by typing `DD.MM.YYYY`.
 3. Type the amount and press Enter or «Конвертировать» (Convert).
 4. Press «Копировать» (Copy) to put the result line on the clipboard.
 

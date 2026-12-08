@@ -205,7 +205,7 @@ func TestParseXML_NominalWithWhitespace(t *testing.T) {
 }
 
 // TestParseXML_CNY - юань в ответе ЦБ разбирается вместе с номиналом:
-// до перехода на курс за 1 юань ЦБ давал курс за 10
+// ЦБ в разные годы давал курс юаня то за 1, то за 10 единиц
 func TestParseXML_CNY(t *testing.T) {
 	date := testPastDateUTC()
 	dateStr := formatCBRDate(date)
