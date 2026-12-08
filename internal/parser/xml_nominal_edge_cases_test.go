@@ -203,3 +203,42 @@ func TestParseXML_NominalWithWhitespace(t *testing.T) {
 		t.Errorf("ParseXML() USD nominal = %d, want 1 (whitespace should be trimmed)", usdRate.Nominal)
 	}
 }
+
+// TestParseXML_CNY - юань в ответе ЦБ разбирается вместе с номиналом:
+// до перехода на курс за 1 юань ЦБ давал курс за 10
+func TestParseXML_CNY(t *testing.T) {
+	date := testPastDateUTC()
+	dateStr := formatCBRDate(date)
+
+	for _, tt := range []struct {
+		nominal, value string
+		wantRate       float64
+		wantNominal    int
+	}{
+		{"1", "11,6527", 11.6527, 1},
+		{"10", "115,0123", 115.0123, 10},
+	} {
+		xmlData := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<ValCurs Date="%s" name="Foreign Currency Market">
+    <Valute ID="R01375">
+        <NumCode>156</NumCode>
+        <CharCode>CNY</CharCode>
+        <Nominal>%s</Nominal>
+        <Name>Китайский юань</Name>
+        <Value>%s</Value>
+    </Valute>
+</ValCurs>`, dateStr, tt.nominal, tt.value)
+
+		result, err := ParseXML(strings.NewReader(xmlData), date)
+		if err != nil {
+			t.Fatalf("номинал %s: ParseXML() error = %v", tt.nominal, err)
+		}
+		got, ok := result.Rates[models.CNY]
+		if !ok {
+			t.Fatalf("номинал %s: курса CNY в результате нет", tt.nominal)
+		}
+		if got.Rate != tt.wantRate || got.Nominal != tt.wantNominal {
+			t.Errorf("номинал %s: CNY = %v за %d, want %v за %d", tt.nominal, got.Rate, got.Nominal, tt.wantRate, tt.wantNominal)
+		}
+	}
+}

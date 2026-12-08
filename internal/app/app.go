@@ -45,7 +45,7 @@ func (a *App) Startup(ctx context.Context) {
 // ConvertRequest - запрос на конвертацию из JavaScript
 type ConvertRequest struct {
 	Amount   float64 `json:"amount"`   // Сумма для конвертации
-	Currency string  `json:"currency"` // "USD", "EUR" или "RUB"
+	Currency string  `json:"currency"` // "USD", "EUR", "CNY" или "RUB"
 	Date     string  `json:"date"`     // "DD.MM.YYYY"
 	RefDate  string  `json:"refDate"`  // Референсная дата "DD.MM.YYYY" (необязательно)
 }
@@ -243,7 +243,7 @@ func translateError(err error) string {
 	case errors.Is(err, converter.ErrDateInFuture):
 		return "Дата не может быть в будущем"
 	case errors.Is(err, models.ErrUnsupportedCurrency):
-		return "Неподдерживаемая валюта. Поддерживаются только USD, EUR и RUB"
+		return "Неподдерживаемая валюта. Поддерживаются только USD, EUR, CNY и RUB"
 	case errors.Is(err, converter.ErrRateNotFound):
 		return "ЦБ РФ не публиковал курс этой валюты на выбранную дату"
 	case errors.Is(err, parser.ErrNoXMLRates):

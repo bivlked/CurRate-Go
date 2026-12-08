@@ -572,7 +572,7 @@ func TestTranslateError(t *testing.T) {
 		{
 			name: "ErrUnsupportedCurrency - прямая ошибка",
 			err:  models.ErrUnsupportedCurrency,
-			want: "Неподдерживаемая валюта. Поддерживаются только USD, EUR и RUB",
+			want: "Неподдерживаемая валюта. Поддерживаются только USD, EUR, CNY и RUB",
 		},
 		{
 			name: "ErrAmountTooLarge",
@@ -666,7 +666,7 @@ func TestTranslateError_WrappedErrors(t *testing.T) {
 		{
 			name: "fmt.Errorf обёртывает ErrUnsupportedCurrency",
 			err:  fmt.Errorf("currency check: %w", models.ErrUnsupportedCurrency),
-			want: "Неподдерживаемая валюта. Поддерживаются только USD, EUR и RUB",
+			want: "Неподдерживаемая валюта. Поддерживаются только USD, EUR, CNY и RUB",
 		},
 		{
 			name: "Множественные обёртки",

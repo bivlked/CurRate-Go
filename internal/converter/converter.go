@@ -89,7 +89,7 @@ func NewConverter(provider RateProvider, cache CacheStorage) *Converter {
 // Convert конвертирует сумму в указанной валюте в рубли на заданную дату
 // ctx - контекст для отмены сетевых запросов
 // amount - сумма для конвертации
-// currency - валюта (USD, EUR)
+// currency - валюта (USD, EUR, CNY)
 // date - дата курса
 //
 // # Возвращает ConversionResult с отформатированным результатом или ошибку

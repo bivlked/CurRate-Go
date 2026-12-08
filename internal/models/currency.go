@@ -19,13 +19,14 @@ type Currency string
 const (
 	USD Currency = "USD" // Доллар США
 	EUR Currency = "EUR" // Евро
+	CNY Currency = "CNY" // Китайский юань (ежедневный курс ЦБ с 11.05.2006)
 	RUB Currency = "RUB" // Российский рубль
 )
 
 // Validate проверяет, является ли валюта поддерживаемой
 func (c Currency) Validate() error {
 	switch c {
-	case USD, EUR, RUB:
+	case USD, EUR, CNY, RUB:
 		return nil
 	default:
 		return fmt.Errorf("%w: %s", ErrUnsupportedCurrency, c)
@@ -39,6 +40,8 @@ func (c Currency) Symbol() string {
 		return "$"
 	case EUR:
 		return "€"
+	case CNY:
+		return "¥"
 	case RUB:
 		return "₽"
 	default:
