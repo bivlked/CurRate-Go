@@ -41,27 +41,39 @@ func TestValidateDate_Tomorrow(t *testing.T) {
 	}
 }
 
-// Свой курс у завтрашней даты бывает, только если сегодня будний день:
-// ЦБ ставит курс на следующий календарный день (в пятницу - на субботу)
+// msk - момент по Москве: ratePending считает дни по времени ЦБ
+func msk(y int, m time.Month, d, h, mi int) time.Time {
+	return time.Date(y, m, d, h, mi, 0, 0, time.FixedZone("MSK", 3*60*60))
+}
+
+// ЦБ ставит курс в рабочий день на следующий календарный день (в пятницу -
+// на субботу). Курс ещё может выйти, если до запрошенной даты есть будний
+// день, чей курс новее присланного
 func TestRatePending(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		now  time.Time
-		date time.Time
-		want bool
+		name   string
+		now    time.Time
+		date   time.Time
+		actual time.Time
+		want   bool
 	}{
-		{"вторник, завтра", time.Date(2026, 12, 8, 12, 0, 0, 0, time.Local), day(2026, 12, 9), true},
-		{"вторник, сегодня", time.Date(2026, 12, 8, 12, 0, 0, 0, time.Local), day(2026, 12, 8), false},
-		{"вторник, прошлое", time.Date(2026, 12, 8, 12, 0, 0, 0, time.Local), day(2026, 12, 1), false},
-		{"пятница, суббота", time.Date(2026, 12, 11, 12, 0, 0, 0, time.Local), day(2026, 12, 12), true},
-		{"суббота, воскресенье", time.Date(2026, 12, 12, 12, 0, 0, 0, time.Local), day(2026, 12, 13), false},
-		{"воскресенье, понедельник", time.Date(2026, 12, 13, 12, 0, 0, 0, time.Local), day(2026, 12, 14), false},
-		{"понедельник, вторник", time.Date(2026, 12, 14, 12, 0, 0, 0, time.Local), day(2026, 12, 15), true},
+		{"вторник, на среду пришёл вторничный", msk(2026, 12, 8, 12, 0), day(2026, 12, 9), day(2026, 12, 8), true},
+		{"вторник, сегодня (пришёл субботний)", msk(2026, 12, 8, 12, 0), day(2026, 12, 8), day(2026, 12, 5), false},
+		{"вторник, прошлое", msk(2026, 12, 8, 12, 0), day(2026, 12, 1), day(2026, 11, 28), false},
+		{"пятница, на субботу пришёл пятничный", msk(2026, 12, 11, 12, 0), day(2026, 12, 12), day(2026, 12, 11), true},
+		{"суббота, на воскресенье пришёл субботний", msk(2026, 12, 12, 12, 0), day(2026, 12, 13), day(2026, 12, 12), false},
+		{"воскресенье, на понедельник пришёл субботний", msk(2026, 12, 13, 12, 0), day(2026, 12, 14), day(2026, 12, 12), false},
+		{"понедельник, на вторник пришёл субботний", msk(2026, 12, 14, 12, 0), day(2026, 12, 15), day(2026, 12, 12), true},
+		// UTC+14: местная суббота 00:30, в Москве пятница 13:30, курс на субботу ещё не вышел
+		{"восточнее Москвы: местная суббота, московская пятница", time.Date(2026, 12, 12, 0, 30, 0, 0, time.FixedZone("UTC+14", 14*60*60)), day(2026, 12, 13), day(2026, 12, 11), true},
+		{"восточнее Москвы: пятничный курс вышел", time.Date(2026, 12, 12, 0, 30, 0, 0, time.FixedZone("UTC+14", 14*60*60)), day(2026, 12, 13), day(2026, 12, 12), false},
+		// местное утро среды, в Москве вторник вечер: курс на среду вышел, на четверг - нет
+		{"восточнее Москвы: на послезавтра по Москве", time.Date(2026, 12, 9, 6, 0, 0, 0, time.FixedZone("UTC+12", 12*60*60)), day(2026, 12, 10), day(2026, 12, 9), true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			setNow(t, tc.now)
-			if got := ratePending(tc.date); got != tc.want {
-				t.Errorf("ratePending(%s) = %v, want %v", tc.date.Format("02.01.2006"), got, tc.want)
+			if got := ratePending(tc.date, tc.actual); got != tc.want {
+				t.Errorf("ratePending(%s, %s) = %v, want %v", tc.date.Format("02.01.2006"), tc.actual.Format("02.01.2006"), got, tc.want)
 			}
 		})
 	}
@@ -77,7 +89,7 @@ func TestConverter_TomorrowRate(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("будний день, курс ещё не вышел - ошибка и без кэша", func(t *testing.T) {
-		setNow(t, time.Date(2026, 12, 8, 12, 0, 0, 0, time.Local))
+		setNow(t, msk(2026, 12, 8, 12, 0))
 		provider := &MockRateProvider{rateData: usdOn(day(2026, 12, 8), 80.1)}
 		cache := NewMockCache()
 		conv := NewConverter(provider, cache)
@@ -109,7 +121,7 @@ func TestConverter_TomorrowRate(t *testing.T) {
 	})
 
 	t.Run("суббота, курс на воскресенье - действующий субботний", func(t *testing.T) {
-		setNow(t, time.Date(2026, 12, 12, 12, 0, 0, 0, time.Local))
+		setNow(t, msk(2026, 12, 12, 12, 0))
 		provider := &MockRateProvider{rateData: usdOn(day(2026, 12, 12), 80.1)}
 		conv := NewConverter(provider, NewMockCache())
 
@@ -123,7 +135,7 @@ func TestConverter_TomorrowRate(t *testing.T) {
 	})
 
 	t.Run("пятница после выхода курса на субботу", func(t *testing.T) {
-		setNow(t, time.Date(2026, 12, 11, 18, 0, 0, 0, time.Local))
+		setNow(t, msk(2026, 12, 11, 18, 0))
 		provider := &MockRateProvider{rateData: usdOn(day(2026, 12, 12), 79.9)}
 		conv := NewConverter(provider, NewMockCache())
 

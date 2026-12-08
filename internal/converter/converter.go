@@ -49,7 +49,7 @@ var (
 	// ErrRateNotFound - в ответе нет курса запрошенной валюты (например, EUR до 1999 года)
 	ErrRateNotFound = errors.New("курс валюты не найден")
 	// ErrRatePending - курс на завтра ЦБ ещё не установил: ответ пришёл
-	// с более ранней датой, а сегодня будний день
+	// с более ранней датой, а публикация курса ещё впереди (ratePending)
 	ErrRatePending = errors.New("курс на эту дату ещё не установлен")
 )
 
@@ -270,7 +270,7 @@ func (c *Converter) fetchAndCache(ctx context.Context, date time.Time) (*models.
 	// Курс на завтра ещё не вышел: ЦБ прислал последний установленный.
 	// В кэш его не кладём, иначе после выхода курса программа сутки
 	// показывала бы старый
-	if actualDate.Before(date) && ratePending(date) {
+	if actualDate.Before(date) && ratePending(date, actualDate) {
 		return nil, ErrRatePending
 	}
 
