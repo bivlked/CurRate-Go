@@ -8,6 +8,10 @@
 
 - [Программа для Windows](https://curva.info/): что умеет, скачать установщик или exe без установки, частые вопросы
 - [Пересчёт по курсу ЦБ онлайн](https://curva.info/kurs/): курс ЦБ на дату с 1992 года, пересчёт в рубли, сравнение с другой датой
+- [Курс доллара ЦБ на дату](https://curva.info/kurs/dollar/)
+- [Курс евро ЦБ на дату](https://curva.info/kurs/euro/)
+- [Курс юаня ЦБ на дату](https://curva.info/kurs/yuan/)
+- [Доход в валюте для 3-НДФЛ и УСН](https://curva.info/kurs/nalogi/): какой курс брать по НК РФ и пересчёт каждого поступления
 - [English: the Windows app](https://curva.info/en/)
 - [English: online converter](https://curva.info/en/rates/)
 

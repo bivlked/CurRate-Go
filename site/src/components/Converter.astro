@@ -4,8 +4,10 @@ import type { Lang } from '../i18n';
 
 interface Props {
   lang?: Lang;
+  /** Валюта по умолчанию (страницы отдельных валют) */
+  cur?: 'USD' | 'EUR' | 'CNY';
 }
-const { lang = 'ru' } = Astro.props;
+const { lang = 'ru', cur = 'USD' } = Astro.props;
 const t = {
   ru: {
     form: 'Пересчёт в рубли по курсу ЦБ',
@@ -61,13 +63,13 @@ const calendar =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="13.5" rx="2.5"/><path d="M2.5 8.5h15M6.5 2v4M13.5 2v4"/></svg>';
 ---
 
-<section class="calc" id="calc" data-lang={lang} data-base="/rates/v1/">
+<section class="calc" id="calc" data-lang={lang} data-base="/rates/v1/" data-cur={cur}>
   <form class="card input" aria-label={t.form} novalidate>
     <div class="seg" role="radiogroup" aria-label={t.cur}>
       {
-        currencies.map((c, i) => (
+        currencies.map((c) => (
           <label>
-            <input type="radio" name="cur" value={c.code} checked={i === 0} />
+            <input type="radio" name="cur" value={c.code} checked={c.code === cur} />
             <span>
               {c.code} <b aria-hidden="true">{c.sign}</b>
             </span>

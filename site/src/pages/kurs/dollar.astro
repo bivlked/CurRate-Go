@@ -1,0 +1,8 @@
+---
+import KursPage from '../../components/KursPage.astro';
+import { seoPages } from '../../data/pages';
+
+const page = seoPages.find((p) => p.slug === 'dollar')!;
+---
+
+<KursPage lang="ru" page={page} />

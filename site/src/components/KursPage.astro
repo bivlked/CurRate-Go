@@ -1,20 +1,24 @@
 ---
-// Страница пересчёта онлайн: русская /kurs/, английская /en/rates/.
+// Страница пересчёта онлайн: русская /kurs/, английская /en/rates/,
+// а с prop page - русские страницы под частые запросы из data/pages.ts (/kurs/dollar/ и др.).
 import Base from '../layouts/Base.astro';
 import Header from './Header.astro';
 import Converter from './Converter.astro';
 import Footer from './Footer.astro';
 import Faq from './Faq.astro';
 import { kursFaq } from '../data/faq';
+import { seoPages, type SeoPage } from '../data/pages';
 import { home, kurs, type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
+  page?: SeoPage;
 }
-const { lang } = Astro.props;
-const alternates = { ru: kurs('ru'), en: kurs('en') };
-const other = lang === 'ru' ? alternates.en : alternates.ru;
-const t = {
+const { lang, page } = Astro.props;
+// У страниц под запросы английской пары нет: hreflang не ставим, переключатель языка ведёт на /en/rates/
+const alternates = page ? undefined : { ru: kurs('ru'), en: kurs('en') };
+const other = lang === 'ru' ? kurs('en') : kurs('ru');
+const base = {
   ru: {
     title: 'Курс ЦБ на дату онлайн: доллар, евро и юань в рубли | Курсы валют',
     description:
@@ -56,9 +60,17 @@ const t = {
     appName: 'Bank of Russia rate converter online',
   },
 }[lang];
+const t = page ? { ...base, title: page.title, description: page.description, h1: page.h1, lead: page.lead, appName: page.appName } : base;
+const faqItems = page ? page.faq : kursFaq[lang];
+const path = page ? `/kurs/${page.slug}/` : kurs(lang);
+// Ссылки между русскими страницами пересчёта (без текущей)
+const related =
+  lang === 'ru'
+    ? [{ href: '/kurs/', nav: 'Пересчёт по курсу ЦБ' }, ...seoPages.map((p) => ({ href: `/kurs/${p.slug}/`, nav: p.nav }))].filter((r) => r.href !== path)
+    : [];
 
 // Разметка для поисковиков: веб-приложение и вопросы (текст вопросов совпадает с видимым блоком).
-const url = new URL(kurs(lang), 'https://curva.info').href;
+const url = new URL(path, 'https://curva.info').href;
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -76,7 +88,7 @@ const ld = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: kursFaq[lang].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    mainEntity: faqItems.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
   },
 ];
 ---
@@ -84,12 +96,29 @@ const ld = [
 <Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
   <div class="glow" aria-hidden="true"></div>
-  <Header lang={lang} page="kurs" />
+  <Header lang={lang} page={page ? 'kurs-sub' : 'kurs'} />
   <main>
     <div class="wrap">
       <h1 set:html={t.h1} />
       <p class="lead">{t.lead}</p>
-      <Converter lang={lang} />
+      <Converter lang={lang} cur={page?.cur} />
+
+      {
+        page && (
+          <section class="how about" aria-labelledby="about-h">
+            <h2 id="about-h">{page.about.h}</h2>
+            <ul>
+              {page.about.items.map(([h, p]) => (
+                <li>
+                  <h3>{h}</h3>
+                  <p set:html={p} />
+                </li>
+              ))}
+            </ul>
+            {page.note && <p class="note">{page.note}</p>}
+          </section>
+        )
+      }
 
       <section class="how" aria-labelledby="how-h">
         <h2 id="how-h">{t.how}</h2>
@@ -116,7 +145,21 @@ const ld = [
         </div>
       </section>
     </div>
-    <Faq lang={lang} items={kursFaq[lang]} />
+    <Faq lang={lang} items={faqItems} />
+    {
+      related.length > 0 && (
+        <nav class="wrap related" aria-labelledby="related-h">
+          <h2 id="related-h">Ещё пересчёт по курсу ЦБ</h2>
+          <ul>
+            {related.map((r) => (
+              <li>
+                <a href={r.href}>{r.nav}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
   </main>
   <Footer lang={lang} other={other} />
 </Base>
@@ -176,6 +219,32 @@ const ld = [
   }
   .app {
     margin-top: 56px;
+  }
+  .about :global(a),
+  .related a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .note {
+    margin-top: 16px;
+    color: var(--ink-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .related {
+    padding-top: 8px;
+    padding-bottom: 56px;
+  }
+  .related h2 {
+    font-size: 22px;
+  }
+  .related ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    font-weight: 700;
   }
   .app ul {
     list-style: none;
