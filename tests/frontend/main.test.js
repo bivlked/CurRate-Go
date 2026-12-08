@@ -33,7 +33,8 @@ function fakeElement() {
             toggle: (c, force) => { (force ?? !classes.has(c)) ? classes.add(c) : classes.delete(c); }
         },
         setAttribute: (k, v) => { attrs[k] = String(v); },
-        getAttribute: (k) => attrs[k]
+        getAttribute: (k) => attrs[k],
+        removeAttribute: (k) => { delete attrs[k]; }
     };
 }
 
@@ -41,7 +42,8 @@ function setup() {
     const ids = ['date-input', 'ref-date-input', 'rate-preview', 'rate-value', 'ref-rate-preview',
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
-        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link', 'about-update-link'];
+        'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link', 'about-update-link',
+        'send-star-btn', 'about-status'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const modal = els['about-modal'];
     modal.opened = 0;
@@ -422,4 +424,48 @@ test('кнопка «Сегодня» у даты курса ставит сег
     await afterDebounce();
     assert.equal(calls.at(-1).date, today);
     assert.ok(calls.length > before);
+});
+
+test('ошибка отправки звезды - в окне «О программе», а не в строке состояния под ним', async () => {
+    const { els, run } = setup();
+    run('statusErrors = []; showError = (m) => statusErrors.push(m); showSuccess = () => {};');
+    run(`appInstance.SendStar = () => Promise.resolve({ success: false, error: 'Нет связи с Telegram' });`);
+    run('initAboutButton()');
+    els['start-logo'].fire('click');
+    els['send-star-btn'].fire('click');
+    await flush();
+    await flush();
+    assert.equal(els['about-status'].textContent, 'Нет связи с Telegram');
+    assert.equal(run('statusErrors.length'), 0);
+    assert.equal(els['about-modal'].open, true);
+    // окно открыли заново: прежней ошибки нет
+    els['about-modal'].close();
+    els['start-logo'].fire('click');
+    assert.equal(els['about-status'].textContent, '');
+});
+
+test('setFieldInvalid: красная рамка, aria-invalid и ссылка на текст ошибки', () => {
+    const { els, run } = setup();
+    const input = els['amount-input'];
+    run("setFieldInvalid(document.getElementById('amount-input'), true)");
+    assert.ok(input.classList.contains('error'));
+    assert.equal(input.getAttribute('aria-invalid'), 'true');
+    assert.equal(input.getAttribute('aria-describedby'), 'status-message');
+    run("setFieldInvalid(document.getElementById('amount-input'), false)");
+    assert.ok(!input.classList.contains('error'));
+    assert.equal(input.getAttribute('aria-invalid'), 'false');
+    assert.equal(input.getAttribute('aria-describedby'), undefined);
+});
+
+test('результат для экранного диктора: сумма, курс и сравнение, если оно показано', () => {
+    const { els, run } = setup();
+    els['result-amount'].textContent = '83 250,20 ₽';
+    els['result-meta'].textContent = 'Курс за 08.12.2026 · $1 000,00 по курсу 83,2502 ₽';
+    els['result-ref'].classList.add('hidden');
+    els['result-ref-text'].textContent = 'старое сравнение';
+    assert.equal(run('describeResultForSpeech()'),
+        'Результат: 83 250,20 ₽. Курс за 08.12.2026, $1 000,00 по курсу 83,2502 ₽'); // «·» диктору не читаем
+    els['result-ref'].classList.remove('hidden');
+    els['result-ref-text'].textContent = 'На 1 200,00 ₽ больше, чем по референсу';
+    assert.match(run('describeResultForSpeech()'), /83,2502 ₽\. На 1 200,00 ₽ больше/);
 });

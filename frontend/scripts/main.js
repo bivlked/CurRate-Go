@@ -112,8 +112,10 @@ function bindDateInput(input, handlers) {
 
     // Обработчик paste для форматирования вставленного текста
     input.addEventListener('paste', (e) => {
+        const clipboard = e.clipboardData || window.clipboardData;
+        if (!clipboard) return; // вставка без данных (не из буфера): обычный путь
         e.preventDefault();
-        const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+        const pastedText = clipboard.getData('text');
         const digits = pastedText.replace(/\D/g, '').slice(0, 8); // Ограничиваем до 8 цифр
         if (digits.length > 0) {
             const formatted = autoFormatDate(digits);
@@ -162,9 +164,12 @@ function bindDateInput(input, handlers) {
         // Неполная или неверная дата гасит превью сразу: иначе ответ на
         // запрос для прежней даты показал бы курс рядом с недописанной
         if (!dateStr || !isValidDateFormat(dateStr)) {
-            if (dateStr.length === 10) {
+            // Недописанная дата - ещё не ошибка, полная и неверная - ошибка
+            const complete = dateStr.length === 10;
+            if (complete) {
                 showError('Неверная дата. Используйте формат ДД.ММ.ГГГГ');
             }
+            setFieldInvalid(input, complete);
             handlers.onInvalid();
             return;
         }
@@ -172,10 +177,12 @@ function bindDateInput(input, handlers) {
         const date = parseDate(dateStr);
         if (isFutureDate(date)) {
             showError('Дата не может быть в будущем');
+            setFieldInvalid(input, true);
             handlers.onInvalid();
             return;
         }
 
+        setFieldInvalid(input, false);
         handlers.onValid(dateStr, date);
         // Ошибку снимаем, только когда в порядке обе даты: иначе исправленная
         // референсная дата погасила бы ошибку неверной даты курса, и наоборот
@@ -188,6 +195,23 @@ function bindDateInput(input, handlers) {
     input.addEventListener('focus', () => {
         input.select();
     });
+}
+
+/**
+ * Отмечает поле ошибочным или снимает отметку: красная рамка и состояние
+ * для экранного диктора. Текст ошибки - в строке состояния, поле на него ссылается
+ * @param {HTMLInputElement} input - Поле
+ * @param {boolean} invalid - Есть ли ошибка
+ */
+function setFieldInvalid(input, invalid) {
+    if (!input) return;
+    input.classList.toggle('error', invalid);
+    input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+    if (invalid) {
+        input.setAttribute('aria-describedby', 'status-message');
+    } else if (typeof input.removeAttribute === 'function') {
+        input.removeAttribute('aria-describedby');
+    }
 }
 
 /**
@@ -318,12 +342,7 @@ function initAmountInput() {
     // Обработчик ввода
     amountInput.addEventListener('input', () => {
         const value = amountInput.value.trim();
-
-        if (value && parseAmount(value) === null) {
-            amountInput.classList.add('error');
-        } else {
-            amountInput.classList.remove('error');
-        }
+        setFieldInvalid(amountInput, Boolean(value) && parseAmount(value) === null);
     });
 
     // Обработчик Enter
@@ -374,13 +393,24 @@ function initAboutButton() {
     const aboutModal = document.getElementById('about-modal');
     const closeBtn = aboutModal?.querySelector('.about-modal-close');
     const sendStarBtn = document.getElementById('send-star-btn');
+    const aboutStatus = document.getElementById('about-status');
 
     if (!aboutModal) return;
+
+    // Ошибка звезды - в самом окне: строка состояния под ним не видна,
+    // а фон открытого окна недоступен экранному диктору
+    const setAboutStatus = (text) => {
+        if (aboutStatus) aboutStatus.textContent = text;
+        else if (text) showError(text);
+    };
 
     // Открытие модального окна: пунктом «О программе» в меню значка окна
     // (событие присылает Go), клавишей F1 и щелчком по логотипу
     const openAbout = () => {
-        if (!aboutModal.open) aboutModal.showModal();
+        if (!aboutModal.open) {
+            setAboutStatus('');
+            aboutModal.showModal();
+        }
     };
     document.getElementById('start-logo')?.addEventListener('click', openAbout);
     document.addEventListener('keydown', (e) => {
@@ -424,6 +454,7 @@ function initAboutButton() {
         sendStarBtn.addEventListener('click', async () => {
             // Повторные клики во время отправки не шлют вторую звезду
             if (sendStarBtn.disabled) return;
+            setAboutStatus('');
             if (appInstance && typeof appInstance.SendStar === 'function') {
                 sendStarBtn.disabled = true;
                 try {
@@ -432,17 +463,17 @@ function initAboutButton() {
                         showSuccess('Спасибо за звезду! ⭐', 3000);
                         aboutModal.close();
                     } else {
-                        showError(response.error || 'Не удалось отправить звезду');
+                        setAboutStatus(response.error || 'Не удалось отправить звезду');
                     }
                 } catch (error) {
                     console.error('SendStar error:', error);
-                    showError('Произошла ошибка при отправке');
+                    setAboutStatus('Произошла ошибка при отправке');
                 } finally {
                     sendStarBtn.disabled = false;
                 }
             } else {
                 // Биндинги Wails не подключились (например, страница открыта в браузере)
-                showError('Нет связи с приложением: звезду отправить не получилось');
+                setAboutStatus('Нет связи с приложением: звезду отправить не получилось');
             }
         });
     }
@@ -474,6 +505,7 @@ async function performConvert() {
     const amount = parseAmount(amountInput.value);
     if (amount === null || amount <= 0) {
         showError('Введите корректную сумму (положительное число)');
+        setFieldInvalid(amountInput, true);
         amountInput.focus();
         return;
     }
@@ -482,6 +514,7 @@ async function performConvert() {
     const dateStr = dateInput.value.trim();
     if (!dateStr || !isValidDateFormat(dateStr)) {
         showError('Введите корректную дату в формате ДД.ММ.ГГГГ');
+        setFieldInvalid(dateInput, true);
         dateInput.focus();
         return;
     }
@@ -489,6 +522,7 @@ async function performConvert() {
     const date = parseDate(dateStr);
     if (!date || isFutureDate(date)) {
         showError('Дата не может быть в будущем');
+        setFieldInvalid(dateInput, true);
         dateInput.focus();
         return;
     }
@@ -510,7 +544,7 @@ async function performConvert() {
 
     // Блокируем кнопку
     convertBtn.disabled = true;
-    convertBtn.textContent = 'Конвертация...';
+    convertBtn.textContent = 'Конвертация…';
     clearStatus();
 
     try {
@@ -535,7 +569,13 @@ async function performConvert() {
             // Логотип стоит на месте результата только до первой конвертации
             document.getElementById('start-logo')?.classList.add('hidden');
             resultCard.classList.remove('hidden');
-            showSuccess('Конвертация выполнена успешно', 2000);
+            // Низкое окно (ноутбук с крупным масштабом): результат мог
+            // оказаться ниже края, показываем его
+            if (typeof resultCard.scrollIntoView === 'function') {
+                resultCard.scrollIntoView({ block: 'nearest' });
+            }
+            // Диктор озвучивает сам результат, а не «выполнена успешно»
+            showSuccess('Конвертация выполнена успешно', 2000, describeResultForSpeech());
         } else {
             showError(response.error || 'Ошибка конвертации');
             resultCard.classList.add('hidden');
@@ -549,6 +589,19 @@ async function performConvert() {
         convertBtn.disabled = false;
         convertBtn.textContent = 'Конвертировать';
     }
+}
+
+/**
+ * Результат одной фразой для экранного диктора: сумма, курс и сравнение
+ * @returns {string}
+ */
+function describeResultForSpeech() {
+    const text = (id) => document.getElementById(id)?.textContent?.trim() || '';
+    const refEl = document.getElementById('result-ref');
+    const ref = refEl && !refEl.classList.contains('hidden') ? text('result-ref-text') : '';
+    // Разделитель «·» диктор читает вслух как знак: заменяем запятой
+    const meta = text('result-meta').replace(/ · /g, ', ');
+    return [`Результат: ${text('result-amount')}`, meta, ref].filter(Boolean).join('. ');
 }
 
 /**

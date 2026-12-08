@@ -10,7 +10,12 @@
   --primary-active: #005a9e;
   --primary-border: #005a9e;
   --primary-light: #e3f2fd;
-  --primary-ring: rgba(0, 120, 212, 0.28);
+  /* Синий для мелкого текста на сером: #0078d4 на #f2f2f2 давал 4.0:1, нужно 4.5 */
+  --primary-text: #0067b8;
+  /* Низ градиента основных кнопок: белый текст на всём градиенте не ниже 4.5:1 */
+  --primary-gradient-end: #006cbe;
+  /* Рамка фокуса с клавиатуры: сплошная, 4.5:1 к белому */
+  --focus-color: #0078d4;
 
   /* Референс: курс на референсную дату и рамка её дня в календаре */
   --ref-color: #107c10;
@@ -27,8 +32,8 @@
   /* Error */
   --error-color: #d32f2f;
 
-  /* Weekend */
-  --weekend-color: #d32f2f;
+  /* Weekend: #d32f2f на розовом давал 4.35:1, нужно 4.5 */
+  --weekend-color: #c62828;
   --weekend-bg: #ffebee;
 
   /* Фоны */
@@ -45,10 +50,13 @@
   --text-primary: #1f1f1f;
   --text-secondary: #605e5c;
   --text-disabled: #a19f9d;
+  --text-placeholder: #707070; /* подсказка в пустом поле: 4.9:1 к белому */
+  --warning-color: #a35200;    /* предупреждение в строке состояния: 5.1:1 */
 
   /* Границы */
   --border-color: #e1dfdd;   /* карточки и разделители */
   --border-control: #c8c6c4; /* поля, плашки, вторичные кнопки - чётче карточек */
+  --border-input-bottom: #8a8886; /* нижняя граница полей ввода, как в Windows 11: 3.5:1 */
   --border-focus: #0078d4;
   --border-error: #d32f2f;
 
@@ -102,6 +110,26 @@
 
 .hidden {
   display: none !important;
+}
+
+/* Текст только для экранного диктора */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Фокус с клавиатуры: сплошная рамка с отступом. Прежнее полупрозрачное
+   кольцо (box-shadow) давало 1.5:1 и пропадало в контрастной теме Windows */
+:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
 }
 
 body {
@@ -158,22 +186,27 @@ body {
 input.control {
   padding: 0 var(--spacing-sm);
   color: var(--text-primary);
+  border-bottom-color: var(--border-input-bottom);
   box-shadow: var(--shadow-inset);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input.control::placeholder {
-  color: var(--text-disabled);
+  color: var(--text-placeholder);
 }
 
 input.control:hover {
   border-color: #a19f9d;
+  border-bottom-color: var(--border-input-bottom);
 }
 
+/* Поле в фокусе: синяя граница 2 px. Прозрачная рамка outline видна
+   только в контрастной теме Windows, где тени не рисуются */
 input.control:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 0;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--primary-ring);
+  box-shadow: 0 0 0 1px var(--border-focus);
 }
 
 input.control.error {
@@ -203,13 +236,13 @@ input.control.error {
    и сдвиг transform при наведении давали «ступенчатые» края на скруглении */
 .btn-primary {
   color: #ffffff;
-  background: linear-gradient(180deg, #1585dc 0%, var(--primary-color) 100%);
+  background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-gradient-end) 100%);
   border: 1px solid var(--primary-border);
   box-shadow: var(--shadow-btn);
 }
 
 .btn-primary:hover {
-  background: linear-gradient(180deg, #0f7ad0 0%, var(--primary-hover) 100%);
+  background: linear-gradient(180deg, var(--primary-hover) 0%, var(--primary-active) 100%);
 }
 
 .btn-primary:active {
@@ -233,14 +266,6 @@ input.control.error {
 .btn-secondary:active {
   background: var(--bg-tertiary);
   box-shadow: var(--shadow-btn-active);
-}
-
-.btn:focus {
-  outline: none;
-}
-
-.btn:focus-visible {
-  box-shadow: 0 0 0 3px var(--primary-ring);
 }
 
 .btn:disabled {
@@ -317,13 +342,15 @@ input.control.error {
 
 .segmented-option input[type="radio"]:checked + .segmented-text {
   color: #ffffff;
-  background: linear-gradient(180deg, #1585dc 0%, var(--primary-color) 100%);
+  background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-gradient-end) 100%);
   border-color: var(--primary-border);
   box-shadow: var(--shadow-btn);
 }
 
+/* Сам переключатель скрыт: фокус рисуем на подписи */
 .segmented-option input[type="radio"]:focus-visible + .segmented-text {
-  box-shadow: 0 0 0 3px var(--primary-ring);
+  outline: 2px solid var(--focus-color);
+  outline-offset: 1px;
 }
 
 /* ===== Строки дат: поле | плашка курса | кнопка ===== */
@@ -369,7 +396,7 @@ input.control.error {
 }
 
 .rate-value {
-  color: var(--primary-color);
+  color: var(--primary-text);
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
@@ -487,10 +514,6 @@ input.control.amount-input {
   border-radius: var(--radius-md);
 }
 
-.start-logo:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--primary-ring);
-}
 
 .start-logo img {
   height: 100%;
@@ -566,10 +589,10 @@ input.control.amount-input {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 24px;
+  min-height: 24px;
   background: var(--bg-secondary);
   border-top: 1px solid var(--border-color);
-  padding: 0 var(--spacing-sm);
+  padding: 4px var(--spacing-sm);
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
@@ -585,9 +608,8 @@ input.control.amount-input {
 
 .status-message {
   flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Длинное сообщение переносится: многоточие съедало подсказку, что делать дальше */
+  overflow-wrap: anywhere;
 }
 
 .status-message.success {
@@ -599,11 +621,11 @@ input.control.amount-input {
 }
 
 .status-message.warning {
-  color: #f57c00;
+  color: var(--warning-color);
 }
 
 .status-message.info {
-  color: var(--primary-color);
+  color: var(--primary-text);
 }
 
 /* ===== Модальное окно "О программе" ===== */
@@ -764,3 +786,31 @@ input.control.amount-input {
   line-height: 1;
 }
 
+
+/* Контрастная тема Windows: выбранная валюта - системной подсветкой
+   (градиент и тень в этой теме не рисуются, и выбор пропадал) */
+@media (forced-colors: active) {
+  .segmented-option input[type="radio"]:checked + .segmented-text {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+/* Ошибка отправки звезды в самом окне «О программе». Пустая область
+   остаётся в дереве (иначе диктор её не услышит), но места не занимает */
+.about-status {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--error-color);
+}
+
+.about-status:empty {
+  margin: 0;
+}
+
+/* Прокрутка к результату оставляет место над строкой состояния */
+.result-card {
+  scroll-margin-bottom: 40px;
+}

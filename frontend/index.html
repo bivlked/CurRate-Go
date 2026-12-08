@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="styles/calendar.css">
 </head>
 <body>
-    <div class="container">
+    <main class="container">
         <!-- Карточка курса: валюта, дата курса, референсная дата, календарь -->
         <div class="card rates-card">
             <div class="segmented" role="radiogroup" aria-label="Валюта">
@@ -71,6 +71,9 @@
 
             <!-- Календарь (всегда видимый) -->
             <div id="calendar" class="calendar"></div>
+            <!-- Название месяца после листания: календарь перерисовывается
+                 целиком, поэтому объявляет его отдельная область -->
+            <div id="calendar-live" class="sr-only" aria-live="polite"></div>
         </div>
 
         <!-- Карточка ввода суммы -->
@@ -116,7 +119,7 @@
                 </button>
             </div>
             <div class="result-content">
-                <div class="result-summary" aria-live="polite">
+                <div class="result-summary">
                     <div id="result-amount" class="result-amount"></div>
                     <div id="result-meta" class="result-meta"></div>
                     <!-- Сравнение суммы с суммой по референсному курсу -->
@@ -131,14 +134,18 @@
         </div>
 
         <!-- Строка состояния -->
-        <div id="status-bar" class="status-bar hidden" role="status" aria-live="polite">
-            <span id="status-icon" class="status-icon"></span>
+        <div id="status-bar" class="status-bar hidden">
+            <span id="status-icon" class="status-icon" aria-hidden="true"></span>
             <span id="status-message" class="status-message"></span>
         </div>
-    </div>
+    </main>
+
+    <!-- Сообщения и результат для экранного диктора. Область в дереве всегда:
+         в скрытой display:none область текст мог не прозвучать -->
+    <div id="sr-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Модальное окно "О программе" -->
-    <dialog id="about-modal" class="about-modal">
+    <dialog id="about-modal" class="about-modal" aria-labelledby="about-title">
         <div class="about-modal-content">
             <button type="button" class="about-modal-close" aria-label="Закрыть">&times;</button>
 
@@ -148,7 +155,7 @@
             </div>
 
             <!-- Название и версия -->
-            <h2 class="about-title">Курсы валют</h2>
+            <h2 class="about-title" id="about-title">Курсы валют</h2>
             <p class="about-version">Версия 2.4.0</p>
             <p class="about-update"><a href="https://github.com/bivlked/CurRate-Go/releases/latest" id="about-update-link" class="about-link">Проверить новую версию</a></p>
 
@@ -177,13 +184,16 @@
             <div class="about-cta">
                 <p class="about-cta-text">
                     Если вам понравилась эта программа,<br>
-                    киньте мне виртуальную "Звезду" в Telegram.<br>
+                    киньте мне виртуальную «Звезду» в Telegram.<br>
                     Вам это ничего не стоит, а мне будет приятно!
                 </p>
                 <button type="button" id="send-star-btn" class="btn btn-primary send-star-btn">
-                    <span class="star-icon">⭐</span>
+                    <span class="star-icon" aria-hidden="true">⭐</span>
                     Послать звезду!
                 </button>
+                <!-- Ошибка отправки звезды: строка состояния под открытым
+                     окном не видна и недоступна диктору -->
+                <p id="about-status" class="about-status" role="status" aria-live="polite"></p>
             </div>
         </div>
     </dialog>
