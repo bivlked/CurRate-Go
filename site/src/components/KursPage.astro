@@ -96,7 +96,7 @@ const ld = [
 <Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
   <div class="glow" aria-hidden="true"></div>
-  <Header lang={lang} page="kurs" />
+  <Header lang={lang} page={page ? 'kurs-sub' : 'kurs'} />
   <main>
     <div class="wrap">
       <h1 set:html={t.h1} />
@@ -148,8 +148,8 @@ const ld = [
     <Faq lang={lang} items={faqItems} />
     {
       related.length > 0 && (
-        <nav class="wrap related" aria-label="Другие страницы пересчёта">
-          <h2>Ещё пересчёт по курсу ЦБ</h2>
+        <nav class="wrap related" aria-labelledby="related-h">
+          <h2 id="related-h">Ещё пересчёт по курсу ЦБ</h2>
           <ul>
             {related.map((r) => (
               <li>

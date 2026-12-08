@@ -6,7 +6,8 @@ import { home, kurs, type Lang } from '../i18n';
 interface Props {
   lang?: Lang;
   // На странице пересчёта ссылки разделов ведут на главную.
-  page?: 'home' | 'kurs';
+  /** kurs - сама /kurs/ или /en/rates/, kurs-sub - русские страницы под запросы (/kurs/dollar/ и др.) */
+  page?: 'home' | 'kurs' | 'kurs-sub';
 }
 const { lang = 'ru', page = 'home' } = Astro.props;
 const t = {
@@ -19,7 +20,7 @@ const at = page === 'home' ? '' : home(lang);
 <header class="nav wrap">
   <a class="brand" href={home(lang)}><Image src={logo} width={44} densities={[1, 2]} alt="" />{t.brand}</a>
   <nav class="links" aria-label={t.nav}>
-    <a href={kurs(lang)} aria-current={page === 'kurs' ? 'page' : undefined}>{t.online}</a>
+    <a href={kurs(lang)} aria-current={page === 'kurs' ? 'page' : page === 'kurs-sub' ? 'true' : undefined}>{t.online}</a>
     <a href={`${at}#features`}>{t.features}</a>
     <a href={`${at}#faq`}>{t.faq}</a>
     <a href={`${at}#download`}>{t.download}</a>
@@ -54,6 +55,7 @@ const at = page === 'home' ? '' : home(lang);
   }
   .links a:hover,
   .links a[aria-current='page'],
+  .links a[aria-current='true'],
   .gh:hover {
     color: var(--accent-ink);
   }
