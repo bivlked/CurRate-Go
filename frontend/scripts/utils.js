@@ -349,19 +349,79 @@ function isWeekend(date) {
 }
 
 /**
- * Проверяет, является ли дата будущей
- * @param {Date} date - Дата для проверки
- * @returns {boolean} true если дата в будущем
+ * Последний день, на который можно спросить курс: завтра. Курс на завтра
+ * ЦБ устанавливает в рабочий день, во второй половине дня
+ * @returns {Date} Завтра, 00:00 по местным часам
  */
-function isFutureDate(date) {
+function lastRateDay() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+}
+
+/**
+ * Дата позже завтрашней: курса на неё ещё нет и быть не может
+ * @param {Date} date - Дата для проверки
+ * @returns {boolean}
+ */
+function isAfterTomorrow(date) {
     if (!(date instanceof Date) || isNaN(date)) {
         return false;
     }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     const checkDate = new Date(date);
     checkDate.setHours(0, 0, 0, 0);
-    return checkDate > today;
+    return checkDate > lastRateDay();
+}
+
+/**
+ * Приводит вставленный текст к ДД.ММ.ГГГГ. Понимает ГГГГ-ММ-ДД (в том числе
+ * со временем после даты) и Д.М.ГГГГ с любыми разделителями из «.-/ »;
+ * иначе берёт первые 8 цифр, как при наборе
+ * @param {string} text - Текст из буфера обмена
+ * @returns {string} Дата для поля (может быть неполной) или ''
+ */
+function normalizePastedDate(text) {
+    const s = String(text || '').trim();
+    const pad = (n) => n.padStart(2, '0');
+    let m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})(?:[T\s].*)?$/);
+    if (m) return `${pad(m[3])}.${pad(m[2])}.${m[1]}`;
+    m = s.match(/^(\d{1,2})[-./\s](\d{1,2})[-./\s](\d{4})$/);
+    if (m) return `${pad(m[1])}.${pad(m[2])}.${m[3]}`;
+    return autoFormatDate(s.replace(/\D/g, '').slice(0, 8));
+}
+
+/**
+ * Backspace сразу после точки (или Delete прямо перед ней) в поле даты:
+ * точку маска всё равно вернёт, поэтому стирается цифра за ней
+ * @param {string} value - Значение поля
+ * @param {number} pos - Позиция курсора (без выделения)
+ * @param {boolean} forward - true для Delete, false для Backspace
+ * @returns {{value: string, cursor: number}|null} null - обычная обработка
+ */
+function eraseAcrossDot(value, pos, forward) {
+    const dot = forward ? pos : pos - 1;
+    if (value[dot] !== '.') return null;
+    const digit = forward ? dot + 1 : dot - 1;
+    if (digit < 0 || digit >= value.length || !/\d/.test(value[digit])) return null;
+    const before = value.slice(0, Math.min(digit, dot)).replace(/\D/g, '');
+    const after = value.slice(Math.max(digit, dot) + 1).replace(/\D/g, '');
+    const formatted = autoFormatDate(before + after);
+    // Курсор встаёт после тех же цифр, что стояли перед стёртой
+    let cursor = 0;
+    for (let seen = 0; cursor < formatted.length && seen < before.length; cursor++) {
+        if (/\d/.test(formatted[cursor])) seen++;
+    }
+    return { value: formatted, cursor };
+}
+
+/**
+ * Сумма для вставки в Excel: без пробелов между тысячами, с запятой
+ * (русские настройки Excel сразу понимают её как число): 123553,80
+ * @param {number} num
+ * @returns {string}
+ */
+function formatPlainNumber(num) {
+    if (!isFinite(num)) return '';
+    return num.toFixed(2).replace('.', ',');
 }
 
 /**

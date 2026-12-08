@@ -130,12 +130,14 @@ function renderCalendar(moveFocus = false) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     renderedDay = formatDate(today);
+    // Завтра выбрать можно: курс на него ЦБ ставит днём раньше
+    const lastSelectable = lastRateDay();
 
     // День, на который попадает Tab: выбранный с клавиатуры, иначе дата курса,
-    // иначе сегодня, иначе 1-е число; будущие дни фокус не получают
-    const inMonth = (d) => d && d.getFullYear() === year && d.getMonth() === month && d <= today;
+    // иначе сегодня, иначе 1-е число; дни после завтра фокус не получают
+    const inMonth = (d) => d && d.getFullYear() === year && d.getMonth() === month && d <= lastSelectable;
     let tabDay = [focusDate, selectedDate, today].find(inMonth);
-    if (!tabDay && new Date(year, month, 1) <= today) tabDay = new Date(year, month, 1);
+    if (!tabDay && new Date(year, month, 1) <= lastSelectable) tabDay = new Date(year, month, 1);
     const tabTime = tabDay ? tabDay.getTime() : null;
 
     const navButton = ([id, label, , path]) =>
@@ -174,7 +176,7 @@ function renderCalendar(moveFocus = false) {
             date.getTime() === selectedDate.getTime();
         const isReference = referenceDate &&
             date.getTime() === referenceDate.getTime();
-        const isFuture = date > today;
+        const isFuture = date > lastSelectable;
 
         let classes = 'calendar-day';
         if (isWeekendDay) classes += ' weekend';
@@ -258,9 +260,8 @@ function onCalendarKeydown(e) {
     }
     e.preventDefault();
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    if (next > today) next = today; // будущие дни недоступны
+    const lastSelectable = lastRateDay();
+    if (next > lastSelectable) next = lastSelectable; // дни после завтра недоступны
     focusDate = next;
     currentDate = new Date(next.getFullYear(), next.getMonth(), 1);
     renderCalendar(true);

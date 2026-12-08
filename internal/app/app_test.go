@@ -382,13 +382,13 @@ func TestApp_GetRate_RUBFutureDate(t *testing.T) {
 	app := NewApp(conv)
 	app.Startup(context.Background())
 
-	future := time.Now().AddDate(0, 0, 2).Format("02.01.2006")
+	future := time.Now().AddDate(0, 0, 3).Format("02.01.2006") // +3: завтра допустимо, послезавтра нет
 	result := app.GetRate("RUB", future)
 
 	if result.Success {
 		t.Fatalf("GetRate(RUB, %s) Success = true, want false", future)
 	}
-	if result.Error != "Дата не может быть в будущем" {
+	if result.Error != "Дата не может быть позже завтрашней" {
 		t.Errorf("GetRate() Error = %q", result.Error)
 	}
 }
@@ -460,7 +460,7 @@ func TestApp_GetRate_InvalidDate(t *testing.T) {
 
 func TestApp_GetRate_ConverterError(t *testing.T) {
 	// Тест с датой в будущем должна вызвать ErrDateInFuture
-	date := time.Now().AddDate(0, 0, 2) // Послезавтра: устойчиво к полуночи
+	date := time.Now().AddDate(0, 0, 3) // Через 3 дня: послезавтра устойчиво к полуночи
 	rateData := &models.RateData{
 		Date: date,
 		Rates: map[models.Currency]models.ExchangeRate{
@@ -488,8 +488,8 @@ func TestApp_GetRate_ConverterError(t *testing.T) {
 		t.Error("GetRate() Error is empty, want error message")
 	}
 
-	if !strings.Contains(result.Error, "Дата не может быть в будущем") {
-		t.Errorf("GetRate() Error = %q, want to contain 'Дата не может быть в будущем'", result.Error)
+	if !strings.Contains(result.Error, "Дата не может быть позже завтрашней") {
+		t.Errorf("GetRate() Error = %q, want to contain 'Дата не может быть позже завтрашней'", result.Error)
 	}
 }
 
@@ -567,7 +567,12 @@ func TestTranslateError(t *testing.T) {
 		{
 			name: "ErrDateInFuture - прямая ошибка",
 			err:  converter.ErrDateInFuture,
-			want: "Дата не может быть в будущем",
+			want: "Дата не может быть позже завтрашней",
+		},
+		{
+			name: "ErrRatePending - курс на завтра ещё не вышел",
+			err:  converter.ErrRatePending,
+			want: "ЦБ РФ ещё не установил курс на завтра. Обычно он появляется во второй половине рабочего дня",
 		},
 		{
 			name: "ErrUnsupportedCurrency - прямая ошибка",
@@ -656,7 +661,7 @@ func TestTranslateError_WrappedErrors(t *testing.T) {
 		{
 			name: "fmt.Errorf обёртывает ErrDateInFuture",
 			err:  fmt.Errorf("date check: %w", converter.ErrDateInFuture),
-			want: "Дата не может быть в будущем",
+			want: "Дата не может быть позже завтрашней",
 		},
 		{
 			name: "fmt.Errorf обёртывает ErrNilRateProvider",
@@ -763,7 +768,7 @@ func TestApp_Convert_ReferenceErrors(t *testing.T) {
 		wantErr string
 	}{
 		{"Неверный формат", "1.10.2026", "Неверный формат референсной даты: 1.10.2026"},
-		{"Будущая дата", future, "Дата не может быть в будущем"},
+		{"Будущая дата", future, "Дата не может быть позже завтрашней"},
 		{"Сбой получения курса", "01.01.2000", "Не удалось получить курсы ЦБ РФ. Проверьте подключение к интернету."},
 	}
 	for _, tt := range tests {

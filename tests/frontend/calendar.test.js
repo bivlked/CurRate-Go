@@ -110,9 +110,10 @@ test('будущий день недоступен и без обработчи�
     const { run, cell } = setup();
     const today = new Date();
     run(`setCalendarDate(new Date(${today.getFullYear()}, ${today.getMonth()}, ${today.getDate()}))`);
-    run('currentDate = addMonths(currentDate, 1); renderCalendar()');
-    const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    const d = `01.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
+    // послезавтра (завтра уже доступно); месяц - того дня
+    const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2);
+    run(`currentDate = new Date(${next.getFullYear()}, ${next.getMonth()}, 1); renderCalendar()`);
+    const d = `${String(next.getDate()).padStart(2, '0')}.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
     const future = cell(d);
     assert.ok(future.classes.includes('disabled'));
     assert.ok(!future.tag.includes('onclick'));
@@ -225,7 +226,7 @@ test('после двойного щелчка календарь остаётс
     assert.ok(cell('03.03.2026').classes.includes('reference'));
 });
 
-test('после полуночи новый сегодняшний день становится доступным', () => {
+test('после полуночи новый завтрашний день становится доступным', () => {
     const { run, cell, listeners, calendar } = setup();
     // часы стенда можно сдвинуть: new Date() без аргументов учитывает clockShift
     run(`
@@ -236,12 +237,13 @@ test('после полуночи новый сегодняшний день с�
         };
         initCalendar();
     `);
+    // Послезавтра: завтра выбрать можно уже сегодня
     const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setDate(tomorrow.getDate() + 2);
     const d = `${String(tomorrow.getDate()).padStart(2, '0')}.${String(tomorrow.getMonth() + 1).padStart(2, '0')}.${tomorrow.getFullYear()}`;
-    // показываем месяц завтрашнего дня (на случай последнего числа месяца)
+    // показываем месяц этого дня (на случай конца месяца)
     run(`currentDate = new Date(${tomorrow.getFullYear()}, ${tomorrow.getMonth()}, 1); renderCalendar();`);
-    assert.ok(cell(d).classes.includes('disabled'), 'завтра пока недоступно');
+    assert.ok(cell(d).classes.includes('disabled'), 'послезавтра пока недоступно');
 
     // тот же день: календарь не перерисовывается
     calendar.innerHTML = 'метка';
@@ -253,8 +255,7 @@ test('после полуночи новый сегодняшний день с�
     run('clockShift = 24 * 60 * 60 * 1000;');
     assert.ok(cell(d).classes.includes('disabled'), 'отрисовано ещё вчера');
     listeners['calendar:pointerenter']();
-    assert.ok(!cell(d).classes.includes('disabled'), 'новый сегодняшний день кликается');
-    assert.ok(cell(d).classes.includes('today'));
+    assert.ok(!cell(d).classes.includes('disabled'), 'послезавтра стало завтра и кликается');
 });
 
 test('день - кнопка с полной датой в названии, сегодня помечено aria-current', () => {
@@ -272,13 +273,24 @@ test('день - кнопка с полной датой в названии, с
     assert.ok(cell(d).tag.includes('aria-current="date"'));
 });
 
+test('завтра выбирается: курс на него ЦБ ставит днём раньше', () => {
+    const { run, cell } = setup();
+    const t = new Date();
+    const tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
+    run(`currentDate = new Date(${tm.getFullYear()}, ${tm.getMonth()}, 1); renderCalendar()`);
+    const d = `${String(tm.getDate()).padStart(2, '0')}.${String(tm.getMonth() + 1).padStart(2, '0')}.${tm.getFullYear()}`;
+    assert.ok(!cell(d).classes.includes('disabled'));
+    assert.ok(cell(d).tag.includes('onclick="selectDate(this, event)"'));
+});
+
 test('будущий день - недоступная кнопка (disabled)', () => {
     const { run, cell } = setup();
     const today = new Date();
     run(`setCalendarDate(new Date(${today.getFullYear()}, ${today.getMonth()}, ${today.getDate()}))`);
-    run('currentDate = addMonths(currentDate, 1); renderCalendar()');
-    const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    const d = `01.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
+    // послезавтра (завтра уже доступно); месяц - того дня
+    const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2);
+    run(`currentDate = new Date(${next.getFullYear()}, ${next.getMonth()}, 1); renderCalendar()`);
+    const d = `${String(next.getDate()).padStart(2, '0')}.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
     assert.ok(/ disabled>/.test(cell(d).tag));
     assert.ok(cell(d).tag.includes('tabindex="-1"'));
 });
@@ -316,16 +328,17 @@ test('стрелки, Home/End и PageUp/PageDown двигают фокус по
     assert.equal(key('28.02.2025', 'a'), false);
 });
 
-test('с клавиатуры в будущее не уйти: фокус останавливается на сегодня', () => {
+test('с клавиатуры дальше завтра не уйти: фокус останавливается на завтра', () => {
     const { run, key, focused } = setup();
     const t = new Date();
+    const tm = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1);
     const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
     run('initCalendar()'); // подписка на клавиатуру
     run(`setCalendarDate(new Date(${t.getFullYear()}, ${t.getMonth()}, ${t.getDate()}))`);
     key(fmt(t), 'ArrowDown');
-    assert.equal(focused.date, fmt(t));
-    key(fmt(t), 'PageDown', { shift: true });
-    assert.equal(focused.date, fmt(t));
+    assert.equal(focused.date, fmt(tm));
+    key(fmt(tm), 'PageDown', { shift: true });
+    assert.equal(focused.date, fmt(tm));
 });
 
 test('Shift+Enter делает день референсным и не трогает дату курса', () => {
