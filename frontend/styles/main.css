@@ -15,6 +15,7 @@
   --primary-border: #005a9e;
   --primary-light: #e3f2fd;
   --on-primary: #ffffff; /* текст на синей заливке */
+  --link-hover: #106ebe;  /* ссылка под указателем: 5.2:1 к белому */
   /* Синий для мелкого текста на сером: #0078d4 на #f2f2f2 давал 4.0:1, нужно 4.5 */
   --primary-text: #0067b8;
   /* Низ градиента основных кнопок: белый текст на всём градиенте не ниже 4.5:1 */
@@ -129,6 +130,7 @@
   :root {
     --primary-light: #1f3a52;
     --primary-text: #60cdff;
+    --link-hover: #99ebff;
     --focus-color: #60cdff;
 
     --ref-color: #6ccb5f;
@@ -850,7 +852,7 @@ input.control.amount-input {
 }
 
 .about-link:hover {
-  color: var(--primary-hover);
+  color: var(--link-hover);
   text-decoration: underline;
 }
 
