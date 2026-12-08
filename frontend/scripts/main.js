@@ -199,7 +199,9 @@ function bindDateInput(input, handlers) {
 
 /**
  * Отмечает поле ошибочным или снимает отметку: красная рамка и состояние
- * для экранного диктора. Текст ошибки - в строке состояния, поле на него ссылается
+ * для экранного диктора. Текст ошибки озвучивает строка состояния (#sr-live);
+ * ссылки aria-describedby на неё нет: строка общая, и в ней могло остаться
+ * чужое сообщение, например об успешном пересчёте
  * @param {HTMLInputElement} input - Поле
  * @param {boolean} invalid - Есть ли ошибка
  */
@@ -207,11 +209,6 @@ function setFieldInvalid(input, invalid) {
     if (!input) return;
     input.classList.toggle('error', invalid);
     input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
-    if (invalid) {
-        input.setAttribute('aria-describedby', 'status-message');
-    } else if (typeof input.removeAttribute === 'function') {
-        input.removeAttribute('aria-describedby');
-    }
 }
 
 /**

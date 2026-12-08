@@ -199,7 +199,10 @@
     border: 2px dashed CanvasText;
   }
 
-  .calendar-day.selected:not(.other-month) {
+  /* .weekend в селекторе: иначе правило выбранного выходного (оно
+     специфичнее) оставляло красный фон под системным HighlightText */
+  .calendar-day.selected:not(.other-month),
+  .calendar-day.selected.weekend:not(.other-month) {
     forced-color-adjust: none;
     color: HighlightText;
     background: Highlight;

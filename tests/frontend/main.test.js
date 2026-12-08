@@ -444,17 +444,16 @@ test('ошибка отправки звезды - в окне «О програ
     assert.equal(els['about-status'].textContent, '');
 });
 
-test('setFieldInvalid: красная рамка, aria-invalid и ссылка на текст ошибки', () => {
+test('setFieldInvalid: красная рамка и aria-invalid, без ссылки на общую строку состояния', () => {
     const { els, run } = setup();
     const input = els['amount-input'];
     run("setFieldInvalid(document.getElementById('amount-input'), true)");
     assert.ok(input.classList.contains('error'));
     assert.equal(input.getAttribute('aria-invalid'), 'true');
-    assert.equal(input.getAttribute('aria-describedby'), 'status-message');
+    assert.equal(input.getAttribute('aria-describedby'), undefined);
     run("setFieldInvalid(document.getElementById('amount-input'), false)");
     assert.ok(!input.classList.contains('error'));
     assert.equal(input.getAttribute('aria-invalid'), 'false');
-    assert.equal(input.getAttribute('aria-describedby'), undefined);
 });
 
 test('результат для экранного диктора: сумма, курс и сравнение, если оно показано', () => {
