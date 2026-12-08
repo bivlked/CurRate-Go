@@ -13,8 +13,8 @@ const t = {
   ru: {
     form: 'Пересчёт в рубли по курсу ЦБ',
     cur: 'Валюта',
-    other: 'Другая',
-    otherLabel: 'Другая валюта: выбрать из списка',
+    more: 'Ещё',
+    moreLabel: 'Все валюты ЦБ: найти и выбрать',
     pickCur: 'Валюта',
     search: 'Название или код',
     searchLabel: 'Найти валюту по названию или коду',
@@ -42,8 +42,8 @@ const t = {
   en: {
     form: 'Convert to rubles at the Bank of Russia rate',
     cur: 'Currency',
-    other: 'Other',
-    otherLabel: 'Other currency: pick from the list',
+    more: 'More',
+    moreLabel: 'All Bank of Russia currencies: find and pick',
     pickCur: 'Currency',
     search: 'Name or code',
     searchLabel: 'Find a currency by name or code',
@@ -92,9 +92,15 @@ const calendar =
             </label>
           ))
         }
+        {/* Валюта из списка «Ещё» - такая же кнопка, как три первые; до выбора скрыта */}
+        <label id="k-cur-x" hidden>
+          <input type="radio" name="cur" value="" />
+          <span>- <b aria-hidden="true"></b></span>
+        </label>
       </div>
-      <button id="k-other" type="button" class="other" aria-haspopup="dialog" aria-pressed="false" aria-label={t.otherLabel} data-label={t.otherLabel}>
-        <span id="k-other-code">{t.other}</span> <b aria-hidden="true">▾</b>
+      <button id="k-more" type="button" class="more" aria-haspopup="dialog" aria-label={t.moreLabel} title={t.moreLabel}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m12.7 12.7 4.3 4.3" /></svg>
+        <span>{t.more}</span>
       </button>
     </div>
     <dialog id="k-cur-dlg" class="cur-dlg" aria-labelledby="k-cur-title">
@@ -212,9 +218,11 @@ const calendar =
     border-radius: 14px;
     padding: 4px;
   }
+  /* Три кнопки или четыре, если выбрана валюта из списка: колонки делятся поровну */
   .radios {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
   }
   .seg label {
     position: relative;
@@ -229,6 +237,7 @@ const calendar =
   .radios span {
     display: block;
     text-align: center;
+    white-space: nowrap;
     padding: 10px 4px;
     border-radius: 10px;
     font-weight: 700;
@@ -248,26 +257,33 @@ const calendar =
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
-  /* Четвёртая кнопка неброская: открывает список всех валют ЦБ, выбранная встаёт на её место */
-  .other {
+  /* «Ещё» - не валюта, а действие: тот же шрифт, что у кнопок валют, рамка и лупа отличают его */
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font: inherit;
     font-weight: 700;
-    padding: 10px 12px;
-    border: 0;
+    padding: 0 12px;
+    border: 1px solid var(--line);
     border-radius: 10px;
-    background: none;
-    color: var(--ink-3);
+    background: var(--card);
+    color: var(--ink-2);
     cursor: pointer;
     white-space: nowrap;
   }
-  .other b {
-    font-size: 0.8em;
+  .more svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--accent-ink);
+    stroke-width: 2;
+    stroke-linecap: round;
   }
-  .other[aria-pressed='true'] {
-    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
-    color: var(--btn-ink);
+  .more:hover {
+    border-color: var(--accent);
   }
-  .other:focus-visible {
+  .more:focus-visible {
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
@@ -711,8 +727,26 @@ const calendar =
       padding: 18px 16px;
     }
     .radios span,
-    .other {
+    .more {
       font-size: 15px;
+    }
+    /* Узкий экран и четыре валюты: символ есть в поле суммы, на кнопках только коды */
+    .radios.four b {
+      display: none;
+    }
+    .more {
+      padding: 0 10px;
+    }
+  }
+  /* Самые узкие телефоны: у «Ещё» остаётся лупа (подпись - в aria-label и title), кодам нужнее место */
+  @media (max-width: 360px) {
+    .more {
+      width: 44px;
+      justify-content: center;
+      padding: 0;
+    }
+    .more span {
+      display: none;
     }
   }
 </style>
