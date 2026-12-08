@@ -166,6 +166,7 @@ export function initKurs(root) {
   const lang = root.dataset.lang === 'en' ? 'en' : 'ru';
   const t = TEXT[lang];
   const backend = createWebBackend(root.dataset.base || '/rates/v1/');
+  const defaultCur = root.dataset.cur in SYMBOLS ? root.dataset.cur : 'USD'; // страница валюты задаёт свою
 
   const el = {
     curs: root.querySelectorAll('input[name="cur"]'),
@@ -281,7 +282,7 @@ export function initKurs(root) {
     const ref = validDate(el.ref);
     if (ref) p.set('ref', ref);
     const qs = p.toString();
-    history.replaceState(null, '', qs === `cur=USD` ? location.pathname : `${location.pathname}?${qs}`);
+    history.replaceState(null, '', qs === `cur=${defaultCur}` ? location.pathname : `${location.pathname}?${qs}`);
   }
 
   async function recalc() {
@@ -383,7 +384,7 @@ export function initKurs(root) {
   // Начальные значения: из адреса (ссылка на расчёт) или сегодняшняя дата
   const q = new URLSearchParams(location.search);
   const qCur = q.get('cur')?.toUpperCase();
-  for (const c of el.curs) c.checked = c.value === (qCur && qCur in SYMBOLS && qCur !== 'RUB' ? qCur : 'USD');
+  for (const c of el.curs) c.checked = c.value === (qCur && qCur in SYMBOLS && qCur !== 'RUB' ? qCur : defaultCur);
   const qSum = Number(q.get('sum'));
   if (qSum > 0 && Number.isFinite(qSum)) {
     // Ровно три знака после разделителя parseAmount читает как тысячи (1,234 -> 1234): дописываем ноль
