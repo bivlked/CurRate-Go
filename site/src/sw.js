@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
       return res;
     });
     event.waitUntil(net.then(() => warming).catch(() => {}));
-    event.respondWith(networkFirst(net, RATES, url.href));
+    event.respondWith(networkFirst(net, RATES, url.href, complete));
   } else if (url.pathname.startsWith('/_astro/') || PRECACHE.includes(url.pathname)) {
     // Файлы с хэшем в имени не меняются, остальные из набора меняются вместе со сборкой: копия набора верна
     event.respondWith(caches.open(PAGES).then((c) => c.match(url.href)).then((hit) => hit ?? fetch(req)));
@@ -75,8 +75,12 @@ async function store(cacheName, key, res) {
  * Свежий ответ сети (и переадресация, и 404 - тоже ответ), а если сети нет, сервер ответил 5xx
  * или молчит дольше TIMEOUT_MS - копия из кэша cacheName. Копии нет - ждём сеть до конца.
  */
-async function networkFirst(net, cacheName, key) {
-  const saved = () => caches.open(cacheName).then((c) => c.match(key));
+async function networkFirst(net, cacheName, key, usable = () => true) {
+  const saved = () =>
+    caches
+      .open(cacheName)
+      .then((c) => c.match(key))
+      .then((hit) => (hit && usable(key, hit) ? hit : undefined));
   net.catch(() => {}); // сеть может отказать уже после того, как отдана копия
   let timer;
   const slow = new Promise((resolve) => {
@@ -93,6 +97,21 @@ async function networkFirst(net, cacheName, key) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+const mskYear = (ms) => new Date(ms + 3 * 3600 * 1000).getUTCFullYear();
+
+/**
+ * Годится ли сохранённая копия годового файла. Файл года Y, скачанный до конца года Y (заголовок Date),
+ * после Нового года неполон в конце: декабрьских курсов после дня скачивания в нём нет, а страница
+ * проверяет полноту только у файла последнего года. Такую копию не отдаём - страница напишет, что
+ * курсов нет, а не покажет прежний курс. warm() перекачивает такие файлы при первой же связи.
+ */
+function complete(url, res) {
+  const y = Number(url.match(/\/(\d{4})\.json$/)?.[1]);
+  const got = Date.parse(res.headers.get('date') ?? '');
+  if (!y || Number.isNaN(got)) return true;
+  return mskYear(got) > y || mskYear(Date.now()) <= y;
 }
 
 /**

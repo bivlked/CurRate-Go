@@ -12,8 +12,9 @@ const TEMPLATE = fs.readFileSync(path.join(__dirname, '..', '..', 'site', 'src',
 const Y = new Date().getFullYear();
 const abs = (u) => new URL(typeof u === 'string' ? u : u.url, ORIGIN).href;
 
-function res(body, { status = 200, type = 'basic', contentType = 'application/json' } = {}) {
-  const r = new Response(status === 204 || status === 304 ? null : body, { status, headers: { 'content-type': contentType } });
+function res(body, { status = 200, type = 'basic', contentType = 'application/json', date } = {}) {
+  const headers = { 'content-type': contentType, ...(date ? { date } : {}) };
+  const r = new Response(status === 204 || status === 304 ? null : body, { status, headers });
   Object.defineProperty(r, 'type', { value: type });
   return r;
 }
@@ -290,4 +291,17 @@ test('установка не ждёт зависший архив курсов:
   net.files[`${ORIGIN}/rates/v1/meta.json`] = () => new Promise(() => {});
   await sw.lifecycle('install');
   assert.equal(sw.cached('curva-t1').length, 4);
+});
+
+test('копия файла прошлого года, скачанная до его конца, без сети не отдаётся; скачанная после - отдаётся', async () => {
+  const sw = load();
+  const url = (code) => `${ORIGIN}/rates/v1/${code}/${Y - 1}.json`;
+  net.files[url('KZT')] = () => res('{"saved":"december"}', { date: new Date(Date.UTC(Y - 1, 11, 20, 9)).toUTCString() });
+  net.files[url('TRY')] = () => res('{"saved":"january"}', { date: new Date(Date.UTC(Y, 0, 5, 9)).toUTCString() });
+  net.files[`${ORIGIN}/rates/v1/KZT/${Y}.json`] = () => res('{"this":"year"}', { date: new Date().toUTCString() });
+  for (const u of [url('KZT'), url('TRY'), `${ORIGIN}/rates/v1/KZT/${Y}.json`]) await sw.request(u);
+  net.offline = true;
+  assert.ok((await sw.request(url('KZT'))).error, 'декабрьская копия прошлого года неполна в конце');
+  assert.equal((await sw.request(url('TRY'))).text, '{"saved":"january"}');
+  assert.equal((await sw.request(`/rates/v1/KZT/${Y}.json`)).text, '{"this":"year"}', 'файл текущего года проверяет страница');
 });
