@@ -96,7 +96,7 @@ test('convert и getRate: ошибки как в программе', async () =
   const core = await load();
   const today = '2025-01-20';
   const err = (req) => core.convert({ amount: 100, currency: 'USD', date: '14.01.2025', ...req }, recordsFor, today).error;
-  assert.equal(err({ date: '21.01.2025' }), 'Дата не может быть в будущем');
+  assert.equal(err({ date: '22.01.2025' }), 'Дата не может быть позже завтрашней');
   assert.equal(err({ date: '30.06.1992' }), 'ЦБ РФ не публиковал курсы на выбранную дату');
   assert.equal(err({ date: '01.07.1992' }), 'ЦБ РФ не публиковал курс этой валюты на выбранную дату');
   assert.equal(err({ date: '31.02.2025' }), 'Неверный формат даты: 31.02.2025. Используйте формат ДД.ММ.ГГГГ');
@@ -114,11 +114,53 @@ test('convert и getRate: ошибки как в программе', async () =
   assert.equal(ref.hasReference, false);
   assert.equal(ref.refError, 'Неверный формат референсной даты: 2025-01-10');
   const refFuture = core.convert({ amount: 100, currency: 'USD', date: '14.01.2025', refDate: '25.01.2025' }, recordsFor, today);
-  assert.equal(refFuture.refError, 'Дата не может быть в будущем');
+  assert.equal(refFuture.refError, 'Дата не может быть позже завтрашней');
 
   assert.deepEqual(core.getRate('USD', '13.01.2025', recordsFor, today), { success: true, rate: 101.9146, actualDate: '11.01.2025', error: '' });
   assert.equal(core.getRate('CNY', '10.05.2006', recordsFor, today).error, 'ЦБ РФ не публиковал курс этой валюты на выбранную дату');
-  assert.equal(core.getRate('USD', '21.01.2025', recordsFor, today).error, 'Дата не может быть в будущем');
+  assert.equal(core.getRate('USD', '22.01.2025', recordsFor, today).error, 'Дата не может быть позже завтрашней');
+});
+
+test('addDays: через месяц, год и 29 февраля', async () => {
+  const core = await load();
+  assert.equal(core.addDays('2025-01-31', 1), '2025-02-01');
+  assert.equal(core.addDays('2024-12-31', 1), '2025-01-01');
+  assert.equal(core.addDays('2024-03-01', -1), '2024-02-29');
+});
+
+test('ratePending: как в программе, будние дни по Москве', async () => {
+  const core = await load();
+  // [запрошено, последний курс, сегодня по Москве, ждём ли курс]
+  const cases = [
+    ['2025-01-14', '2025-01-11', '2025-01-13', true], // понедельник: курс на вторник ещё будет
+    ['2025-01-13', '2025-01-11', '2025-01-12', false], // воскресенье: на понедельник действует субботний
+    ['2025-01-11', '2025-01-10', '2025-01-10', true], // пятница: курс на субботу ещё будет
+    ['2025-01-12', '2025-01-11', '2025-01-11', false], // суббота: на воскресенье действует субботний
+    ['2025-01-13', '2025-01-11', '2025-01-13', false], // запрошено сегодня: ждать нечего
+    ['2025-01-15', '2025-01-15', '2025-01-14', false], // курс на завтра уже есть
+  ];
+  for (const [iso, actual, from, want] of cases) assert.equal(core.ratePending(iso, actual, from), want, `${iso} ${actual} ${from}`);
+});
+
+test('курс на завтра: есть в архиве - пересчёт, нет - своё сообщение', async () => {
+  const core = await load();
+  const pending = 'ЦБ РФ ещё не установил курс на завтра или он ещё не попал в архив сайта. Обычно курс появляется во второй половине рабочего дня';
+  // Вторник 14.01: курса на среду в архиве ещё нет
+  assert.equal(core.getRate('USD', '15.01.2025', recordsFor, '2025-01-14').error, pending);
+  assert.equal(core.convert({ amount: 100, currency: 'USD', date: '15.01.2025' }, recordsFor, '2025-01-14').error, pending);
+  const ref = core.convert({ amount: 100, currency: 'USD', date: '14.01.2025', refDate: '15.01.2025' }, recordsFor, '2025-01-14');
+  assert.equal(ref.success, true);
+  assert.equal(ref.refError, pending);
+  // Курс на среду вышел
+  const withNext = () => [...usd, ['2025-01-15', 101.6]];
+  assert.deepEqual(core.getRate('USD', '15.01.2025', withNext, '2025-01-14'), { success: true, rate: 101.6, actualDate: '15.01.2025', error: '' });
+  // Воскресенье 12.01: на понедельник действует субботний курс, это не «ещё не установлен»
+  assert.equal(core.getRate('USD', '13.01.2025', recordsFor, '2025-01-12').actualDate, '11.01.2025');
+  // Восточнее Москвы уже суббота, в Москве ещё пятница и курс на субботу не вышел:
+  // по местному дню (суббота) ждать было бы нечего, по московскому - курс ещё будет
+  const toFriday = () => usd.slice(0, 2);
+  assert.equal(core.getRate('USD', '12.01.2025', toFriday, '2025-01-11', '2025-01-10').error, pending);
+  assert.equal(core.getRate('USD', '12.01.2025', toFriday, '2025-01-11').actualDate, '10.01.2025');
 });
 
 test('decOf: кратчайшая запись числа, включая экспоненту', async () => {

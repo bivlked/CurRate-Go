@@ -18,7 +18,10 @@ export const MESSAGES = {
   invalidAmount: 'Сумма должна быть положительным числом',
   amountTooSmall: 'Сумма должна быть не меньше 0,01',
   amountTooLarge: 'Сумма слишком велика',
-  dateInFuture: 'Дата не может быть в будущем',
+  dateInFuture: 'Дата не может быть позже завтрашней',
+  // В программе: «ЦБ РФ ещё не установил курс на завтра...». Сайт берёт курс из архива,
+  // который обновляется несколько раз в день, поэтому курс мог выйти, но ещё не попасть в архив.
+  ratePending: 'ЦБ РФ ещё не установил курс на завтра или он ещё не попал в архив сайта. Обычно курс появляется во второй половине рабочего дня',
   noRates: 'ЦБ РФ не публиковал курсы на выбранную дату',
   rateNotFound: 'ЦБ РФ не публиковал курс этой валюты на выбранную дату',
   unsupported: (c) => `Неподдерживаемая валюта: ${c}`,
@@ -165,21 +168,45 @@ export function findRate(records, iso) {
   return { date, rate: unitRate(value, nominal) };
 }
 
-/** Курс на дату или текст ошибки: порядок проверок как в Converter.GetRate. */
-function rateOn(records, iso, today) {
-  if (iso > today) return { error: MESSAGES.dateInFuture };
+/** День iso, сдвинутый на n дней: "2025-01-31", 1 -> "2025-02-01". */
+export function addDays(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
+/**
+ * Как ratePending в internal/converter: курс на iso ещё может выйти, хотя последний курс
+ * установлен за более раннюю дату actual. ЦБ ставит курс в будний день W на день W+1
+ * (в пятницу - на субботу, он действует по понедельник). Курс ещё будет, если начиная с дня
+ * from (сегодня по Москве) и раньше iso есть будний день W, чей курс (W+1) новее actual.
+ */
+export function ratePending(iso, actual, from) {
+  for (let w = from; w < iso; w = addDays(w, 1)) {
+    const wd = new Date(`${w}T00:00:00Z`).getUTCDay();
+    if (wd !== 0 && wd !== 6 && addDays(w, 1) > actual) return true;
+  }
+  return false;
+}
+
+/**
+ * Курс на дату или текст ошибки: порядок проверок как в Converter.GetRate.
+ * Дата - не позже завтрашней по часам пользователя, готовность курса - по Москве.
+ */
+function rateOn(records, iso, today, mskToday) {
+  if (iso > addDays(today, 1)) return { error: MESSAGES.dateInFuture };
   const found = records ? findRate(records, iso) : null;
   if (!found) return { error: iso < FIRST_RATE_DATE ? MESSAGES.noRates : MESSAGES.rateNotFound };
+  if (found.date < iso && ratePending(iso, found.date, mskToday)) return { error: MESSAGES.ratePending };
   return found;
 }
 
 /** Пересчёт суммы на дату: проверки и округления как в Converter.Convert. */
-function convertOn(amount, records, iso, today) {
+function convertOn(amount, records, iso, today, mskToday) {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) return { error: MESSAGES.invalidAmount };
   const cents = roundCents(amount);
   if (cents <= 0) return { error: MESSAGES.amountTooSmall };
   if (cents >= MAX_EXACT) return { error: MESSAGES.amountTooLarge };
-  const r = rateOn(records, iso, today);
+  const r = rateOn(records, iso, today, mskToday);
   if (r.error) return r;
   const rub = multiplyKopecks(cents, r.rate);
   if (rub >= MAX_EXACT) return { error: MESSAGES.amountTooLarge };
@@ -189,15 +216,16 @@ function convertOn(amount, records, iso, today) {
 /**
  * Ответ того же вида, что App.Convert в программе (ConvertResponse).
  * req: { amount, currency, date: "ДД.ММ.ГГГГ", refDate? }; recordsFor(code) - записи архива
- * валюты (или null, если валюты нет); today - сегодняшняя дата "ГГГГ-ММ-ДД" по часам пользователя.
+ * валюты (или null, если валюты нет); today - сегодняшняя дата "ГГГГ-ММ-ДД" по часам пользователя,
+ * mskToday - она же по Москве (по умолчанию today).
  */
-export function convert(req, recordsFor, today) {
+export function convert(req, recordsFor, today, mskToday = today) {
   const currency = req.currency;
   if (!(currency in SYMBOLS) || currency === 'RUB') return { success: false, error: MESSAGES.unsupported(currency) };
   const iso = parseRuDate(req.date);
   if (!iso) return { success: false, error: MESSAGES.badDate(req.date) };
   const records = recordsFor(currency);
-  const main = convertOn(req.amount, records, iso, today);
+  const main = convertOn(req.amount, records, iso, today, mskToday);
   if (main.error) return { success: false, error: main.error };
   const resp = {
     success: true,
@@ -225,7 +253,7 @@ export function convert(req, recordsFor, today) {
       resp.refError = MESSAGES.badRefDate(req.refDate);
       return resp;
     }
-    const ref = convertOn(req.amount, records, refIso, today);
+    const ref = convertOn(req.amount, records, refIso, today, mskToday);
     if (ref.error) {
       resp.refError = ref.error;
       return resp;
@@ -240,11 +268,11 @@ export function convert(req, recordsFor, today) {
 }
 
 /** Ответ того же вида, что App.GetRate (RateResponse). */
-export function getRate(currency, date, recordsFor, today) {
+export function getRate(currency, date, recordsFor, today, mskToday = today) {
   if (!(currency in SYMBOLS) || currency === 'RUB') return { success: false, rate: 0, actualDate: '', error: MESSAGES.unsupported(currency) };
   const iso = parseRuDate(date);
   if (!iso) return { success: false, rate: 0, actualDate: '', error: MESSAGES.badDate(date) };
-  const r = rateOn(recordsFor(currency), iso, today);
+  const r = rateOn(recordsFor(currency), iso, today, mskToday);
   if (r.error) return { success: false, rate: 0, actualDate: '', error: r.error };
   return { success: true, rate: r.rate, actualDate: isoToRu(r.date), error: '' };
 }

@@ -68,9 +68,10 @@ export function monthGrid(y, m) {
 
 /**
  * @param {HTMLElement} root - контейнер календаря (кнопки навигации и сетка рисуются внутри)
- * @param {{ lang: 'ru'|'en', min: string, today: () => string, onPick: (iso: string) => void }} opts
+ * @param {{ lang: 'ru'|'en', min: string, today: () => string, max?: () => string, onPick: (iso: string) => void }} opts
+ * max - последний доступный день (по умолчанию сегодня): курс на завтра ЦБ устанавливает днём раньше.
  */
-export function createCalendar(root, { lang, min, today, onPick }) {
+export function createCalendar(root, { lang, min, today, max = today, onPick }) {
   const t = NAMES[lang];
   let view = today().slice(0, 7); // ГГГГ-ММ показанного месяца
   let focus = today(); // день, на который попадает Tab
@@ -94,7 +95,7 @@ export function createCalendar(root, { lang, min, today, onPick }) {
   const title = root.querySelector('.cal-title');
   const body = root.querySelector('tbody');
 
-  const clamp = (day) => (day > today() ? today() : day < min ? min : day);
+  const clamp = (day) => (day > max() ? max() : day < min ? min : day);
 
   function render(moveFocus = false) {
     const [y, m] = view.split('-').map(Number);
@@ -102,6 +103,7 @@ export function createCalendar(root, { lang, min, today, onPick }) {
     const caption = `${t.months[m - 1]} ${y}`;
     if (title.textContent !== caption) title.textContent = caption;
     const now = today();
+    const last = max();
     body.innerHTML = monthGrid(y, m - 1)
       .map(
         (week) =>
@@ -112,7 +114,7 @@ export function createCalendar(root, { lang, min, today, onPick }) {
               const cls = [i > 4 && 'we', day === now && 'today', day === main && 'sel', day === ref && 'ref']
                 .filter(Boolean)
                 .join(' ');
-              const off = day > now || day < min;
+              const off = day > last || day < min;
               const marks = [day === main && t.isMain, day === ref && t.isRef].filter(Boolean).join(', ');
               const label = t.label(d, t.monthsOf[m - 1], y, t.daysFull[i]) + (marks ? `: ${marks}` : '');
               return `<td><button type="button" class="${cls}" data-day="${day}" tabindex="${day === focus ? 0 : -1}" aria-label="${label}"${
@@ -131,7 +133,7 @@ export function createCalendar(root, { lang, min, today, onPick }) {
       }
     }
     if (moveFocus) body.querySelector('[tabindex="0"]')?.focus();
-    const atEnd = view >= now.slice(0, 7);
+    const atEnd = view >= last.slice(0, 7);
     const atStart = view <= min.slice(0, 7);
     for (const [cls, off] of [['nm', atEnd], ['ny', atEnd], ['pm', atStart], ['py', atStart]]) {
       const b = root.querySelector(`.${cls}`);
@@ -152,7 +154,7 @@ export function createCalendar(root, { lang, min, today, onPick }) {
     if (!b || b.disabled) return;
     const step = { py: -12, pm: -1, nm: 1, ny: 12 }[[...b.classList].find((c) => c !== 'cal-nav')];
     view = shiftMonths(`${view}-01`, step).slice(0, 7);
-    if (`${view}-01` > today()) view = today().slice(0, 7);
+    if (`${view}-01` > max()) view = max().slice(0, 7);
     if (view < min.slice(0, 7)) view = min.slice(0, 7);
     render();
   });

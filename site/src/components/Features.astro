@@ -13,12 +13,12 @@ const t = {
     sub: 'Одно небольшое окно, в котором есть всё для расчёта по курсу ЦБ.',
     alt: 'Окно программы: курс фактически за 28.11.2026 на запрошенное воскресенье 29.11.2026 и сравнение с 07.09.2026',
     left: [
-      { t: 'Курс в один клик', p: 'Дата и курс ЦБ видны сразу, календарь подсвечивает выходные. Кнопка «Сегодня» возвращает к текущему дню.' },
+      { t: 'Курс в один клик', p: 'Дата и курс ЦБ видны сразу, календарь подсвечивает выходные. Кнопка «Сегодня» возвращает к текущему дню, а завтра можно выбрать, как только ЦБ установит курс.' },
       { t: 'Сравнение с другой датой', p: 'Референсная дата показывает, насколько курс вырос или упал, в процентах и в рублях.' },
     ],
     right: [
       { t: 'Выходной не помеха', p: 'ЦБ курс не устанавливал? Программа возьмёт последний и прямо напишет, за какую дату.' },
-      { t: 'Строка для документа', p: 'Кнопка «Копировать» кладёт в буфер готовую строку: сумма в рублях, исходная сумма и курс.' },
+      { t: 'Строка для документа', p: 'Кнопка «Копировать» кладёт в буфер готовую строку: сумма в рублях, исходная сумма и курс. Для Excel есть «Число»: только сумма.' },
     ],
   },
   en: {
@@ -26,12 +26,12 @@ const t = {
     sub: 'Rate, calendar, amount and result, all in one small window.',
     alt: 'The app window: the rate actually dated 28.11.2026 for the requested Sunday 29.11.2026, compared with 07.09.2026',
     left: [
-      { t: 'Rate in one click', p: 'The date and the Bank of Russia rate show up right away, and the calendar highlights weekends. The «Сегодня» (Today) button takes you back to the current day.' },
+      { t: 'Rate in one click', p: 'The date and the Bank of Russia rate show up right away, and the calendar highlights weekends. The «Сегодня» (Today) button takes you back to the current day, and you can pick tomorrow as soon as the Bank of Russia sets its rate.' },
       { t: 'Compare with another date', p: 'The reference date shows how much the rate went up or down, in percent and in rubles.' },
     ],
     right: [
       { t: 'Weekends work too', p: 'No rate set that day? The app takes the last one and tells you which date it is from.' },
-      { t: 'A line for your document', p: 'The «Копировать» (Copy) button puts a ready line on the clipboard: the amount in rubles, the original amount and the rate.' },
+      { t: 'A line for your document', p: 'The «Копировать» (Copy) button puts a ready line on the clipboard: the amount in rubles, the original amount and the rate. For Excel, «Число» (Number) copies just the amount.' },
     ],
   },
 }[lang];

@@ -98,12 +98,19 @@ test('неверная дата и будущее - тексты програм�
   const { createWebBackend } = await load();
   const b = createWebBackend('/rates/v1/', fakeFetch().fn);
   assert.equal((await b.GetRate('USD', '31.02.2025')).error, 'Неверный формат даты: 31.02.2025. Используйте формат ДД.ММ.ГГГГ');
-  assert.equal((await b.GetRate('USD', '01.01.2999')).error, 'Дата не может быть в будущем');
+  assert.equal((await b.GetRate('USD', '01.01.2999')).error, 'Дата не может быть позже завтрашней');
 });
 
 test('todayIso - дата по местным часам', async () => {
   const { todayIso } = await load();
   assert.equal(todayIso(new Date(2025, 0, 5, 23, 59)), '2025-01-05');
+});
+
+test('moscowIso - дата по Москве при любых местных часах', async () => {
+  const { moscowIso } = await load();
+  assert.equal(moscowIso(new Date('2025-01-05T20:59:00Z')), '2025-01-05');
+  assert.equal(moscowIso(new Date('2025-01-05T21:00:00Z')), '2025-01-06');
+  assert.equal(moscowIso(new Date('2025-01-06T08:00:00+14:00')), '2025-01-05');
 });
 
 test('долго открытая вкладка перечитывает meta.json, новый архив - и годовые файлы', async () => {
