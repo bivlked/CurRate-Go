@@ -20,11 +20,11 @@ const alternates = page ? undefined : { ru: kurs('ru'), en: kurs('en') };
 const other = lang === 'ru' ? kurs('en') : kurs('ru');
 const base = {
   ru: {
-    title: 'Курс ЦБ на дату онлайн: доллар, евро и юань в рубли | Курсы валют',
+    title: 'Курс ЦБ на дату онлайн: доллар, евро, юань и другие валюты | Курсы валют',
     description:
-      'Официальный курс Банка России на любую дату с 1992 года и пересчёт долларов, евро и юаней в рубли до копейки. Выходные и праздники учтены. Бесплатно, без регистрации.',
+      'Официальный курс Банка России на любую дату с 1992 года и пересчёт в рубли до копейки: доллар, евро, юань, тенге, лира, дирхам и все другие валюты ЦБ. Выходные и праздники учтены. Бесплатно, без регистрации.',
     h1: 'Курс ЦБ на&nbsp;любую дату и&nbsp;пересчёт в&nbsp;рубли',
-    lead: 'Доллары, евро и юани по официальному курсу Банка России. Выберите дату и введите сумму: результат появится сразу.',
+    lead: 'Доллары, евро, юани и любая другая валюта ЦБ по официальному курсу Банка России: тенге, лиры, дирхамы - под кнопкой «Другая». Выберите дату и введите сумму: результат появится сразу.',
     how: 'Как считается',
     howItems: [
       ['Курс ЦБ на дату', 'На выходные и праздники действует курс, установленный перед ними. Я покажу, за какое число он взят.'],
@@ -42,11 +42,11 @@ const base = {
     appName: 'Пересчёт валют по курсу ЦБ онлайн',
   },
   en: {
-    title: 'Bank of Russia rate for any date: USD, EUR and CNY to rubles online | CurRate',
+    title: 'Bank of Russia rate for any date: USD, EUR, CNY and more to rubles | CurRate',
     description:
-      'The official Bank of Russia exchange rate for any date since 1992, with US dollars, euros and yuan converted to rubles to the kopeck. Weekends and holidays handled. Free, no sign-up.',
+      'The official Bank of Russia exchange rate for any date since 1992, converted to rubles to the kopeck: US dollar, euro, yuan, tenge, lira, dirham and every other currency the Bank of Russia quotes. Weekends and holidays handled. Free, no sign-up.',
     h1: 'Bank of Russia rate for&nbsp;any&nbsp;date, converted to&nbsp;rubles',
-    lead: 'US dollars, euros and Chinese yuan at the official Bank of Russia rate. Pick a date and type an amount: the result shows up right away.',
+    lead: 'US dollars, euros, Chinese yuan and any other currency the Bank of Russia quotes, at its official rate: tenge, lira or dirham are under «Other». Pick a date and type an amount: the result shows up right away.',
     how: 'How it works',
     howItems: [
       ['The rate for the date', 'On weekends and holidays the rate set before them applies. I show which date it was set for.'],

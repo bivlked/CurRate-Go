@@ -77,7 +77,7 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'За какие годы есть курсы?',
-      a: 'Доллар - с 1 июля 1992 года, евро - с 1 января 1999 года, юань - с 11 мая 2006 года, когда ЦБ начал устанавливать его курс ежедневно. Курсы до 1998 года - в рублях до деноминации: 5960 рублей за доллар 30 декабря 1997 года равны 5,96 нынешнего рубля.',
+      a: 'Доллар - с 1 июля 1992 года, евро - с 1 января 1999 года, юань - с 11 мая 2006 года, когда ЦБ начал устанавливать его курс ежедневно. Другие валюты - с тех лет, когда ЦБ начал их котировать. Многие из них до 2010, 2023 или 2025 года имели курс раз в месяц: страница покажет, за какое число он установлен. Курсы до 1998 года - в рублях до деноминации: 5960 рублей за доллар 30 декабря 1997 года равны 5,96 нынешнего рубля.',
     },
     {
       q: 'Откуда берутся курсы и как часто обновляются?',
@@ -85,7 +85,7 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Совпадёт ли результат с программой для Windows?',
-      a: 'Да, до копейки: страница считает тем же способом и округляет так же. Строка, которую копирует кнопка «Копировать», такая же, как в программе.',
+      a: 'Да, до копейки: для доллара, евро и юаня страница считает тем же способом и округляет так же. Строка, которую копирует кнопка «Копировать», такая же, как в программе. Другие валюты есть только на сайте.',
     },
   ],
   en: [
@@ -95,7 +95,7 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Which years are covered?',
-      a: 'The US dollar from 1 July 1992, the euro from 1 January 1999, the Chinese yuan from 11 May 2006, when the Bank of Russia started setting its rate daily. Rates before 1998 are in pre-redenomination rubles: 5,960 rubles per dollar on 30 December 1997 equal 5.96 of today’s rubles.',
+      a: 'The US dollar from 1 July 1992, the euro from 1 January 1999, the Chinese yuan from 11 May 2006, when the Bank of Russia started setting its rate daily. Other currencies from the year the Bank of Russia started quoting them. Many of them had a monthly rate until 2010, 2023 or 2025: the page shows which date it was set for. Rates before 1998 are in pre-redenomination rubles: 5,960 rubles per dollar on 30 December 1997 equal 5.96 of today’s rubles.',
     },
     {
       q: 'Where do the rates come from and how often are they updated?',
@@ -103,7 +103,7 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Will the result match the Windows app?',
-      a: 'Yes, to the kopeck: the page calculates and rounds the same way.',
+      a: 'Yes, to the kopeck: for the US dollar, euro and yuan the page calculates and rounds the same way. The app itself has only these three currencies.',
     },
   ],
 };

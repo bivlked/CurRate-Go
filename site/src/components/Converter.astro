@@ -1,17 +1,25 @@
 ---
 // Калькулятор пересчёта по курсу ЦБ: логика в scripts/kurs.js, курсы из архива /rates/v1/.
 import type { Lang } from '../i18n';
+import { CURRENCIES } from '../scripts/currencies.js';
 
 interface Props {
   lang?: Lang;
-  /** Валюта по умолчанию (страницы отдельных валют) */
-  cur?: 'USD' | 'EUR' | 'CNY';
+  /** Валюта по умолчанию (страницы отдельных валют): код из CURRENCIES */
+  cur?: string;
 }
 const { lang = 'ru', cur = 'USD' } = Astro.props;
 const t = {
   ru: {
     form: 'Пересчёт в рубли по курсу ЦБ',
     cur: 'Валюта',
+    other: 'Другая',
+    otherLabel: 'Другая валюта: выбрать из списка',
+    pickCur: 'Валюта',
+    search: 'Название или код',
+    searchLabel: 'Найти валюту по названию или коду',
+    notFound: 'Такой валюты у ЦБ нет',
+    close: 'Закрыть',
     sum: 'Сумма',
     sumPh: 'например, 1 500',
     sumErr: 'Введите сумму числом, например 1 500 или 1500,50',
@@ -34,6 +42,13 @@ const t = {
   en: {
     form: 'Convert to rubles at the Bank of Russia rate',
     cur: 'Currency',
+    other: 'Other',
+    otherLabel: 'Other currency: pick from the list',
+    pickCur: 'Currency',
+    search: 'Name or code',
+    searchLabel: 'Find a currency by name or code',
+    notFound: 'The Bank of Russia sets no rate for such a currency',
+    close: 'Close',
     sum: 'Amount',
     sumPh: 'for example, 1500',
     sumErr: 'Type the amount as a number, for example 1500 or 1,500.50',
@@ -65,18 +80,42 @@ const calendar =
 
 <section class="calc" id="calc" data-lang={lang} data-base="/rates/v1/" data-cur={cur}>
   <form class="card input" aria-label={t.form} novalidate>
-    <div class="seg" role="radiogroup" aria-label={t.cur}>
-      {
-        currencies.map((c) => (
-          <label>
-            <input type="radio" name="cur" value={c.code} checked={c.code === cur} />
-            <span>
-              {c.code} <b aria-hidden="true">{c.sign}</b>
-            </span>
-          </label>
-        ))
-      }
+    <div class="seg">
+      <div class="radios" role="radiogroup" aria-label={t.cur}>
+        {
+          currencies.map((c) => (
+            <label>
+              <input type="radio" name="cur" value={c.code} checked={c.code === cur} />
+              <span>
+                {c.code} <b aria-hidden="true">{c.sign}</b>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+      <button id="k-other" type="button" class="other" aria-haspopup="dialog" aria-pressed="false" aria-label={t.otherLabel} data-label={t.otherLabel}>
+        <span id="k-other-code">{t.other}</span> <b aria-hidden="true">▾</b>
+      </button>
     </div>
+    <dialog id="k-cur-dlg" class="cur-dlg" aria-labelledby="k-cur-title">
+      <div class="dlg-head">
+        <h2 id="k-cur-title">{t.pickCur}</h2>
+        <button type="button" class="x" data-close aria-label={t.close}>×</button>
+      </div>
+      <input id="k-cur-q" type="search" autocomplete="off" spellcheck="false" placeholder={t.search} aria-label={t.searchLabel} aria-controls="k-cur-list" />
+      <ul id="k-cur-list" class="cur-list">
+        {
+          CURRENCIES.map(([code, ru, en]) => (
+            <li>
+              <button type="button" data-code={code} data-q={`${code} ${ru} ${en}`.toLowerCase().replaceAll('ё', 'е')}>
+                <b>{code}</b> <span>{lang === 'en' ? en : ru}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <p id="k-cur-none" class="none" hidden>{t.notFound}</p>
+    </dialog>
 
     <div class="field">
       <label for="k-sum">{t.sum}</label>
@@ -166,11 +205,16 @@ const calendar =
 
   .seg {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
     background: var(--bg);
     border: 1px solid var(--line);
     border-radius: 14px;
     padding: 4px;
+  }
+  .radios {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
   }
   .seg label {
     position: relative;
@@ -182,7 +226,7 @@ const calendar =
     margin: 0;
     cursor: pointer;
   }
-  .seg span {
+  .radios span {
     display: block;
     text-align: center;
     padding: 10px 4px;
@@ -190,7 +234,7 @@ const calendar =
     font-weight: 700;
     color: var(--ink-2);
   }
-  .seg b {
+  .radios b {
     color: var(--ink-3);
   }
   .seg input:checked + span {
@@ -203,6 +247,118 @@ const calendar =
   .seg input:focus-visible + span {
     outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
+  }
+  /* Четвёртая кнопка неброская: открывает список всех валют ЦБ, выбранная встаёт на её место */
+  .other {
+    font: inherit;
+    font-weight: 700;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink-3);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .other b {
+    font-size: 0.8em;
+  }
+  .other[aria-pressed='true'] {
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+  }
+  .other:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+
+  .cur-dlg {
+    width: min(420px, calc(100vw - 24px));
+    height: min(560px, calc(100dvh - 24px));
+    margin: auto;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 20px 60px rgb(var(--shadow) / 0.3);
+  }
+  .cur-dlg[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cur-dlg::backdrop {
+    background: rgb(0 0 0 / 0.45);
+  }
+  .dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dlg-head h2 {
+    margin: 0;
+    font: 800 20px var(--font-h);
+  }
+  .x {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--ink-2);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  #k-cur-q {
+    width: 100%;
+    font: 600 17px var(--font-t);
+    color: var(--ink);
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .cur-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .cur-list button {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    font: 500 16px var(--font-t);
+    text-align: left;
+    cursor: pointer;
+  }
+  .cur-list button b {
+    min-width: 3.2em;
+    color: var(--ink-2);
+  }
+  .cur-list button:hover,
+  .cur-list button[aria-current='true'] {
+    background: var(--bg);
+  }
+  .x:focus-visible,
+  #k-cur-q:focus-visible,
+  .cur-list button:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: -2px;
+  }
+  .none {
+    margin: 0;
+    color: var(--ink-3);
   }
 
   .field > label {
@@ -554,7 +710,8 @@ const calendar =
     .card {
       padding: 18px 16px;
     }
-    .seg span {
+    .radios span,
+    .other {
       font-size: 15px;
     }
   }

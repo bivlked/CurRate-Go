@@ -5,6 +5,13 @@ import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat } from 
 import { FIRST_RATE_DATE, MESSAGES, addDays, formatNumber, isoToRu, parseRuDate, ratePending, SYMBOLS } from './rates-core.js';
 import { createWebBackend, todayIso } from './web-backend.js';
 import { createCalendar } from './calendar.js';
+import { CURRENCIES } from './currencies.js';
+
+/** Код -> [код, название, name, «за 100 тенге»] */
+const CUR = new Map(CURRENCIES.map((c) => [c[0], c]));
+
+/** Номинал ЦБ: 10 000 по-русски, 10,000 по-английски; пробелы неразрывные, число не рвётся переносом. */
+const nomText = (n, lang) => n.toLocaleString(lang === 'en' ? 'en-US' : 'ru-RU').replace(/\s/g, '\u00a0');
 
 /** Архив старше этого считается устаревшим: генератор запускается несколько раз в день. */
 const STALE_MS = 36 * 3600 * 1000;
@@ -45,16 +52,18 @@ const TEXT = {
     num: (n) => formatNumber(n),
     rate: (r) => rateText(r, 'ru-RU'),
     rub: (n) => `${formatNumber(n)} ₽`,
+    /** «за 100 тенге» после курса, если ЦБ даёт курс не за одну единицу */
+    per: (n, code) => (n > 1 ? ` за\u00a0${nomText(n, 'ru')} ${CUR.get(code)?.[3] ?? code}` : ''),
     err: (e) => e,
-    rateOn: (d, r) => `Курс ЦБ на ${d}: ${r} ₽`,
-    rateFrom: (actual, d, r) => `Курс ЦБ за ${actual}: ${r} ₽ (на ${d} курс не устанавливался)`,
-    rateNotYet: (actual, d, r) => `Последний курс в архиве - за ${actual}: ${r} ₽. Курс на ${d} ещё не загружен`,
-    meta: (sym, amt, rate, actual, req) =>
-      `${sym}${amt} по курсу ${rate} ₽ · ${actual === req ? `курс за ${actual}` : `курс фактически за ${actual} (запрошено ${req})`}`,
-    metaNotYet: (sym, amt, rate, actual, req) =>
-      `${sym}${amt} по курсу ${rate} ₽ · последний курс в архиве, за ${actual}: курс на ${req} ещё не загружен`,
+    rateOn: (d, r) => `Курс ЦБ на ${d}: ${r}`,
+    rateFrom: (actual, d, r) => `Курс ЦБ за ${actual}: ${r} (на ${d} курс не устанавливался)`,
+    rateNotYet: (actual, d, r) => `Последний курс в архиве - за ${actual}: ${r}. Курс на ${d} ещё не загружен`,
+    monthly: (d) => `. До ${d} ЦБ устанавливал курс этой валюты раз в месяц`,
+    meta: (amt, rate, actual, req) =>
+      `${amt} по курсу ${rate} · ${actual === req ? `курс за ${actual}` : `курс фактически за ${actual} (запрошено ${req})`}`,
+    metaNotYet: (amt, rate, actual, req) => `${amt} по курсу ${rate} · последний курс в архиве, за ${actual}: курс на ${req} ещё не загружен`,
     rateCmp: (dir, diff, pct, ref) =>
-      dir === 'equal' ? `Курс такой же, как на ${ref}` : `Курс ${dir === 'up' ? 'выше' : 'ниже'}, чем на ${ref}, на ${diff} ₽ (${pct})`,
+      dir === 'equal' ? `Курс такой же, как на ${ref}` : `Курс ${dir === 'up' ? 'выше' : 'ниже'}, чем на ${ref}, на ${diff} (${pct})`,
     pct: (p) => (p > 0 && p < 0.005 ? 'менее 0,01%' : `${formatNumber(p)}%`),
     sumCmp: (diff, more, refSum, ref) =>
       diff === 0
@@ -75,22 +84,26 @@ const TEXT = {
     num: (n) => enNum(n, 2),
     rate: (r) => rateText(r, 'en-US'),
     rub: (n) => `${enNum(n, 2)} ₽`,
+    per: (n, code) => (n > 1 ? ` per\u00a0${nomText(n, 'en')} ${code}` : ''),
     err: (e) => EN_ERRORS[e] ?? 'Could not convert this amount',
-    rateOn: (d, r) => `Bank of Russia rate for ${d}: ${r} ₽`,
-    rateFrom: (actual, d, r) => `Rate set for ${actual}: ${r} ₽ (no rate was set for ${d})`,
-    rateNotYet: (actual, d, r) => `The latest rate in the archive is for ${actual}: ${r} ₽. The rate for ${d} is not loaded yet`,
-    meta: (sym, amt, rate, actual, req) =>
-      `${sym}${amt} at ${rate} ₽ · ${actual === req ? `rate for ${actual}` : `rate set for ${actual} (you asked for ${req})`}`,
-    metaNotYet: (sym, amt, rate, actual, req) =>
-      `${sym}${amt} at ${rate} ₽ · the latest rate in the archive, for ${actual}: the rate for ${req} is not loaded yet`,
+    rateOn: (d, r) => `Bank of Russia rate for ${d}: ${r}`,
+    rateFrom: (actual, d, r) => `Rate set for ${actual}: ${r} (no rate was set for ${d})`,
+    rateNotYet: (actual, d, r) => `The latest rate in the archive is for ${actual}: ${r}. The rate for ${d} is not loaded yet`,
+    monthly: (d) => `. Until ${d} the Bank of Russia set this rate once a month`,
+    meta: (amt, rate, actual, req) =>
+      `${amt} at ${rate} · ${actual === req ? `rate for ${actual}` : `rate set for ${actual} (you asked for ${req})`}`,
+    metaNotYet: (amt, rate, actual, req) => `${amt} at ${rate} · the latest rate in the archive, for ${actual}: the rate for ${req} is not loaded yet`,
     rateCmp: (dir, diff, pct, ref) =>
-      dir === 'equal' ? `Same rate as on ${ref}` : `The rate is ${diff} ₽ ${dir === 'up' ? 'higher' : 'lower'} than on ${ref} (${pct})`,
+      dir === 'equal' ? `Same rate as on ${ref}` : `The rate is ${diff} ${dir === 'up' ? 'higher' : 'lower'} than on ${ref} (${pct})`,
     pct: (p) => (p > 0 && p < 0.005 ? 'under 0.01%' : `${enNum(p, 2)}%`),
     sumCmp: (diff, more, refSum, ref) =>
       diff === 0
         ? `The same as at the rate for ${ref}`
         : `${enNum(Math.abs(diff), 2)} ₽ ${more ? 'more' : 'less'} than at the rate for ${ref} (${refSum})`,
-    copyLine: (r) => `${enNum(r.targetAmountRUB, 2)} RUB (${r.currencySymbol}${enNum(r.sourceAmount, 2)} at ${enNum(r.rate, 4)})`,
+    copyLine: (r) =>
+      r.currencySymbol
+        ? `${enNum(r.targetAmountRUB, 2)} RUB (${r.currencySymbol}${enNum(r.sourceAmount, 2)} at ${enNum(r.rate, 4)})`
+        : `${enNum(r.targetAmountRUB, 2)} RUB (${enNum(r.sourceAmount, 2)} ${r.currency} at ${r.nominal > 1 ? `${enNum(r.nominalRate, 4)} per ${nomText(r.nominal, 'en')} ${r.currency}` : enNum(r.rate, 4)})`,
     badSum: 'Type the amount as a number, for example 1500 or 1,500.50',
     badDate: 'Invalid date. Use DD.MM.YYYY',
     loading: 'Loading rates…',
@@ -171,10 +184,16 @@ export function initKurs(root) {
   const lang = root.dataset.lang === 'en' ? 'en' : 'ru';
   const t = TEXT[lang];
   const backend = createWebBackend(root.dataset.base || '/rates/v1/');
-  const defaultCur = root.dataset.cur in SYMBOLS ? root.dataset.cur : 'USD'; // страница валюты задаёт свою
+  const defaultCur = CUR.has(root.dataset.cur) ? root.dataset.cur : 'USD'; // страница валюты задаёт свою
 
   const el = {
     curs: root.querySelectorAll('input[name="cur"]'),
+    other: $(root, '#k-other'),
+    otherCode: $(root, '#k-other-code'),
+    dlg: $(root, '#k-cur-dlg'),
+    q: $(root, '#k-cur-q'),
+    list: $(root, '#k-cur-list'),
+    none: $(root, '#k-cur-none'),
     sum: $(root, '#k-sum'),
     suffix: $(root, '#k-suffix'),
     sumErr: $(root, '#k-sum-err'),
@@ -205,7 +224,68 @@ export function initKurs(root) {
   let statusTimer = 0;
   let checkedIso = ''; // дата (МСК) последней проверки архива: курсы на более поздние даты могли ещё не попасть в него
 
-  const currency = () => [...el.curs].find((c) => c.checked)?.value ?? 'USD';
+  // Валюта не из трёх кнопок: показана на четвёртой кнопке, нажатой, пока она выбрана
+  let other = '';
+  const currency = () => [...el.curs].find((c) => c.checked)?.value ?? (other || 'USD');
+  function setCurrency(code) {
+    const radio = [...el.curs].find((c) => c.value === code);
+    if (radio) radio.checked = true;
+    else {
+      for (const c of el.curs) c.checked = false;
+      other = code;
+      el.otherCode.textContent = code;
+      el.other.setAttribute('aria-label', `${code}. ${el.other.dataset.label}`);
+    }
+    el.other.setAttribute('aria-pressed', String(!radio));
+  }
+
+  /** Список валют: поиск по коду и названию, стрелки и Enter, выбор закрывает окно. */
+  const items = [...el.list.querySelectorAll('button')];
+  const visible = () => items.filter((b) => !b.parentElement.hidden);
+  function filter() {
+    const q = el.q.value.trim().toLowerCase().replaceAll('ё', 'е');
+    for (const b of items) b.parentElement.hidden = q !== '' && !b.dataset.q.includes(q);
+    el.none.hidden = visible().length > 0;
+  }
+  function openList() {
+    el.q.value = '';
+    filter();
+    for (const b of items) b.setAttribute('aria-current', String(b.dataset.code === currency()));
+    el.dlg.showModal();
+    el.q.focus();
+  }
+  function pick(code) {
+    el.dlg.close();
+    setCurrency(code);
+    recalc();
+  }
+  el.other.addEventListener('click', openList);
+  el.q.addEventListener('input', filter);
+  el.q.addEventListener('keydown', (e) => {
+    const v = visible();
+    if (e.key === 'Enter' && v.length) {
+      e.preventDefault();
+      pick(v[0].dataset.code);
+    } else if (e.key === 'ArrowDown' && v.length) {
+      e.preventDefault();
+      v[0].focus();
+    }
+  });
+  el.list.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-code]');
+    if (b) pick(b.dataset.code);
+  });
+  el.list.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const v = visible();
+    const i = v.indexOf(document.activeElement);
+    if (e.key === 'ArrowUp' && i <= 0) el.q.focus();
+    else v[Math.min(v.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))]?.focus();
+  });
+  el.dlg.querySelector('[data-close]').addEventListener('click', () => el.dlg.close());
+  // Нажатие мимо окна (по затемнению) закрывает его
+  el.dlg.addEventListener('click', (e) => e.target === el.dlg && el.dlg.close());
 
   // Календарь: выбор дня ставит дату курса или дату сравнения - по переключателю над сеткой
   const calTarget = () => root.querySelector('input[name="cal-target"]:checked')?.value ?? 'main';
@@ -252,10 +332,10 @@ export function initKurs(root) {
       return;
     }
     el.rub.textContent = t.rub(resp.targetAmountRUB);
+    const amt = resp.currencySymbol ? `${resp.currencySymbol}${t.num(resp.sourceAmount)}` : `${t.num(resp.sourceAmount)} ${resp.currency}`;
     el.meta.textContent = (notYet(resp.actualDate, resp.requestedDate) ? t.metaNotYet : t.meta)(
-      resp.currencySymbol,
-      t.num(resp.sourceAmount),
-      t.rate(resp.rate),
+      amt,
+      price(resp, resp.currency),
       resp.actualDate,
       resp.requestedDate,
     );
@@ -273,11 +353,23 @@ export function initKurs(root) {
    */
   const notYet = (actual, date) => actual !== date && checkedIso !== '' && ratePending(parseRuDate(date), parseRuDate(actual), checkedIso);
 
-  function rateLine(r, date) {
+  /**
+   * Курс для показа: за номинал ЦБ, как в его таблице («18,2733 ₽ за 100 тенге»). Три валюты
+   * программы - за единицу, как в программе (старые курсы юаня за 10 юаней - за 1 юань).
+   */
+  const nominalOf = (r, code) => (code in SYMBOLS ? 1 : r.nominal ?? 1);
+  function price(r, code) {
+    const n = nominalOf(r, code);
+    return `${t.rate(n > 1 ? r.nominalRate : r.rate)} ₽${t.per(n, code)}`;
+  }
+
+  /** dailyFrom - с какого дня курс валюты ежедневный (meta.json), если раньше в архиве ежемесячные курсы. */
+  function rateLine(r, date, code, dailyFrom) {
     if (!r.success) return t.err(r.error);
-    const value = t.rate(r.rate);
-    if (r.actualDate === date) return t.rateOn(date, value);
-    return (notYet(r.actualDate, date) ? t.rateNotYet : t.rateFrom)(r.actualDate, date, value);
+    const value = price(r, code);
+    const monthly = dailyFrom && parseRuDate(r.actualDate) < dailyFrom ? t.monthly(isoToRu(dailyFrom)) : '';
+    if (r.actualDate === date) return t.rateOn(date, value) + monthly;
+    return (notYet(r.actualDate, date) ? t.rateNotYet : t.rateFrom)(r.actualDate, date, value) + monthly;
   }
 
   /** share: в ссылке на расчёт дата есть всегда, иначе завтра по ней откроется другой курс. */
@@ -299,7 +391,7 @@ export function initKurs(root) {
     // Пока идёт расчёт для нового ввода, прежний результат нельзя скопировать или отправить ссылкой
     el.copy.disabled = el.share.disabled = true;
     el.result.classList.add('pending');
-    el.suffix.textContent = SYMBOLS[currency()];
+    el.suffix.textContent = SYMBOLS[currency()] ?? currency();
     const cur = currency();
     const date = validDate(el.date);
     const refRaw = el.ref.value.trim();
@@ -330,19 +422,23 @@ export function initKurs(root) {
         ref ? backend.GetRate(cur, ref) : null,
       ]);
       if (id !== seq) return;
-      checkedIso = (await backend.meta()).checked.slice(0, 10); // RFC 3339 по Москве: первые 10 знаков - дата МСК
+      const m = await backend.meta();
+      checkedIso = m.checked.slice(0, 10); // RFC 3339 по Москве: первые 10 знаков - дата МСК
       if (id !== seq) return;
+      const dailyFrom = m.currencies.find((c) => c.code === cur)?.daily_from;
       el.retry.hidden = true;
-      el.rate.textContent = main ? rateLine(main, date) : dateBad;
-      el.refRate.textContent = refR ? rateLine(refR, ref) : refBad;
+      el.rate.textContent = main ? rateLine(main, date, cur, dailyFrom) : dateBad;
+      el.refRate.textContent = refR ? rateLine(refR, ref, cur, dailyFrom) : refBad;
       el.rate.classList.toggle('bad', Boolean(dateBad) || main?.success === false);
       el.refRate.classList.toggle('bad', Boolean(refBad) || refR?.success === false);
 
-      const cmp = main?.success && refR?.success ? compareExact(main.rate, refR.rate) : null;
+      // Разница курсов - за тот же номинал, что у курса на основную дату
+      const n = main?.success ? nominalOf(main, cur) : 1;
+      const cmp = main?.success && refR?.success ? compareExact(main.rate * n, refR.rate * n) : null;
       el.rateCmp.hidden = !cmp || ref === date;
       if (cmp) {
         el.rateCmp.className = `cmp ${cmp.direction === 'equal' ? 'eq' : cmp.direction}`;
-        el.rateCmp.textContent = t.rateCmp(cmp.direction, t.rate(cmp.diff), t.pct(cmp.percent), ref);
+        el.rateCmp.textContent = t.rateCmp(cmp.direction, `${t.rate(cmp.diff)} ₽${t.per(n, cur)}`, t.pct(cmp.percent), ref);
       }
 
       if (!amount || !date || !main?.success) {
@@ -393,7 +489,7 @@ export function initKurs(root) {
   // Начальные значения: из адреса (ссылка на расчёт) или сегодняшняя дата
   const q = new URLSearchParams(location.search);
   const qCur = q.get('cur')?.toUpperCase();
-  for (const c of el.curs) c.checked = c.value === (qCur && qCur in SYMBOLS && qCur !== 'RUB' ? qCur : defaultCur);
+  setCurrency(qCur && CUR.has(qCur) ? qCur : defaultCur);
   const qSum = Number(q.get('sum'));
   if (qSum > 0 && Number.isFinite(qSum)) {
     // Ровно три знака после разделителя parseAmount читает как тысячи (1,234 -> 1234): дописываем ноль
@@ -408,7 +504,11 @@ export function initKurs(root) {
     el.refBox.open = true;
   }
 
-  for (const c of el.curs) c.addEventListener('change', recalc);
+  for (const c of el.curs)
+    c.addEventListener('change', () => {
+      el.other.setAttribute('aria-pressed', 'false');
+      recalc();
+    });
   el.sum.addEventListener('input', recalc);
   bindDateMask(el.date, recalc);
   bindDateMask(el.ref, recalc);
