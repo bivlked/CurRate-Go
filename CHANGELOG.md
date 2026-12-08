@@ -10,6 +10,17 @@
 
 ---
 
+## [2.5.1] - 2026-12-08
+
+### Изменено (Changed)
+- В окне «О программе» вместо кнопки «Послать звезду!» теперь кнопка «Поставить звезду на GitHub»: она открывает страницу репозитория в браузере, как ссылки на сайт и на новую версию
+- Программа ходит в сеть только за курсами к ЦБ РФ (`www.cbr.ru`). Если в Windows настроен сценарий прокси или его автоопределение, сценарий загружает сама Windows. Файл `%APPDATA%\CurRate\user.json`, который создавала прежняя кнопка, программа больше не использует, его можно удалить
+
+### Безопасность (Security)
+- Убрана кнопка «Послать звезду!» и отправка сообщений в Telegram. В exe больше нет токена бота, релизная сборка его не получает
+
+---
+
 ## [2.5.0] - 2026-12-08
 
 ### Добавлено (Added)
@@ -686,7 +697,8 @@
 - `Исправлено` (Fixed) - исправления ошибок
 - `Безопасность` (Security) - исправления уязвимостей
 
-[Unreleased]: https://github.com/bivlked/CurRate-Go/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/bivlked/CurRate-Go/compare/v2.5.1...HEAD
+[2.5.1]: https://github.com/bivlked/CurRate-Go/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/bivlked/CurRate-Go/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/bivlked/CurRate-Go/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/bivlked/CurRate-Go/compare/v2.2.0...v2.3.0

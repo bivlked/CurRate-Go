@@ -64,7 +64,7 @@ func TestBypassed(t *testing.T) {
 		{"маска адресов", "10.1.2.3", "10.*;192.168.*", true},
 		{"<local>: имя без точки", "intranet", "<local>", true},
 		{"<local>: имя с точкой", "www.cbr.ru", "<local>", false},
-		{"исключение со схемой и портом", "api.telegram.org", "https://*.telegram.org:443", true},
+		{"исключение со схемой и портом", "api.example.com", "https://*.example.com:443", true},
 		{"маска в середине", "a.mid.b", "a.*.b", true},
 		{"пустой список", "www.cbr.ru", "", false},
 	}

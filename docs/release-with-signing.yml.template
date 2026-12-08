@@ -86,14 +86,9 @@ jobs:
           go install "github.com/wailsapp/wails/v2/cmd/wails@$v"
 
       - name: Build
-        # Путь в -X обязан совпадать с module path из go.mod (lowercase),
-        # иначе линкер молча не внедрит токены
         shell: pwsh
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          wails build -clean -ldflags "-s -w -X 'github.com/bivlked/currate-go/internal/telegram.botToken=$env:TELEGRAM_BOT_TOKEN' -X 'github.com/bivlked/currate-go/internal/telegram.chatID=$env:TELEGRAM_CHAT_ID'"
+          wails build -clean -ldflags "-s -w"
 
       - name: Upload unsigned artifact
         id: upload

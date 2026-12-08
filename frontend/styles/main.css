@@ -877,7 +877,9 @@ input.control.amount-input {
   margin: 0 0 var(--spacing-md) 0;
 }
 
-.send-star-btn {
+/* Ссылка на репозиторий в виде основной кнопки */
+.about-star-link {
+  text-decoration: none;
   height: var(--control-h-lg);
   padding: 0 var(--spacing-lg);
   font-size: var(--font-size-base);
@@ -898,18 +900,6 @@ input.control.amount-input {
     background: Highlight;
     border-color: Highlight;
   }
-}
-
-/* Ошибка отправки звезды в самом окне «О программе». Пустая область
-   остаётся в дереве (иначе диктор её не услышит), но места не занимает */
-.about-status {
-  margin: var(--spacing-sm) 0 0;
-  font-size: var(--font-size-sm);
-  color: var(--error-color);
-}
-
-.about-status:empty {
-  margin: 0;
 }
 
 /* Прокрутка к результату оставляет место над строкой состояния */

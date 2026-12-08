@@ -38,11 +38,11 @@ func TestProxyFromScript_LocalPAC(t *testing.T) {
 		t.Errorf("прокси для www.cbr.ru = %q (строка WinHTTP %q), ожидался 127.0.0.1:3128", got, p)
 	}
 
-	p, _, err = proxyFromScript("https://api.telegram.org/", false, srv.URL+"/proxy.pac")
+	p, _, err = proxyFromScript("https://www.example.com/", false, srv.URL+"/proxy.pac")
 	if err != nil {
 		t.Fatalf("proxyFromScript: %v", err)
 	}
 	if p != "" {
-		t.Errorf("для api.telegram.org сценарий велел напрямую, а WinHTTP вернул %q", p)
+		t.Errorf("для www.example.com сценарий велел напрямую, а WinHTTP вернул %q", p)
 	}
 }

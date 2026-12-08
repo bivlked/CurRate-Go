@@ -95,9 +95,11 @@ The official CBR rate is not a buy or sell rate. Banks set their own. The CBR ra
 
 No. Rates come from the CBR website. Rates already fetched are kept until you close the app, for 24 hours at most.
 
-### What does the «Послать звезду!» (Send a star) button send?
+### Does the app send anything about me?
 
-Only when you press it, and only to me in Telegram: the app version, a random ID and the time. The ID is created on the first press and stored in `%APPDATA%\CurRate\user.json`. Apart from this and the CBR rate requests, the app sends nothing anywhere.
+No. The app goes online only for CBR rates, to `www.cbr.ru`. If Windows is set up with a proxy script (PAC) or proxy auto-detection, Windows itself loads that script from your network so the app knows which proxy to use. The «Поставить звезду на GitHub» (Star on GitHub) button in the About window only opens the repository page in your browser.
+
+Up to and including v2.5.0, the About window had a «Послать звезду!» (Send a star) button that sent me a Telegram message. I removed it, so now the app talks only to the Bank of Russia. The app no longer uses the `%APPDATA%\CurRate\user.json` file it created, you can delete it.
 
 ## Verify the file
 
@@ -141,4 +143,4 @@ Ivan Bondarev ([@bivlked](https://github.com/bivlked)). MIT [license](LICENSE).
 
 This is the Go version of my [CurRate in Python](https://github.com/bivlked/CurRate). Exchange rates are provided by the [Bank of Russia](https://www.cbr.ru/development/sxml/), the window runs on [Wails](https://v2.wails.io/).
 
-If the app is useful to you, star the repository or press «Послать звезду!» in the About window (F1).
+If the app is useful to you, star the repository, here or with the «Поставить звезду на GitHub» button in the About window (F1).

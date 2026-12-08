@@ -393,21 +393,6 @@ func TestApp_GetRate_RUBFutureDate(t *testing.T) {
 	}
 }
 
-// В тестовой сборке токены не внедрены: SendStar сразу отвечает понятной
-// ошибкой и не ходит в сеть
-func TestApp_SendStar_NotConfigured(t *testing.T) {
-	app := NewApp(createTestConverter(nil))
-
-	result := app.SendStar()
-
-	if result.Success {
-		t.Fatal("SendStar() Success = true без токенов")
-	}
-	if result.Error != "Функция доступна только в release-версии приложения." {
-		t.Errorf("SendStar() Error = %q", result.Error)
-	}
-}
-
 func TestApp_GetRate_InvalidCurrency(t *testing.T) {
 	date := time.Date(2024, 1, 15, 0, 0, 0, 0, time.UTC)
 	rateData := &models.RateData{

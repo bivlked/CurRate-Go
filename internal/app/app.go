@@ -9,11 +9,10 @@ import (
 	"github.com/bivlked/currate-go/internal/converter"
 	"github.com/bivlked/currate-go/internal/models"
 	"github.com/bivlked/currate-go/internal/parser"
-	"github.com/bivlked/currate-go/internal/telegram"
 )
 
 // AppVersion - версия приложения
-const AppVersion = "2.5.0"
+const AppVersion = "2.5.1"
 
 // App - основной backend для GUI приложения
 // Предоставляет методы для взаимодействия с frontend через Wails bindings
@@ -257,58 +256,5 @@ func translateError(err error) string {
 	default:
 		// Технический текст (часто на английском) пользователю не показываем
 		return "Произошла ошибка при выполнении операции. Попробуйте еще раз."
-	}
-}
-
-// SendStarResponse - ответ на отправку звезды
-type SendStarResponse struct {
-	Success bool   `json:"success"`
-	Error   string `json:"error"`
-}
-
-// Зависимости SendStar вынесены в переменные, чтобы тесты подменяли их
-// без настоящих токенов, файла в %APPDATA% и запросов в Telegram
-var (
-	starConfigured = telegram.IsConfigured
-	starUserID     = telegram.GetOrCreateUserID
-	starSend       = func(ctx context.Context, userID, appVersion string) error {
-		return telegram.NewClient().SendStar(ctx, userID, appVersion)
-	}
-)
-
-// SendStar отправляет звезду в Telegram бот автора
-func (a *App) SendStar() SendStarResponse {
-	// Проверяем наличие Telegram-токенов (внедряются через ldflags при release-сборке)
-	if !starConfigured() {
-		return SendStarResponse{
-			Success: false,
-			Error:   "Функция доступна только в release-версии приложения.",
-		}
-	}
-
-	// Получаем или создаем уникальный ID пользователя
-	userID, err := starUserID()
-	if err != nil {
-		return SendStarResponse{
-			Success: false,
-			Error:   "Не удалось получить ID пользователя.",
-		}
-	}
-
-	// Отправляем уведомление
-	ctx := a.ctx
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	err = starSend(ctx, userID, AppVersion)
-	if err != nil {
-		return SendStarResponse{
-			Success: false,
-			Error:   "Не удалось отправить звезду. Проверьте подключение к интернету.",
-		}
-	}
-
-	return SendStarResponse{
-		Success: true,
 	}
 }

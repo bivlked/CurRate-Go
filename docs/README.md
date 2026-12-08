@@ -12,9 +12,9 @@ CurRate-Go («Курсы валют», на логотипе «КурВа!») - 
 
 | Документ | О чём |
 |----------|-------|
-| [development.md](development.md) | Окружение, сборка, сборка с кнопкой звезды, CI, выпуск релиза, отладка |
+| [development.md](development.md) | Окружение, сборка, CI, выпуск релиза, отладка |
 | [architecture.md](architecture.md) | Пакеты, поток конвертации, курс на выходные, кэш, сеть, округление денег, окно и его меню |
-| [api.md](api.md) | Методы Go для JavaScript: `Convert`, `GetRate`, `SendStar`, все поля и тексты ошибок; событие `about:open` |
+| [api.md](api.md) | Методы Go для JavaScript: `Convert`, `GetRate`, все поля и тексты ошибок; событие `about:open` |
 | [testing.md](testing.md) | Как запускать тесты, что они проверяют, покрытие, бенчмарки |
 | [code-signing.md](code-signing.md) | SHA256, аттестация сборки, план подписи через SignPath |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | Как предложить изменение |
