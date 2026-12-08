@@ -4,8 +4,10 @@ import type { Lang } from '../i18n';
 
 interface Props {
   lang?: Lang;
+  // Свои вопросы страницы; по умолчанию - вопросы главной.
+  items?: { q: string; a: string }[];
 }
-const { lang = 'ru' } = Astro.props;
+const { lang = 'ru', items = faq[lang] } = Astro.props;
 const h2 = { ru: 'Частые вопросы', en: 'FAQ' }[lang];
 ---
 
@@ -13,7 +15,7 @@ const h2 = { ru: 'Частые вопросы', en: 'FAQ' }[lang];
   <h2 id="faq-h">{h2}</h2>
   <div class="list">
     {
-      faq[lang].map((f) => (
+      items.map((f) => (
         <details>
           <summary>{f.q}</summary>
           <p>{f.a}</p>

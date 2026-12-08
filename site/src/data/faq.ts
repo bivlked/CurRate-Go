@@ -67,3 +67,43 @@ export const faq: Record<Lang, { q: string; a: string }[]> = {
     },
   ],
 };
+
+// Вопросы страницы пересчёта /kurs/ и /en/rates/: видимый блок и разметка FAQPage.
+export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
+  ru: [
+    {
+      q: 'Какой курс действует в выходные и праздники?',
+      a: 'Последний установленный перед ними. Например, курс, который ЦБ устанавливает в пятницу, действует в субботу, воскресенье и понедельник. Страница пишет, за какое число взят курс: «курс фактически за 11.01.2025 (запрошено 12.01.2025)».',
+    },
+    {
+      q: 'За какие годы есть курсы?',
+      a: 'Доллар - с 1 июля 1992 года, евро - с 1 января 1999 года, юань - с 11 мая 2006 года, когда ЦБ начал устанавливать его курс ежедневно. Курсы до 1998 года - в рублях до деноминации: 5960 рублей за доллар 30 декабря 1997 года равны 5,96 нынешнего рубля.',
+    },
+    {
+      q: 'Откуда берутся курсы и как часто обновляются?',
+      a: 'С сайта Банка России. Архив курсов на сайте обновляется пять раз в день, внизу калькулятора видно время последнего обновления. Курс на завтра ЦБ устанавливает днём, а посчитать можно на сегодня и любую прошлую дату.',
+    },
+    {
+      q: 'Совпадёт ли результат с программой для Windows?',
+      a: 'Да, до копейки: страница считает тем же способом и округляет так же. Строка, которую копирует кнопка «Копировать», такая же, как в программе.',
+    },
+  ],
+  en: [
+    {
+      q: 'Which rate applies on weekends and holidays?',
+      a: 'The last one set before them. For example, the rate the Bank of Russia sets on Friday applies on Saturday, Sunday and Monday. The page says which date the rate was set for: «rate set for 11.01.2025 (you asked for 12.01.2025)».',
+    },
+    {
+      q: 'Which years are covered?',
+      a: 'The US dollar from 1 July 1992, the euro from 1 January 1999, the Chinese yuan from 11 May 2006, when the Bank of Russia started setting its rate daily. Rates before 1998 are in pre-redenomination rubles: 5,960 rubles per dollar on 30 December 1997 equal 5.96 of today’s rubles.',
+    },
+    {
+      q: 'Where do the rates come from and how often are they updated?',
+      a: 'From the Bank of Russia website. The rates archive on this site is updated five times a day; the time of the last update is shown under the calculator. The Bank of Russia sets tomorrow’s rate during the day, and you can convert for today and any past date.',
+    },
+    {
+      q: 'Will the result match the Windows app?',
+      a: 'Yes, to the kopeck: the page calculates and rounds the same way.',
+    },
+  ],
+};
