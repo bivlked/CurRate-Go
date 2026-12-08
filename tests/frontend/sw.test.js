@@ -25,7 +25,9 @@ function fakeCaches() {
     const m = store.get(name);
     return {
       match: async (key) => m.get(abs(key))?.clone(),
+      keys: async () => [...m.keys()].map((url) => ({ url })),
       put: async (key, r) => {
+        if (net.quota) throw new DOMException('quota', 'QuotaExceededError');
         m.set(abs(key), r);
       },
       addAll: async (list) => {
@@ -82,6 +84,7 @@ function load({ precache = ['/kurs/', '/en/rates/', '/_astro/app.js', '/favicon.
   }
   net.offline = false;
   net.hang = false;
+  net.quota = false;
   net.calls = [];
   const c = fakeCaches();
   const handlers = {};
@@ -248,4 +251,43 @@ test('SW не трогает чужие адреса, не-GET, Range, файл�
   assert.equal((await sw.request('/rates/v1/meta.json', { headers: { range: 'bytes=0-1' } })).handled, false);
   assert.equal((await sw.request('/download/CurRate-Setup.exe', { mode: 'navigate' })).handled, false);
   assert.equal((await sw.request('/robots.txt')).handled, false);
+});
+
+test('новый meta.json перекачивает и сохранённые файлы прошлого года других валют (стык лет)', async () => {
+  const sw = load();
+  await sw.lifecycle('install');
+  await sw.request(`/rates/v1/KZT/${Y - 1}.json`); // считали по тенге за прошлый год - файл сохранён
+  net.files[`${ORIGIN}/rates/v1/KZT/${Y - 1}.json`] = '{"code":"KZT","full":true}'; // год дописан до 31.12
+  net.files[`${ORIGIN}/rates/v1/meta.json`] = META('c2');
+  await sw.request('/rates/v1/meta.json');
+  net.offline = true;
+  assert.equal((await sw.request(`/rates/v1/KZT/${Y - 1}.json`)).text, '{"code":"KZT","full":true}');
+  assert.ok(!sw.cached('curva-rates-v1').includes(`${ORIGIN}/rates/v1/KZT/${Y - 2}.json`), 'старые годы не трогаются');
+});
+
+test('сбой части прогрева: метка не ставится, тот же meta.json пробует снова', async () => {
+  const sw = load();
+  net.files[`${ORIGIN}/rates/v1/EUR/${Y}.json`] = () => res('unavailable', { status: 503 });
+  await sw.lifecycle('install');
+  assert.ok(!sw.cached('curva-rates-v1').includes(`${ORIGIN}/rates/v1/warmed`));
+  net.files[`${ORIGIN}/rates/v1/EUR/${Y}.json`] = '{"code":"EUR","back":true}';
+  await sw.request('/rates/v1/meta.json');
+  assert.ok(sw.cached('curva-rates-v1').includes(`${ORIGIN}/rates/v1/warmed`));
+  net.offline = true;
+  assert.equal((await sw.request(`/rates/v1/EUR/${Y}.json`)).text, '{"code":"EUR","back":true}');
+});
+
+test('кэш не принимает запись (нет места): страница всё равно получает свежий ответ сети', async () => {
+  const sw = load();
+  net.quota = true;
+  const r = await sw.request(`/rates/v1/KZT/${Y}.json`);
+  assert.equal(r.text, `{"code":"KZT","year":${Y}}`);
+});
+
+// timeout: без ограничения установки тест не упал бы, а повис
+test('установка не ждёт зависший архив курсов: страницы сохранены, SW встаёт', { timeout: 2000 }, async () => {
+  const sw = load();
+  net.files[`${ORIGIN}/rates/v1/meta.json`] = () => new Promise(() => {});
+  await sw.lifecycle('install');
+  assert.equal(sw.cached('curva-t1').length, 4);
 });

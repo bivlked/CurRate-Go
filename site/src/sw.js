@@ -6,6 +6,7 @@
 const PAGES = `curva-${VERSION}`; // страницы и файлы /_astro/ этой сборки сайта
 const RATES = 'curva-rates-v1'; // архив курсов: общий для всех сборок, переживает обновления
 const TIMEOUT_MS = 4000; // столько ждём сеть, прежде чем отдать сохранённую копию
+const WARM_WAIT_MS = 10000; // столько установка ждёт курсы: страницы уже сохранены, курсы докачаются позже
 const WARM = ['USD', 'EUR', 'CNY']; // курсы этих валют за текущий и прошлый год сохраняются сразу
 const META = new URL('/rates/v1/meta.json', self.location.origin).href;
 const WARMED = new URL('/rates/v1/warmed', self.location.origin).href; // метка: для какого meta.checked сохранены WARM
@@ -14,10 +15,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       await (await caches.open(PAGES)).addAll(PRECACHE);
-      // Курсы - по возможности: без них страницы всё равно сохранены, остальное доберётся при пересчётах
-      await fetch(META)
+      // Курсы - по возможности и не дольше WARM_WAIT_MS: без них страницы всё равно сохранены
+      const rates = fetch(META)
         .then((res) => (res.ok ? store(RATES, META, res).then((r) => warm(r.clone())) : null))
         .catch(() => {});
+      await Promise.race([rates, new Promise((resolve) => setTimeout(resolve, WARM_WAIT_MS))]);
     })(),
   );
 });
@@ -59,8 +61,13 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+/** Сохраняет копию ответа; не вышло (нет места) - ответ сети всё равно отдаётся странице. */
 async function store(cacheName, key, res) {
-  await (await caches.open(cacheName)).put(key, res.clone());
+  try {
+    await (await caches.open(cacheName)).put(key, res.clone());
+  } catch (e) {
+    console.warn('sw: не сохранено', key, e);
+  }
   return res;
 }
 
@@ -88,21 +95,30 @@ async function networkFirst(net, cacheName, key) {
   }
 }
 
-/** Курсы WARM за текущий и прошлый год под meta.json из res; для того же meta.checked второй раз не качаем. */
+/**
+ * Под новый meta.json из res: курсы WARM за текущий и прошлый год и все уже сохранённые файлы этих лет
+ * (валюты, по которым считали) - мимо кэша браузера, чтобы без сети они не отстали от meta.json.
+ * Файл прошлого года дописывается до 31 декабря: сохранённый в декабре в январе уже неполный.
+ * Метка WARMED ставится, только когда сохранено всё; для того же meta.checked второй раз не качаем.
+ */
 async function warm(res) {
   const meta = await res.json();
   const cache = await caches.open(RATES);
   const done = await cache.match(WARMED);
   if (done && (await done.text()) === meta.checked) return;
   const y = new Date().getFullYear();
-  const files = meta.currencies
-    .filter((c) => WARM.includes(c.code))
-    .flatMap((c) => [y - 1, y].filter((x) => c.years.includes(x)).map((x) => new URL(`/rates/v1/${c.code}/${x}.json`, META).href));
+  const recent = (u) => Number(u.match(/\/(\d{4})\.json$/)?.[1]) >= y - 1;
+  const files = new Set(
+    meta.currencies
+      .filter((c) => WARM.includes(c.code))
+      .flatMap((c) => [y - 1, y].filter((x) => c.years.includes(x)).map((x) => new URL(`/rates/v1/${c.code}/${x}.json`, META).href)),
+  );
+  for (const req of await cache.keys()) if (recent(req.url)) files.add(req.url);
   await Promise.all(
-    files.map(async (f) => {
-      // мимо кэша браузера: файл, взятый из него, мог быть старше meta.json
+    [...files].map(async (f) => {
       const r = await fetch(f, { cache: 'no-cache' });
-      if (r.ok) await cache.put(f, r);
+      if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
+      await cache.put(f, r);
     }),
   );
   await cache.put(WARMED, new Response(meta.checked));
