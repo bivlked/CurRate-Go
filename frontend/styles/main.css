@@ -4,12 +4,17 @@
   /* Размеры приложения */
   --app-width: 360px; /* ширина страницы внутри окна Wails (окно 376 px с рамкой) */
 
+  /* Светлая и тёмная тема по настройке Windows (prefers-color-scheme):
+     поля, полосы прокрутки и диалоги WebView2 рисуются в той же теме */
+  color-scheme: light dark;
+
   /* Основные цвета */
   --primary-color: #0078d4;
   --primary-hover: #106ebe;
   --primary-active: #005a9e;
   --primary-border: #005a9e;
   --primary-light: #e3f2fd;
+  --on-primary: #ffffff; /* текст на синей заливке */
   /* Синий для мелкого текста на сером: #0078d4 на #f2f2f2 давал 4.0:1, нужно 4.5 */
   --primary-text: #0067b8;
   /* Низ градиента основных кнопок: белый текст на всём градиенте не ниже 4.5:1 */
@@ -35,6 +40,8 @@
   /* Weekend: #d32f2f на розовом давал 4.35:1, нужно 4.5 */
   --weekend-color: #c62828;
   --weekend-bg: #ffebee;
+  --weekend-selected-bg: #c62828;     /* выбранный выходной, белый текст 5.6:1 */
+  --weekend-selected-border: #b71c1c;
 
   /* Фоны */
   --bg-primary: #ffffff;
@@ -57,6 +64,19 @@
   --border-color: #e1dfdd;   /* карточки и разделители */
   --border-control: #c8c6c4; /* поля, плашки, вторичные кнопки - чётче карточек */
   --border-input-bottom: #8a8886; /* нижняя граница полей ввода, как в Windows 11: 3.5:1 */
+  --border-hover: #a19f9d;
+  --error-ring: rgba(211, 47, 47, 0.18);
+
+  /* Вторичные кнопки и переключатель валюты */
+  --btn-secondary-top: #ffffff;
+  --btn-secondary-bottom: #f7f7f7;
+  --btn-secondary-hover: #f3f3f3;
+  --segmented-hover: rgba(0, 0, 0, 0.05);
+
+  /* Затемнение под окном «О программе» и тень логотипа */
+  --backdrop: rgba(0, 0, 0, 0.5);
+  --logo-shadow: drop-shadow(0 2px 4px rgba(74, 42, 22, 0.25));
+  --logo-outline: none; /* логотип на стартовом экране: в светлой теме без обводки */
   --border-focus: #0078d4;
   --border-error: #d32f2f;
 
@@ -68,7 +88,8 @@
   --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.06);
 
   /* Типографика */
-  --font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Roboto", "Helvetica Neue", Arial, sans-serif;
+  /* Segoe UI Variable - шрифт Windows 11, на Windows 10 его нет и берётся Segoe UI */
+  --font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Roboto", "Helvetica Neue", Arial, sans-serif;
   --font-size-xs: 12px;
   --font-size-sm: 13px;
   --font-size-base: 14px;
@@ -100,6 +121,79 @@
   /* Колонки строк с датами: поле, плашка курса, кнопка */
   --date-col: 92px;
   --btn-col: 82px;
+}
+
+/* Тёмная тема Windows (Параметры - Персонализация - Цвета - «Тёмный»).
+   Цвета близки к тёмной теме Windows 11, контраст текста не ниже 4.5:1 */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary-light: #1f3a52;
+    --primary-text: #60cdff;
+    --focus-color: #60cdff;
+
+    --ref-color: #6ccb5f;
+    --up-color: #ff99a4;
+    --down-color: #60cdff;
+
+    --success-color: #6ccb5f;
+    --success-bg: #1f3322;
+    --success-border: rgba(108, 203, 95, 0.35);
+    --error-color: #ff99a4;
+
+    --weekend-color: #ff99a4;
+    --weekend-bg: #3d2326;
+    --weekend-selected-border: #e57373;
+
+    --bg-primary: #202020;
+    --bg-secondary: #2b2b2b;
+    --bg-tertiary: #3a3a3a;
+    --surface-0: #1c1c1c;
+    --surface-1: #2b2b2b;
+    --surface-2: #333333;
+
+    --text-primary: #f3f3f3;
+    --text-secondary: #c8c8c8;
+    --text-disabled: #7a7a7a;
+    --text-placeholder: #a0a0a0;
+    --warning-color: #fce100;
+
+    --border-color: #3a3a3a;
+    --border-control: #4d4d4d;
+    --border-input-bottom: #9a9a9a;
+    --border-hover: #6e6e6e;
+    --border-focus: #60cdff;
+    --border-error: #ff99a4;
+    --error-ring: rgba(255, 153, 164, 0.2);
+
+    --btn-secondary-top: #3a3a3a;
+    --btn-secondary-bottom: #333333;
+    --btn-secondary-hover: #424242;
+    --segmented-hover: rgba(255, 255, 255, 0.06);
+
+    --backdrop: rgba(0, 0, 0, 0.6);
+    /* Тёмно-коричневая надпись логотипа на тёмном фоне не читалась:
+       светлая обводка, как у наклейки */
+    --logo-outline: drop-shadow(1px 0 0 #f3f3f3) drop-shadow(-1px 0 0 #f3f3f3)
+      drop-shadow(0 1px 0 #f3f3f3) drop-shadow(0 -1px 0 #f3f3f3);
+    --logo-shadow: var(--logo-outline);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.5);
+    --shadow-btn: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --shadow-inset: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* «Эффекты анимации» выключены в Windows: без плавных переходов и появления окна */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 * {
@@ -196,7 +290,7 @@ input.control::placeholder {
 }
 
 input.control:hover {
-  border-color: #a19f9d;
+  border-color: var(--border-hover);
   border-bottom-color: var(--border-input-bottom);
 }
 
@@ -211,7 +305,7 @@ input.control:focus {
 
 input.control.error {
   border-color: var(--border-error);
-  box-shadow: 0 0 0 3px rgba(211, 47, 47, 0.18);
+  box-shadow: 0 0 0 3px var(--error-ring);
 }
 
 /* ===== Кнопки ===== */
@@ -235,7 +329,7 @@ input.control.error {
 /* Основная (синяя): рамка того же тона и мягкий градиент. Тёмная рамка #333
    и сдвиг transform при наведении давали «ступенчатые» края на скруглении */
 .btn-primary {
-  color: #ffffff;
+  color: var(--on-primary);
   background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-gradient-end) 100%);
   border: 1px solid var(--primary-border);
   box-shadow: var(--shadow-btn);
@@ -253,14 +347,14 @@ input.control.error {
 /* Вторичная (белая) */
 .btn-secondary {
   color: var(--text-primary);
-  background: linear-gradient(180deg, #ffffff 0%, #f7f7f7 100%);
+  background: linear-gradient(180deg, var(--btn-secondary-top) 0%, var(--btn-secondary-bottom) 100%);
   border: 1px solid var(--border-control);
   box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover {
-  background: #f3f3f3;
-  border-color: #a19f9d;
+  background: var(--btn-secondary-hover);
+  border-color: var(--border-hover);
 }
 
 .btn-secondary:active {
@@ -337,11 +431,11 @@ input.control.error {
 }
 
 .segmented-option:hover .segmented-text {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--segmented-hover);
 }
 
 .segmented-option input[type="radio"]:checked + .segmented-text {
-  color: #ffffff;
+  color: var(--on-primary);
   background: linear-gradient(180deg, var(--primary-color) 0%, var(--primary-gradient-end) 100%);
   border-color: var(--primary-border);
   box-shadow: var(--shadow-btn);
@@ -516,6 +610,7 @@ input.control.amount-input {
 
 
 .start-logo img {
+  filter: var(--logo-outline);
   height: 100%;
   width: auto;
   max-width: 100%;
@@ -648,7 +743,7 @@ input.control.amount-input {
 }
 
 .about-modal::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--backdrop);
   backdrop-filter: blur(2px);
 }
 
@@ -705,7 +800,7 @@ input.control.amount-input {
 .about-icon img {
   display: block;
   margin: 0 auto;
-  filter: drop-shadow(0 2px 4px rgba(74, 42, 22, 0.25));
+  filter: var(--logo-shadow);
 }
 
 .about-title {
@@ -749,7 +844,7 @@ input.control.amount-input {
 }
 
 .about-link {
-  color: var(--primary-color);
+  color: var(--primary-text);
   text-decoration: none;
   transition: color 0.15s ease;
 }
