@@ -2,7 +2,7 @@
 // (frontend/scripts/utils.js), расчёт - rates-core.js через web-backend.js, ответы той же
 // формы, что у программы. Пересчёт идёт сразу при вводе, без кнопки.
 import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat } from '../../../frontend/scripts/utils.js';
-import { FIRST_RATE_DATE, MESSAGES, formatNumber, isoToRu, parseRuDate, SYMBOLS } from './rates-core.js';
+import { FIRST_RATE_DATE, MESSAGES, addDays, formatNumber, isoToRu, parseRuDate, ratePending, SYMBOLS } from './rates-core.js';
 import { createWebBackend, todayIso } from './web-backend.js';
 import { createCalendar } from './calendar.js';
 
@@ -13,7 +13,9 @@ const EN_ERRORS = {
   [MESSAGES.invalidAmount]: 'The amount must be a positive number',
   [MESSAGES.amountTooSmall]: 'The amount must be at least 0.01',
   [MESSAGES.amountTooLarge]: 'The amount is too large',
-  [MESSAGES.dateInFuture]: 'The date cannot be in the future',
+  [MESSAGES.dateInFuture]: 'The date cannot be later than tomorrow',
+  [MESSAGES.ratePending]:
+    'The Bank of Russia has not set tomorrow’s rate yet, or it has not reached this site’s archive. It usually appears in the second half of the working day',
   [MESSAGES.noRates]: 'The Bank of Russia set no rates for this date',
   [MESSAGES.rateNotFound]: 'The Bank of Russia set no rate for this currency on this date',
 };
@@ -103,6 +105,9 @@ const TEXT = {
 
 const $ = (root, sel) => root.querySelector(sel);
 
+/** Последний день, который можно выбрать: завтра, как в программе (курс на завтра ЦБ ставит днём раньше). */
+const lastDay = () => addDays(todayIso(), 1);
+
 /** Маска даты ДД.ММ.ГГГГ как в программе: фильтр цифр по позиции, автоточки, разбор вставки. */
 function bindDateMask(input, onChange) {
   input.addEventListener('keydown', (e) => {
@@ -135,7 +140,7 @@ function bindPicker(picker, input, onChange) {
   const sync = () => {
     const iso = parseRuDate(input.value);
     picker.value = iso ?? '';
-    picker.max = todayIso();
+    picker.max = lastDay();
   };
   picker.addEventListener('focus', sync);
   picker.addEventListener('click', () => {
@@ -208,6 +213,7 @@ export function initKurs(root) {
     lang,
     min: FIRST_RATE_DATE,
     today: todayIso,
+    max: lastDay,
     onPick(day) {
       const input = calTarget() === 'ref' ? el.ref : el.date;
       if (input === el.ref) el.refBox.open = true;
@@ -219,7 +225,7 @@ export function initKurs(root) {
   for (const r of root.querySelectorAll('input[name="cal-target"]')) r.addEventListener('change', () => r.value === 'ref' && (el.refBox.open = true));
   const validDate = (input) => {
     const v = input.value.trim();
-    return isValidDateFormat(v) && parseRuDate(v) <= todayIso() ? v : null;
+    return isValidDateFormat(v) && parseRuDate(v) <= lastDay() ? v : null;
   };
 
   function say(text, keep = false) {
@@ -261,8 +267,11 @@ export function initKurs(root) {
     }
   }
 
-  /** Курс взят за более раннюю дату, а архив проверяли раньше запрошенной: курс на неё мог выйти позже. */
-  const notYet = (actual, date) => actual !== date && checkedIso !== '' && parseRuDate(date) > checkedIso;
+  /**
+   * Курс взят за более раннюю дату, а после проверки архива ЦБ мог установить курс на запрошенную:
+   * то же правило ratePending, что у программы, только отсчёт от дня проверки архива, а не от сегодня.
+   */
+  const notYet = (actual, date) => actual !== date && checkedIso !== '' && ratePending(parseRuDate(date), parseRuDate(actual), checkedIso);
 
   function rateLine(r, date) {
     if (!r.success) return t.err(r.error);

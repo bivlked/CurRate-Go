@@ -9,6 +9,11 @@ export function todayIso(now = new Date()) {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
+/** Сегодняшняя дата по Москве (UTC+3, без перехода на летнее время): по ней ЦБ устанавливает курс. */
+export function moscowIso(now = new Date()) {
+  return new Date(now.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 /**
  * @param {string} base - адрес архива, например "/rates/v1/"
  * @param {typeof fetch} fetchImpl
@@ -82,12 +87,12 @@ export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetc
       const isos = [isoOf(req.date)];
       if (req.refDate) isos.push(isoOf(req.refDate));
       const records = await recordsFor(req.currency, isos);
-      return convert(req, () => records, todayIso());
+      return convert(req, () => records, todayIso(), moscowIso());
     },
     /** Как App.GetRate(currency, "ДД.ММ.ГГГГ"). */
     async GetRate(currency, date) {
       const records = await recordsFor(currency, [isoOf(date)]);
-      return getRate(currency, date, () => records, todayIso());
+      return getRate(currency, date, () => records, todayIso(), moscowIso());
     },
   };
 }

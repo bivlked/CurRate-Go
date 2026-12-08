@@ -29,7 +29,7 @@ export const faq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Это бесплатно?',
-      a: 'Да. Программа бесплатная, без рекламы и регистрации, с открытым исходным кодом на GitHub под лицензией MIT. Поддерживает доллар США и евро, работает в Windows 10 и 11.',
+      a: 'Да. Программа бесплатная, без рекламы и регистрации, с открытым исходным кодом на GitHub под лицензией MIT. Поддерживает доллар США, евро и китайский юань, работает в Windows 10 и 11.',
     },
   ],
   en: [
@@ -63,7 +63,7 @@ export const faq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Is it free?',
-      a: 'Yes. Free, with no ads and no sign-up, open source on GitHub under the MIT license. It supports US dollars and euros and runs on Windows 10 and 11.',
+      a: 'Yes. Free, with no ads and no sign-up, open source on GitHub under the MIT license. It supports US dollars, euros and Chinese yuan and runs on Windows 10 and 11.',
     },
   ],
 };
@@ -81,7 +81,7 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Откуда берутся курсы и как часто обновляются?',
-      a: 'С сайта Банка России. Архив курсов на сайте обновляется пять раз в день, внизу калькулятора видно время последнего обновления. Курс на завтра ЦБ устанавливает днём, а посчитать можно на сегодня и любую прошлую дату.',
+      a: 'С сайта Банка России. Архив курсов на сайте обновляется пять раз в день, внизу калькулятора видно время последнего обновления. Курс на завтра ЦБ устанавливает во второй половине рабочего дня, и после ближайшего обновления архива его можно выбрать в календаре.',
     },
     {
       q: 'Совпадёт ли результат с программой для Windows?',
@@ -99,7 +99,7 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Where do the rates come from and how often are they updated?',
-      a: 'From the Bank of Russia website. The rates archive on this site is updated five times a day; the time of the last update is shown under the calculator. The Bank of Russia sets tomorrow’s rate during the day, and you can convert for today and any past date.',
+      a: 'From the Bank of Russia website. The rates archive on this site is updated five times a day; the time of the last update is shown under the calculator. The Bank of Russia sets tomorrow’s rate in the second half of the working day, and once the archive picks it up, you can pick tomorrow in the calendar.',
     },
     {
       q: 'Will the result match the Windows app?',
