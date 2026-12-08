@@ -98,5 +98,22 @@ export default defineConfig({
     },
   ],
   i18n: { locales: ['ru', 'en'], defaultLocale: 'ru', routing: { prefixDefaultLocale: false } },
-  integrations: [sitemap({ filter: (p) => !p.endsWith('/404/'), i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } } })],
+  integrations: [
+    sitemap({
+      filter: (p) => !p.endsWith('/404/'),
+      i18n: { defaultLocale: 'ru', locales: { ru: 'ru', en: 'en' } },
+      // Страница пересчёта по-английски живёт по другому адресу (/en/rates/, а не /en/kurs/),
+      // поэтому пару языков для неё задаём сами: автоматика i18n её не находит.
+      serialize(item) {
+        const pair = ['https://curva.info/kurs/', 'https://curva.info/en/rates/'];
+        if (pair.includes(item.url)) {
+          item.links = [
+            { lang: 'ru', url: pair[0] },
+            { lang: 'en', url: pair[1] },
+          ];
+        }
+        return item;
+      },
+    }),
+  ],
 });

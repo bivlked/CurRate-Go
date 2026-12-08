@@ -22,6 +22,8 @@
 
 <sub>или <a href="https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe">CurRate.exe без установки</a> · Windows 10 (22H2) и 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">все файлы релиза</a> · <a href="README.en.md">English</a></sub>
 
+<sub>Сайт программы: <a href="https://curva.info/">curva.info</a> · без установки: <a href="https://curva.info/kurs/">пересчёт по курсу ЦБ онлайн</a> (доллары, евро, юани)</sub>
+
 </div>
 
 <p align="center">
