@@ -19,6 +19,9 @@ const t = {
     ref: 'Сравнить с другой датой',
     refDate: 'Дата для сравнения',
     pickRef: 'Выбрать дату для сравнения в календаре',
+    target: 'Выбор дня ставит',
+    targetMain: 'дату курса',
+    targetRef: 'дату сравнения',
     result: 'В рублях',
     copy: 'Копировать',
     copyTitle: 'Скопировать строку для акта или счёта',
@@ -38,6 +41,9 @@ const t = {
     ref: 'Compare with another date',
     refDate: 'Date to compare with',
     pickRef: 'Pick the date to compare with in the calendar',
+    target: 'Picking a day sets',
+    targetMain: 'the rate date',
+    targetRef: 'the comparison date',
     result: 'In rubles',
     copy: 'Copy',
     copyTitle: 'Copy the result line',
@@ -102,6 +108,15 @@ const calendar =
         <p id="k-rate-cmp" class="cmp" hidden></p>
       </div>
     </details>
+
+    <div class="cal-box">
+      <div class="target" role="radiogroup" aria-label={t.target}>
+        <span aria-hidden="true">{t.target}:</span>
+        <label><input type="radio" name="cal-target" value="main" checked /> <span class="dot sel"></span>{t.targetMain}</label>
+        <label><input type="radio" name="cal-target" value="ref" /> <span class="dot ref"></span>{t.targetRef}</label>
+      </div>
+      <div id="k-cal" class="cal"></div>
+    </div>
   </form>
 
   <div class="card out">
@@ -308,6 +323,139 @@ const calendar =
     color: var(--ink-2);
   }
 
+  /* Календарь: как в программе - выходные розовым, дата курса залита, дата сравнения обведена. */
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 10px;
+  }
+  .target label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  .target input {
+    accent-color: var(--accent);
+    margin: 0;
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+  }
+  .dot.sel {
+    background: var(--btn-2);
+  }
+  .dot.ref {
+    border: 2px solid #1f7a33;
+  }
+  .cal {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px;
+  }
+  .cal :global(.cal-head) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .cal :global(.cal-title) {
+    flex: 1;
+    text-align: center;
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .cal :global(.cal-nav) {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .cal :global(.cal-nav svg) {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--accent-ink);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .cal :global(.cal-nav:disabled) {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .cal :global(.cal-grid) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3px;
+    table-layout: fixed;
+  }
+  .cal :global(th) {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-3);
+    padding: 4px 0;
+    border-radius: 6px;
+  }
+  .cal :global(th.we) {
+    color: #b0281a;
+    background: #fdecea;
+  }
+  .cal :global(td) {
+    padding: 0;
+  }
+  .cal :global(td button) {
+    width: 100%;
+    height: 38px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background: transparent;
+    font: 600 15px var(--font-t);
+    color: var(--ink);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .cal :global(td button.we) {
+    color: #b0281a;
+    background: #fdecea;
+  }
+  .cal :global(td button:hover:not(:disabled)) {
+    border-color: var(--accent);
+  }
+  .cal :global(td button.today) {
+    box-shadow: inset 0 0 0 1px var(--accent-ink);
+  }
+  .cal :global(td button.sel) {
+    background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
+    color: var(--btn-ink);
+    font-weight: 800;
+  }
+  .cal :global(td button.ref) {
+    border-color: #1f7a33;
+    font-weight: 800;
+  }
+  .cal :global(td button:disabled) {
+    color: var(--ink-3);
+    opacity: 0.45;
+    cursor: default;
+  }
+  .cal :global(button:focus-visible) {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 1px;
+  }
+
   .out {
     display: grid;
     gap: 14px;
@@ -388,6 +536,13 @@ const calendar =
     color: #b0281a;
   }
 
+  /* На широком экране результат остаётся на виду, пока выбираешь дни в календаре. */
+  @media (min-width: 901px) {
+    .out {
+      position: sticky;
+      top: 16px;
+    }
+  }
   @media (max-width: 900px) {
     .calc {
       grid-template-columns: minmax(0, 1fr);
