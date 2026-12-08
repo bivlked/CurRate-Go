@@ -5,7 +5,7 @@ import logo from '../assets/logo.png';
 import eur from '../assets/shots/app-result-eur.png';
 import weekend from '../assets/shots/app-result-weekend.png';
 import { APP_VERSION } from '../data/app';
-import type { Lang } from '../i18n';
+import { kurs, type Lang } from '../i18n';
 
 interface Props {
   lang?: Lang;
@@ -21,6 +21,8 @@ const t = {
     mainSub: 'установщик, в пару щелчков',
     exe: 'Без установки',
     exeSub: 'один exe-файл',
+    online: 'Посчитать онлайн',
+    onlineSub: 'в браузере, на телефоне и Mac, с юанем',
     trust: ['Без регистрации', 'Без прав администратора', 'Открытый код'],
     altWeekend: 'Программа: 1500 долларов на воскресенье 29.11.2026, курс ЦБ за субботу 28.11.2026',
     altEur: 'Программа: 2500 евро в рублях по курсу ЦБ на 03.12.2026',
@@ -35,6 +37,8 @@ const t = {
     mainSub: 'installer, two clicks',
     exe: 'No install',
     exeSub: 'a single exe',
+    online: 'Convert online',
+    onlineSub: 'in the browser, on a phone or Mac, with yuan',
     trust: ['No sign-up', 'No admin rights', 'Open source'],
     altWeekend: 'CurRate: 1,500 US dollars for Sunday 29.11.2026 at the Bank of Russia rate set for Saturday 28.11.2026',
     altEur: 'CurRate: 2,500 euros in rubles at the Bank of Russia rate for 03.12.2026',
@@ -56,6 +60,10 @@ const t = {
       </a>
       <a class="btn s" href="/download/CurRate.exe" data-goal="dl-exe"><span>{t.exe}<small>{t.exeSub}</small></span></a>
     </div>
+    <p class="online">
+      <a href={kurs(lang)} data-goal="go-kurs">{t.online} <span aria-hidden="true">→</span></a>
+      <span>{t.onlineSub}</span>
+    </p>
     <ul class="trust">
       {t.trust.map((s) => <li>{s}</li>)}
     </ul>
@@ -122,8 +130,32 @@ const t = {
   .cta {
     display: flex;
     gap: 14px;
-    margin: 34px 0 18px;
+    margin: 34px 0 14px;
     flex-wrap: wrap;
+  }
+  /* Пересчёт онлайн - для тех, у кого нет Windows: кнопка заметная, но тише кнопок скачивания. */
+  .online {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 20px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--ink-3);
+  }
+  .online a {
+    padding: 10px 18px;
+    border: 1.5px solid var(--accent);
+    border-radius: 999px;
+    background: var(--card);
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--accent-ink);
+    transition: transform 0.15s;
+  }
+  .online a:hover {
+    transform: translateY(-2px);
   }
   .btn {
     display: inline-flex;
