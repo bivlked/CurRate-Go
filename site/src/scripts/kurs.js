@@ -232,14 +232,11 @@ export function initKurs(root) {
     if (!radio) {
       radio = el.curX.querySelector('input');
       radio.value = code;
+      // Знак <b> есть в разметке: у созданного из кода элемента не было бы класса
+      // scoped-стилей Astro, и правило для узкого экрана на него не действовало бы
       const span = el.curX.querySelector('span');
-      span.textContent = `${code} `;
-      if (SIGNS[code]) {
-        const b = document.createElement('b');
-        b.setAttribute('aria-hidden', 'true');
-        b.textContent = SIGNS[code];
-        span.append(b);
-      }
+      span.firstChild.nodeValue = `${code} `;
+      span.querySelector('b').textContent = SIGNS[code] ?? '';
       el.curX.hidden = false;
       el.curX.parentElement.classList.add('four');
     }
