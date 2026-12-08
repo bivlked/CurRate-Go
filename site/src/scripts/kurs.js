@@ -194,7 +194,7 @@ export function initKurs(root) {
   };
 
   let last = null; // последний успешный ConvertResponse
-  let counted = false; // цель «пересчёт» - один раз за открытие страницы
+  let counted = false; // цель «пересчёт» отправлена: один раз за открытие страницы
   let seq = 0; // номер расчёта: ответы на устаревший ввод отбрасываются
   let statusTimer = 0;
   let checkedIso = ''; // дата (МСК) последней проверки архива: курсы на более поздние даты могли ещё не попасть в него
@@ -352,10 +352,8 @@ export function initKurs(root) {
       showError('');
       setResult(resp);
       updateUrl();
-      if (!counted) {
-        counted = true;
-        document.dispatchEvent(new CustomEvent('curva:goal', { detail: 'calc-web' }));
-      }
+      // Отменённое событие = цель отправлена (Consent.astro); до согласия попробуем снова при следующем расчёте
+      if (!counted) counted = !document.dispatchEvent(new CustomEvent('curva:goal', { detail: 'calc-web', cancelable: true }));
     } catch (e) {
       if (id !== seq) return;
       console.warn('rates:', e);

@@ -92,8 +92,12 @@ const t = {
     const a = e.target.closest('[data-goal]');
     if (a && loaded && consent === 'yes') window.ym(COUNTER, 'reachGoal', a.dataset.goal);
   });
+  // Цель отправлена - событие отменяется: так скрипт страницы знает, что повторять её не нужно.
+  // До согласия цель не уходит и не отменяется, и страница пошлёт её при следующем случае.
   document.addEventListener('curva:goal', (e) => {
-    if (loaded && consent === 'yes' && typeof e.detail === 'string') window.ym(COUNTER, 'reachGoal', e.detail);
+    if (!loaded || consent !== 'yes' || typeof e.detail !== 'string') return;
+    window.ym(COUNTER, 'reachGoal', e.detail);
+    e.preventDefault();
   });
   // Выбор, сделанный в другой вкладке. Значение читаем из хранилища, а не из события:
   // событие может прийти позже выбора, уже сделанного в этой вкладке.

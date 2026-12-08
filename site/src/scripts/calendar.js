@@ -98,7 +98,9 @@ export function createCalendar(root, { lang, min, today, onPick }) {
 
   function render(moveFocus = false) {
     const [y, m] = view.split('-').map(Number);
-    title.textContent = `${t.months[m - 1]} ${y}`;
+    // Заголовок объявляется экранным чтецом: меняем текст, только если сменился месяц
+    const caption = `${t.months[m - 1]} ${y}`;
+    if (title.textContent !== caption) title.textContent = caption;
     const now = today();
     body.innerHTML = monthGrid(y, m - 1)
       .map(
@@ -129,10 +131,14 @@ export function createCalendar(root, { lang, min, today, onPick }) {
       }
     }
     if (moveFocus) body.querySelector('[tabindex="0"]')?.focus();
-    root.querySelector('.nm').disabled = view >= now.slice(0, 7);
-    root.querySelector('.ny').disabled = view >= now.slice(0, 7);
-    root.querySelector('.pm').disabled = view <= min.slice(0, 7);
-    root.querySelector('.py').disabled = view <= min.slice(0, 7);
+    const atEnd = view >= now.slice(0, 7);
+    const atStart = view <= min.slice(0, 7);
+    for (const [cls, off] of [['nm', atEnd], ['ny', atEnd], ['pm', atStart], ['py', atStart]]) {
+      const b = root.querySelector(`.${cls}`);
+      // Кнопка с фокусом становится недоступной: фокус переходит на день сетки, а не на body
+      if (off && document.activeElement === b) body.querySelector('[tabindex="0"]')?.focus();
+      b.disabled = off;
+    }
   }
 
   function go(day, moveFocus) {
@@ -158,7 +164,7 @@ export function createCalendar(root, { lang, min, today, onPick }) {
   });
   body.addEventListener('keydown', (e) => {
     const b = e.target.closest('button[data-day]');
-    if (!b) return;
+    if (!b || e.altKey || e.ctrlKey || e.metaKey) return; // Alt+стрелка - «назад» браузера
     const day = b.dataset.day;
     const wd = (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
     const moves = {
@@ -185,8 +191,8 @@ export function createCalendar(root, { lang, min, today, onPick }) {
       main = next.main;
       ref = next.ref;
       if (moved) {
-        focus = main;
-        view = main.slice(0, 7);
+        focus = clamp(main); // дата раньше первого курса: сетка остаётся доступной с клавиатуры
+        view = focus.slice(0, 7);
       }
       // Выбор с клавиатуры: фокус остаётся на дне после перерисовки
       render(body.contains(document.activeElement));
