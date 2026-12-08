@@ -188,6 +188,10 @@ const calendar =
   import { initKurs } from '../scripts/kurs.js';
   const root = document.getElementById('calc');
   if (root) initKurs(root);
+  // Работа без сети: sw.js появляется только при сборке (scripts/sw-build.mjs), в astro dev его нет
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('sw:', e)));
+  }
 </script>
 
 <style>

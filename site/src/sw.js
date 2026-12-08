@@ -1,0 +1,109 @@
+// Service worker страниц пересчёта: страницы и курсы открываются без сети.
+// Это заготовка: сборка (site/scripts/sw-build.mjs) ставит перед ней VERSION и PRECACHE
+// и пишет dist/sw.js. Правила - site/DESIGN.md, раздел «Без интернета».
+/* global VERSION, PRECACHE */
+
+const PAGES = `curva-${VERSION}`; // страницы и файлы /_astro/ этой сборки сайта
+const RATES = 'curva-rates-v1'; // архив курсов: общий для всех сборок, переживает обновления
+const TIMEOUT_MS = 4000; // столько ждём сеть, прежде чем отдать сохранённую копию
+const WARM = ['USD', 'EUR', 'CNY']; // курсы этих валют за текущий и прошлый год сохраняются сразу
+const META = new URL('/rates/v1/meta.json', self.location.origin).href;
+const WARMED = new URL('/rates/v1/warmed', self.location.origin).href; // метка: для какого meta.checked сохранены WARM
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      await (await caches.open(PAGES)).addAll(PRECACHE);
+      // Курсы - по возможности: без них страницы всё равно сохранены, остальное доберётся при пересчётах
+      await fetch(META)
+        .then((res) => (res.ok ? store(RATES, META, res).then((r) => warm(r.clone())) : null))
+        .catch(() => {});
+    })(),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k.startsWith('curva-') && k !== PAGES && k !== RATES).map((k) => caches.delete(k))),
+    ),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
+  const url = new URL(req.url);
+  // Чужие адреса (Метрика) и файлы программы SW не трогает
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/download/')) return;
+
+  if (req.mode === 'navigate') {
+    // Страницы - только из набора этой сборки: сохранённая на ходу страница могла бы ссылаться
+    // на файлы /_astro/ новой сборки, которых в кэше нет. ?sum=...&cur=... - та же страница.
+    event.respondWith(networkFirst(fetch(req), PAGES, url.origin + url.pathname));
+  } else if (url.pathname.startsWith('/rates/v1/')) {
+    // Новый meta.json - архив обновился: обновляем и сохранённые курсы WARM, чтобы без сети
+    // они не отстали от meta.json (страница такой разрыв замечает и считать отказывается)
+    let warming = null;
+    const net = fetch(req).then(async (res) => {
+      if (!res.ok || res.type !== 'basic') return res;
+      await store(RATES, url.href, res);
+      if (url.href === META) warming = warm(res.clone());
+      return res;
+    });
+    event.waitUntil(net.then(() => warming).catch(() => {}));
+    event.respondWith(networkFirst(net, RATES, url.href));
+  } else if (url.pathname.startsWith('/_astro/') || PRECACHE.includes(url.pathname)) {
+    // Файлы с хэшем в имени не меняются, остальные из набора меняются вместе со сборкой: копия набора верна
+    event.respondWith(caches.open(PAGES).then((c) => c.match(url.href)).then((hit) => hit ?? fetch(req)));
+  }
+});
+
+async function store(cacheName, key, res) {
+  await (await caches.open(cacheName)).put(key, res.clone());
+  return res;
+}
+
+/**
+ * Свежий ответ сети (и переадресация, и 404 - тоже ответ), а если сети нет, сервер ответил 5xx
+ * или молчит дольше TIMEOUT_MS - копия из кэша cacheName. Копии нет - ждём сеть до конца.
+ */
+async function networkFirst(net, cacheName, key) {
+  const saved = () => caches.open(cacheName).then((c) => c.match(key));
+  net.catch(() => {}); // сеть может отказать уже после того, как отдана копия
+  let timer;
+  const slow = new Promise((resolve) => {
+    timer = setTimeout(resolve, TIMEOUT_MS, null);
+  });
+  try {
+    const res = await Promise.race([net, slow]);
+    if (res && res.status < 500) return res;
+    return (await saved()) ?? res ?? net;
+  } catch (e) {
+    const hit = await saved();
+    if (hit) return hit;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Курсы WARM за текущий и прошлый год под meta.json из res; для того же meta.checked второй раз не качаем. */
+async function warm(res) {
+  const meta = await res.json();
+  const cache = await caches.open(RATES);
+  const done = await cache.match(WARMED);
+  if (done && (await done.text()) === meta.checked) return;
+  const y = new Date().getFullYear();
+  const files = meta.currencies
+    .filter((c) => WARM.includes(c.code))
+    .flatMap((c) => [y - 1, y].filter((x) => c.years.includes(x)).map((x) => new URL(`/rates/v1/${c.code}/${x}.json`, META).href));
+  await Promise.all(
+    files.map(async (f) => {
+      // мимо кэша браузера: файл, взятый из него, мог быть старше meta.json
+      const r = await fetch(f, { cache: 'no-cache' });
+      if (r.ok) await cache.put(f, r);
+    }),
+  );
+  await cache.put(WARMED, new Response(meta.checked));
+}

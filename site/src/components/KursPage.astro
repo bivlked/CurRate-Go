@@ -95,6 +95,9 @@ const ld = [
 
 <Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
+  {/* Страница пересчёта - приложение: «на экран Домой» и работа без сети (sw.js собирает scripts/sw-build.mjs по этому манифесту) */}
+  <link rel="manifest" href={lang === 'en' ? '/en/manifest.webmanifest' : '/manifest.webmanifest'} slot="head" />
+  <meta name="apple-mobile-web-app-title" content={lang === 'en' ? 'CurRate' : 'Курсы валют'} slot="head" />
   <div class="glow" aria-hidden="true"></div>
   <Header lang={lang} page={page ? 'kurs-sub' : 'kurs'} />
   <main>

@@ -133,3 +133,59 @@ test('долго открытая вкладка перечитывает meta.j
   await b.GetRate('USD', '10.01.2025');
   assert.equal(f.calls.filter((c) => c.endsWith('USD/2025.json')).length, 2, 'архив обновился - год перечитан');
 });
+
+// Годовой файл последнего года отстаёт от meta.json (копия для работы без сети, кэш браузера):
+// stale - что отдаётся обычным запросом, fresh - что отдаётся с cache: 'no-cache' (null - то же stale).
+function staleFetch({ fresh = null } = {}) {
+  const calls = [];
+  const stale = { code: 'USD', year: 2025, r: [['2025-01-09', 101.0]] };
+  const fn = async (url, init) => {
+    calls.push([url, init?.cache ?? 'default']);
+    const name = url.replace('/rates/v1/', '');
+    if (name === 'USD/2025.json') return { ok: true, status: 200, json: async () => structuredClone(init?.cache === 'no-cache' && fresh ? fresh : stale) };
+    if (!(name in files)) return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => structuredClone(files[name]) };
+  };
+  return { fn, calls };
+}
+
+test('годовой файл старше meta.json перечитывается мимо кэша, и курс берётся свежий', async () => {
+  const { createWebBackend } = await load();
+  const f = staleFetch({ fresh: files['USD/2025.json'] });
+  const b = createWebBackend('/rates/v1/', f.fn);
+  const r = await b.GetRate('USD', '10.01.2025');
+  assert.equal(r.rate, 102.2911);
+  assert.equal(r.actualDate, '10.01.2025');
+  assert.deepEqual(f.calls.filter(([u]) => u.endsWith('USD/2025.json')).map(([, c]) => c), ['default', 'no-cache']);
+});
+
+test('годовой файл так и остался старше meta.json (нет сети) - ошибка, а не прежний курс', async () => {
+  const { createWebBackend } = await load();
+  const b = createWebBackend('/rates/v1/', staleFetch().fn);
+  await assert.rejects(b.GetRate('USD', '10.01.2025'), /USD: в сохранённом архиве нет курсов после 2025-01-09/);
+  await assert.rejects(b.Convert({ amount: 1, currency: 'USD', date: '12.01.2025' }), /2025-01-09/);
+  // Даты, которые в старом файле есть, считаются как обычно
+  const r = await b.GetRate('USD', '09.01.2025');
+  assert.equal(r.rate, 101.0);
+});
+
+test('файлы прошлых лет не проверяются: у ежемесячных курсов год кончается не 31.12', async () => {
+  const { createWebBackend } = await load();
+  const monthly = {
+    'meta.json': { version: 1, checked: '2025-01-15T12:00:00+03:00', currencies: [{ code: 'KZT', first: '2008-01-01', last: '2025-01-10', years: [2008, 2009, 2025] }] },
+    'KZT/2008.json': { r: [['2008-12-01', 18.5, 100]] },
+    'KZT/2009.json': { r: [['2009-12-01', 19.8, 100]] },
+    'KZT/2025.json': { r: [['2025-01-10', 19.7, 100]] },
+  };
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push([url, init?.cache ?? 'default']);
+    const name = url.replace('/rates/v1/', '');
+    return name in monthly ? { ok: true, status: 200, json: async () => structuredClone(monthly[name]) } : { ok: false, status: 404, json: async () => ({}) };
+  };
+  const b = createWebBackend('/rates/v1/', fn);
+  const r = await b.GetRate('KZT', '20.12.2009');
+  assert.equal(r.success, true);
+  assert.equal(r.actualDate, '01.12.2009');
+  assert.ok(calls.every(([, c]) => c === 'default'), 'перечитывания не было');
+});

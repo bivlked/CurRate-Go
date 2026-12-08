@@ -27,8 +27,8 @@ export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetc
   let checked = '';
   const years = new Map(); // "USD/2025" -> Promise<записи>
 
-  async function getJSON(path) {
-    const res = await fetchImpl(base + path);
+  async function getJSON(path, reload = false) {
+    const res = await (reload ? fetchImpl(base + path, { cache: 'no-cache' }) : fetchImpl(base + path));
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
     return res.json();
   }
@@ -55,10 +55,10 @@ export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetc
     return metaPromise;
   }
 
-  function year(code, y) {
+  function year(code, y, reload = false) {
     const key = `${code}/${y}`;
-    if (!years.has(key)) {
-      const p = getJSON(`${code}/${y}.json`).then((f) => f.r);
+    if (reload || !years.has(key)) {
+      const p = getJSON(`${code}/${y}.json`, reload).then((f) => f.r);
       p.catch(() => years.delete(key));
       years.set(key, p);
     }
@@ -73,10 +73,27 @@ export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetc
     const m = await meta();
     const cur = m.currencies.find((c) => c.code === code);
     if (!cur) return null;
-    const want = new Set(isos.flatMap((iso) => yearsFor(iso)).filter((y) => cur.years.includes(y)));
-    const parts = await Promise.all([...want].sort((a, b) => a - b).map((y) => year(code, y)));
+    const want = [...new Set(isos.flatMap((iso) => yearsFor(iso)).filter((y) => cur.years.includes(y)))].sort((a, b) => a - b);
+    let parts = await Promise.all(want.map((y) => year(code, y)));
+    // Файл последнего года растёт каждый день. Если он старше meta.json (копия, сохранённая для
+    // работы без сети, или кэш браузера), курсов после его последней даты в нём нет, хотя архив
+    // их знает, и страница показала бы прежний курс как действующий. Перечитываем мимо кэша,
+    // не вышло - ошибка. Файлы прошлых лет не растут; у ежемесячных курсов они и кончаются не 31.12.
+    const i = want.indexOf(Number(cur.last.slice(0, 4)));
+    const stale = () => i >= 0 && behind(parts[i], isos, cur.last);
+    if (stale()) {
+      parts = await Promise.all(want.map((y, k) => (k === i ? year(code, y, true) : year(code, y))));
+      if (stale()) throw new Error(`${code}: в сохранённом архиве нет курсов после ${lastDate(parts[i])}`);
+    }
     return parts.flat();
   }
+
+  const lastDate = (records) => records.reduce((d, r) => (r[0] > d ? r[0] : d), '');
+  /** Последняя дата в файле раньше последней в архиве (last из meta.json), а нужна дата позже неё. */
+  const behind = (records, isos, last) => {
+    const end = lastDate(records);
+    return end < last && isos.some((iso) => iso > end);
+  };
 
   const isoOf = (date) => parseRuDate(date) ?? '0000-00-00';
 
