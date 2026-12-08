@@ -19,6 +19,11 @@ func TestCurrencyValidate(t *testing.T) {
 			wantErr: false,
 		},
 		{
+			name:    "CNY валидна",
+			curr:    CNY,
+			wantErr: false,
+		},
+		{
 			name:    "RUB валидна",
 			curr:    RUB,
 			wantErr: false,
@@ -60,6 +65,11 @@ func TestCurrencySymbol(t *testing.T) {
 			name: "Символ EUR",
 			curr: EUR,
 			want: "€",
+		},
+		{
+			name: "Символ CNY",
+			curr: CNY,
+			want: "¥",
 		},
 		{
 			name: "Символ RUB",
@@ -125,6 +135,12 @@ func TestParseCurrency(t *testing.T) {
 			name:      "Поддерживаемая валюта USD",
 			input:     "USD",
 			want:      USD,
+			wantError: false,
+		},
+		{
+			name:      "Поддерживаемая валюта CNY в нижнем регистре",
+			input:     " cny ",
+			want:      CNY,
 			wantError: false,
 		},
 		{

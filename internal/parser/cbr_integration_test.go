@@ -167,14 +167,18 @@ func TestFetchRatesIntegration_FixedDates(t *testing.T) {
 		wantActual time.Time
 		wantUSD    float64
 		wantEUR    float64 // 0 - EUR в ответе быть не должно
+		wantCNY    float64 // 0 - CNY в ответе быть не должно
+		wantCNYNom int
 	}{
 		// Курс, установленный в субботу 13.01, действует по понедельник
-		{"понедельник", day(2024, 1, 15), day(2024, 1, 13), 88.1324, 96.7517},
-		{"воскресенье", day(2024, 1, 14), day(2024, 1, 13), 88.1324, 96.7517},
+		{"понедельник", day(2024, 1, 15), day(2024, 1, 13), 88.1324, 96.7517, 12.2428, 1},
+		{"воскресенье", day(2024, 1, 14), day(2024, 1, 13), 88.1324, 96.7517, 12.2428, 1},
 		// Новогодние праздники: действует курс от 29.12
-		{"праздник 1 января", day(2025, 1, 1), day(2024, 12, 29), 101.6797, 106.1028},
-		// До 1999 года евро нет
-		{"1998 год без EUR", day(1998, 3, 5), day(1998, 3, 5), 6.0770, 0},
+		{"праздник 1 января", day(2025, 1, 1), day(2024, 12, 29), 101.6797, 106.1028, 13.4272, 1},
+		// В 2010 году ЦБ давал курс юаня за 10 единиц
+		{"юань за 10", day(2010, 1, 15), day(2010, 1, 15), 29.4299, 42.7764, 43.1075, 10},
+		// До 1999 года евро нет, юаня тоже
+		{"1998 год без EUR", day(1998, 3, 5), day(1998, 3, 5), 6.0770, 0, 0, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -194,6 +198,13 @@ func TestFetchRatesIntegration_FixedDates(t *testing.T) {
 			}
 			if tt.wantEUR != 0 && eur.Rate != tt.wantEUR {
 				t.Errorf("EUR = %v, want %v", eur.Rate, tt.wantEUR)
+			}
+			cny, ok := data.Rates[models.CNY]
+			if tt.wantCNY == 0 && ok {
+				t.Errorf("CNY = %v, want отсутствие", cny.Rate)
+			}
+			if tt.wantCNY != 0 && (cny.Rate != tt.wantCNY || cny.Nominal != tt.wantCNYNom) {
+				t.Errorf("CNY = %v за %d, want %v за %d", cny.Rate, cny.Nominal, tt.wantCNY, tt.wantCNYNom)
 			}
 		})
 	}

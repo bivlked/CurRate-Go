@@ -27,8 +27,8 @@ const enNum = (n, d) => n.toLocaleString('en-US', { minimumFractionDigits: d, ma
 const rateText = (r, locale) => r.toLocaleString(locale, { minimumFractionDigits: 4, maximumFractionDigits: 6, useGrouping: false });
 
 /**
- * Сравнение курсов точно до 1e-8: compareRates программы считает в 0,0001 ₽ (USD и EUR),
- * а курсы юаня за единицу бывают с 5-6 знаками.
+ * Сравнение курсов точно до 1e-8: compareRates программы считает в 0,000001 ₽ (её трём валютам
+ * хватает), а здесь валюты любые, курс за единицу при номинале 100 и больше бывает длиннее.
  */
 function compareExact(rate, refRate) {
   const u = Math.round(rate * 1e8);

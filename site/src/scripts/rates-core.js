@@ -120,9 +120,10 @@ export function formatNumber(num) {
   return `${groupThousands(ip)},${fp}`;
 }
 
-/** Курс с четырьмя знаками: "80,7220". */
+/** Курс: не меньше 4 знаков и дальше все значащие, до 8: "80,7220", "4,31075" (formatRate). */
 export function formatRate(rate) {
-  return unitsToString(roundUnits(decOf(rate), 4), 4).replace('.', ',');
+  const [ip, fp] = unitsToString(roundUnits(decOf(rate), 8), 8).split('.');
+  return `${ip},${fp.replace(/0+$/, '').padEnd(4, '0')}`;
 }
 
 /** "80 722,00 руб. ($1 000,00 по курсу 80,7220)" (FormatResult). */

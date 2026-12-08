@@ -21,13 +21,24 @@ func FormatResult(amount, rate float64, currency models.Currency, resultRUB floa
 	resultStr := formatNumber(resultRUB)
 	amountStr := formatNumber(amount)
 
-	// Форматируем курс: 4 знака после запятой
-	rateStr := strings.ReplaceAll(decimalRat(rate).FloatString(4), ".", ",")
+	rateStr := formatRate(rate)
 
 	symbol := currency.Symbol()
 
 	return fmt.Sprintf("%s руб. (%s%s по курсу %s)",
 		resultStr, symbol, amountStr, rateStr)
+}
+
+// formatRate форматирует курс за единицу валюты: не меньше 4 знаков после
+// запятой (как публикует ЦБ) и дальше все значащие, до 8. Курс за 10 юаней
+// 43,1075 даёт за 1 юань 4,31075: с 4 знаками строка показала бы 4,3108,
+// и сумма в ней с курсом бы не сошлась
+func formatRate(rate float64) string {
+	intPart, frac, _ := strings.Cut(strings.TrimRight(decimalRat(rate).FloatString(8), "0"), ".")
+	for len(frac) < 4 {
+		frac += "0"
+	}
+	return intPart + "," + frac
 }
 
 // decimalRat возвращает точное десятичное значение x по его кратчайшему
