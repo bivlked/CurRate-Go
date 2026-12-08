@@ -13,7 +13,7 @@ import (
 )
 
 // AppVersion - версия приложения
-const AppVersion = "2.4.0"
+const AppVersion = "2.5.0"
 
 // App - основной backend для GUI приложения
 // Предоставляет методы для взаимодействия с frontend через Wails bindings
