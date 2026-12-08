@@ -64,7 +64,7 @@ func main() {
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
-		BackgroundColour: &options.RGBA{R: 255, G: 255, B: 255, A: 255},
+		BackgroundColour: windowBackground(),
 		OnStartup: func(ctx context.Context) {
 			appInstance.Startup(ctx)
 			fittedHeight.Store(windowHeight)
@@ -80,12 +80,25 @@ func main() {
 			WindowIsTranslucent:  false,
 			DisableWindowIcon:    false, // Включаем иконку окна
 			WindowClassName:      windowClassName,
+			// Заголовок окна светлый или тёмный, как тема приложений Windows
+			Theme: windows.SystemDefault,
 		},
 	})
 
 	if err != nil {
 		log.Fatal("Ошибка запуска приложения:", err)
 	}
+}
+
+// windowBackground - цвет окна до загрузки страницы: в тёмной теме Windows
+// белый прямоугольник мелькал бы при запуске. Цвет совпадает с фоном
+// страницы (--bg-primary). Alpha 255 явно: в Wails на Windows любое
+// значение, кроме 0, трактуется как 255
+func windowBackground() *options.RGBA {
+	if window.AppsUseDarkTheme() {
+		return &options.RGBA{R: 0x20, G: 0x20, B: 0x20, A: 255}
+	}
+	return &options.RGBA{R: 255, G: 255, B: 255, A: 255}
 }
 
 var (

@@ -36,7 +36,7 @@
   justify-content: center;
   padding: 0;
   color: var(--text-primary);
-  background: linear-gradient(180deg, #ffffff 0%, #f7f7f7 100%);
+  background: linear-gradient(180deg, var(--btn-secondary-top) 0%, var(--btn-secondary-bottom) 100%);
   border: 1px solid var(--border-control);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-sm);
@@ -55,8 +55,8 @@
 }
 
 .calendar-nav-btn:hover {
-  background: #f3f3f3;
-  border-color: #a19f9d;
+  background: var(--btn-secondary-hover);
+  border-color: var(--border-hover);
 }
 
 .calendar-nav-btn:active {
@@ -156,15 +156,15 @@
 /* :not(.other-month) уравнивает специфичность с правилом выходных выше:
    без него у выбранного выходного текст оставался красным на красном */
 .calendar-day.selected:not(.other-month) {
-  color: #ffffff;
+  color: var(--on-primary);
   background: var(--primary-color);
   border-color: var(--primary-border);
   font-weight: var(--font-weight-semibold);
 }
 
 .calendar-day.selected.weekend:not(.other-month) {
-  background: var(--weekend-color);
-  border-color: #b71c1c;
+  background: var(--weekend-selected-bg);
+  border-color: var(--weekend-selected-border);
 }
 
 /* Референсная дата: зелёная рамка 2 px (граница плюс внутренняя тень,
@@ -177,7 +177,7 @@
 }
 
 .calendar-day.reference.selected:not(.other-month):not(.disabled) {
-  box-shadow: inset 0 0 0 1px var(--ref-color), inset 0 0 0 2px #ffffff;
+  box-shadow: inset 0 0 0 1px var(--ref-color), inset 0 0 0 2px var(--on-primary);
 }
 
 /* Контрастная тема Windows: фоны и тени не рисуются, цвета системные.
