@@ -13,6 +13,11 @@ export const FIRST_RATE_DATE = '1992-07-01';
 
 export const SYMBOLS = { USD: '$', EUR: '€', CNY: '¥', RUB: '₽' };
 
+/** Код валюты ЦБ (три латинские буквы, не рубль); есть ли курс - решает архив. */
+export function isCurrencyCode(c) {
+  return typeof c === 'string' && /^[A-Z]{3}$/.test(c) && c !== 'RUB';
+}
+
 /** Тексты ошибок - как translateError в internal/app/app.go. */
 export const MESSAGES = {
   invalidAmount: 'Сумма должна быть положительным числом',
@@ -129,9 +134,15 @@ export function formatRate(rate) {
   return `${ip},${fp.replace(/0+$/, '').padEnd(4, '0')}`;
 }
 
-/** "80 722,00 руб. ($1 000,00 по курсу 80,7220)" (FormatResult). */
-export function formatResult(amount, rate, currency, rub) {
-  return `${formatNumber(rub)} руб. (${SYMBOLS[currency] ?? currency}${formatNumber(amount)} по курсу ${formatRate(rate)})`;
+/**
+ * "80 722,00 руб. ($1 000,00 по курсу 80,7220)" (FormatResult). Валюты, которых нет в программе,
+ * пишутся кодом после суммы, а курс - за номинал ЦБ, как в его таблице:
+ * "1 827,33 руб. (10 000,00 KZT по курсу 18,2733 за 100 KZT)".
+ */
+export function formatResult(amount, rate, currency, rub, nominal = 1, value = rate) {
+  if (currency in SYMBOLS) return `${formatNumber(rub)} руб. (${SYMBOLS[currency]}${formatNumber(amount)} по курсу ${formatRate(rate)})`;
+  const per = nominal > 1 ? `${formatRate(value)} за ${groupThousands(String(nominal))} ${currency}` : formatRate(rate);
+  return `${formatNumber(rub)} руб. (${formatNumber(amount)} ${currency} по курсу ${per})`;
 }
 
 // --- Даты и курсы ---
@@ -165,7 +176,7 @@ export function findRate(records, iso) {
   }
   if (lo === 0) return null;
   const [date, value, nominal = 1] = records[lo - 1];
-  return { date, rate: unitRate(value, nominal) };
+  return { date, rate: unitRate(value, nominal), value, nominal };
 }
 
 /** День iso, сдвинутый на n дней: "2025-01-31", 1 -> "2025-02-01". */
@@ -210,18 +221,19 @@ function convertOn(amount, records, iso, today, mskToday) {
   if (r.error) return r;
   const rub = multiplyKopecks(cents, r.rate);
   if (rub >= MAX_EXACT) return { error: MESSAGES.amountTooLarge };
-  return { amount: cents, rate: r.rate, rub, date: r.date };
+  return { amount: cents, rate: r.rate, rub, date: r.date, value: r.value, nominal: r.nominal };
 }
 
 /**
- * Ответ того же вида, что App.Convert в программе (ConvertResponse).
+ * Ответ того же вида, что App.Convert в программе (ConvertResponse), плюс курс за номинал ЦБ:
+ * nominal и nominalRate (у программы номинал всегда 1 или курс за единицу).
  * req: { amount, currency, date: "ДД.ММ.ГГГГ", refDate? }; recordsFor(code) - записи архива
  * валюты (или null, если валюты нет); today - сегодняшняя дата "ГГГГ-ММ-ДД" по часам пользователя,
  * mskToday - она же по Москве (по умолчанию today).
  */
 export function convert(req, recordsFor, today, mskToday = today) {
   const currency = req.currency;
-  if (!(currency in SYMBOLS) || currency === 'RUB') return { success: false, error: MESSAGES.unsupported(currency) };
+  if (!isCurrencyCode(currency)) return { success: false, error: MESSAGES.unsupported(currency) };
   const iso = parseRuDate(req.date);
   if (!iso) return { success: false, error: MESSAGES.badDate(req.date) };
   const records = recordsFor(currency);
@@ -229,13 +241,15 @@ export function convert(req, recordsFor, today, mskToday = today) {
   if (main.error) return { success: false, error: main.error };
   const resp = {
     success: true,
-    result: formatResult(main.amount, main.rate, currency, main.rub),
+    result: formatResult(main.amount, main.rate, currency, main.rub, main.nominal, main.value),
     error: '',
     sourceAmount: main.amount,
     targetAmountRUB: main.rub,
     rate: main.rate,
     currency,
-    currencySymbol: SYMBOLS[currency],
+    currencySymbol: SYMBOLS[currency] ?? '',
+    nominal: main.nominal,
+    nominalRate: main.value,
     requestedDate: req.date,
     actualDate: isoToRu(main.date),
     hasReference: false,
@@ -267,14 +281,14 @@ export function convert(req, recordsFor, today, mskToday = today) {
   return resp;
 }
 
-/** Ответ того же вида, что App.GetRate (RateResponse). */
+/** Ответ того же вида, что App.GetRate (RateResponse), плюс курс за номинал ЦБ (nominal, nominalRate). */
 export function getRate(currency, date, recordsFor, today, mskToday = today) {
-  if (!(currency in SYMBOLS) || currency === 'RUB') return { success: false, rate: 0, actualDate: '', error: MESSAGES.unsupported(currency) };
+  if (!isCurrencyCode(currency)) return { success: false, rate: 0, actualDate: '', error: MESSAGES.unsupported(currency) };
   const iso = parseRuDate(date);
   if (!iso) return { success: false, rate: 0, actualDate: '', error: MESSAGES.badDate(date) };
   const r = rateOn(recordsFor(currency), iso, today, mskToday);
   if (r.error) return { success: false, rate: 0, actualDate: '', error: r.error };
-  return { success: true, rate: r.rate, actualDate: isoToRu(r.date), error: '' };
+  return { success: true, rate: r.rate, nominal: r.nominal, nominalRate: r.value, actualDate: isoToRu(r.date), error: '' };
 }
 
 /**

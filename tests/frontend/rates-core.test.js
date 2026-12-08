@@ -80,6 +80,8 @@ test('convert: ответ того же вида, что App.Convert', async () 
     rate: 101.9146,
     currency: 'USD',
     currencySymbol: '$',
+    nominal: 1,
+    nominalRate: 101.9146,
     requestedDate: '12.01.2025',
     actualDate: '11.01.2025',
     hasReference: true,
@@ -101,7 +103,9 @@ test('convert и getRate: ошибки как в программе', async () =
   assert.equal(err({ date: '01.07.1992' }), 'ЦБ РФ не публиковал курс этой валюты на выбранную дату');
   assert.equal(err({ date: '31.02.2025' }), 'Неверный формат даты: 31.02.2025. Используйте формат ДД.ММ.ГГГГ');
   assert.equal(err({ date: '1.01.2025' }), 'Неверный формат даты: 1.01.2025. Используйте формат ДД.ММ.ГГГГ');
-  assert.equal(err({ currency: 'GBP' }), 'Неподдерживаемая валюта: GBP');
+  assert.equal(err({ currency: 'RUB' }), 'Неподдерживаемая валюта: RUB');
+  assert.equal(err({ currency: 'usd' }), 'Неподдерживаемая валюта: usd');
+  assert.equal(err({ currency: 'GBP' }), 'ЦБ РФ не публиковал курс этой валюты на выбранную дату'); // нет в архиве
   assert.equal(err({ currency: 'EUR' }), 'ЦБ РФ не публиковал курс этой валюты на выбранную дату');
   assert.equal(err({ amount: 0 }), 'Сумма должна быть положительным числом');
   assert.equal(err({ amount: Number.NaN }), 'Сумма должна быть положительным числом');
@@ -116,7 +120,7 @@ test('convert и getRate: ошибки как в программе', async () =
   const refFuture = core.convert({ amount: 100, currency: 'USD', date: '14.01.2025', refDate: '25.01.2025' }, recordsFor, today);
   assert.equal(refFuture.refError, 'Дата не может быть позже завтрашней');
 
-  assert.deepEqual(core.getRate('USD', '13.01.2025', recordsFor, today), { success: true, rate: 101.9146, actualDate: '11.01.2025', error: '' });
+  assert.deepEqual(core.getRate('USD', '13.01.2025', recordsFor, today), { success: true, rate: 101.9146, nominal: 1, nominalRate: 101.9146, actualDate: '11.01.2025', error: '' });
   assert.equal(core.getRate('CNY', '10.05.2006', recordsFor, today).error, 'ЦБ РФ не публиковал курс этой валюты на выбранную дату');
   assert.equal(core.getRate('USD', '22.01.2025', recordsFor, today).error, 'Дата не может быть позже завтрашней');
 });
@@ -153,7 +157,7 @@ test('курс на завтра: есть в архиве - пересчёт, �
   assert.equal(ref.refError, pending);
   // Курс на среду вышел
   const withNext = () => [...usd, ['2025-01-15', 101.6]];
-  assert.deepEqual(core.getRate('USD', '15.01.2025', withNext, '2025-01-14'), { success: true, rate: 101.6, actualDate: '15.01.2025', error: '' });
+  assert.deepEqual(core.getRate('USD', '15.01.2025', withNext, '2025-01-14'), { success: true, rate: 101.6, nominal: 1, nominalRate: 101.6, actualDate: '15.01.2025', error: '' });
   // Воскресенье 12.01: на понедельник действует субботний курс, это не «ещё не установлен»
   assert.equal(core.getRate('USD', '13.01.2025', recordsFor, '2025-01-12').actualDate, '11.01.2025');
   // Восточнее Москвы уже суббота, в Москве ещё пятница и курс на субботу не вышел:
@@ -175,4 +179,28 @@ test('decOf: кратчайшая запись числа, включая экс
 test('yearsFor: свой год и предыдущий', async () => {
   const core = await load();
   assert.deepEqual(core.yearsFor('2025-01-05'), [2024, 2025]);
+});
+
+// Реальные курсы ЦБ на 09.12.2026: тенге за 100, иранский риал за 1 000 000, фунт за 1
+test('валюты, которых нет в программе: курс за номинал ЦБ и код в строке результата', async () => {
+  const core = await load();
+  const recs = { KZT: [['2026-12-09', 18.2733, 100]], IRR: [['2026-12-09', 42.1054, 1000000]], GBP: [['2026-12-09', 105.4321]] };
+  const rf = (c) => recs[c] ?? null;
+  const kzt = core.convert({ amount: 10000, currency: 'KZT', date: '09.12.2026' }, rf, '2026-12-09');
+  assert.equal(kzt.result, '1 827,33 руб. (10 000,00 KZT по курсу 18,2733 за 100 KZT)');
+  assert.equal(kzt.rate, 0.182733);
+  assert.equal(kzt.currencySymbol, '');
+  assert.equal(kzt.nominal, 100);
+  assert.equal(kzt.nominalRate, 18.2733);
+  const irr = core.convert({ amount: 5000000, currency: 'IRR', date: '09.12.2026' }, rf, '2026-12-09');
+  assert.equal(irr.result, '210,53 руб. (5 000 000,00 IRR по курсу 42,1054 за 1 000 000 IRR)');
+  assert.equal(irr.rate, 0.0000421054);
+  const gbp = core.convert({ amount: 1, currency: 'GBP', date: '09.12.2026' }, rf, '2026-12-09');
+  assert.equal(gbp.result, '105,43 руб. (1,00 GBP по курсу 105,4321)');
+  assert.deepEqual(core.getRate('IRR', '10.12.2026', rf, '2026-12-10'), {
+    success: true, rate: 0.0000421054, nominal: 1000000, nominalRate: 42.1054, actualDate: '09.12.2026', error: '',
+  });
+  assert.equal(core.isCurrencyCode('KZT'), true);
+  assert.equal(core.isCurrencyCode('RUB'), false);
+  assert.equal(core.isCurrencyCode('kzt'), false);
 });

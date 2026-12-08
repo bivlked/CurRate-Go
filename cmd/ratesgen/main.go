@@ -52,7 +52,10 @@ func main() {
 	now := time.Now().In(msk)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	data := map[string][]parser.Record{}
-	for _, c := range currencies {
+	for i, c := range currencies {
+		if i > 0 {
+			time.Sleep(time.Second) // 54 запроса подряд: ЦБ отвечает 429 на частые запросы
+		}
 		// До завтрашнего дня включительно: курс на завтра ЦБ ставит днём
 		url := fmt.Sprintf("%s?date_req1=%s&date_req2=%s&VAL_NM_RQ=%s",
 			dynamicURL, firstDate.Format("02/01/2006"), today.AddDate(0, 0, 1).Format("02/01/2006"), c.cbrID)
@@ -62,7 +65,7 @@ func main() {
 		}
 		recs = sinceDaily(c, recs)
 		if len(recs) == 0 {
-			log.Fatalf("%s: нет записей с %s", c.Code, c.dailyFrom.Format(time.DateOnly))
+			log.Fatalf("%s: нет записей", c.Code)
 		}
 		data[c.Code] = recs
 		log.Printf("%s: %d записей, %s .. %s", c.Code, len(recs), recs[0].Date.Format(time.DateOnly), recs[len(recs)-1].Date.Format(time.DateOnly))
@@ -156,6 +159,9 @@ func verifyDates(ctx context.Context, client *http.Client, data map[string][]par
 			got, inArchive := lookup(data[c.Code], d)
 			switch {
 			case !inDaily && !inArchive:
+				skipped++
+			case !inDaily && d.Before(c.dailyFrom):
+				// ежемесячный курс: XML_daily.asp его в эти годы не показывал
 				skipped++
 			case !inDaily || !inArchive:
 				log.Printf("%s %s: в XML_daily %v, в архиве %v", d.Format(time.DateOnly), c.Code, inDaily, inArchive)

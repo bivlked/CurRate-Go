@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -54,6 +55,14 @@ func TestLookup(t *testing.T) {
 	}
 }
 
+// threeCurrencies оставляет в таблице валют только USD, EUR и CNY: тестовые данные архива есть только для них
+func threeCurrencies(t *testing.T) {
+	t.Helper()
+	all := currencies
+	currencies = all[:3]
+	t.Cleanup(func() { currencies = all })
+}
+
 func archiveData() map[string][]parser.Record {
 	return map[string][]parser.Record{
 		"USD": sample,
@@ -63,6 +72,7 @@ func archiveData() map[string][]parser.Record {
 }
 
 func TestWriteArchive(t *testing.T) {
+	threeCurrencies(t)
 	dir := t.TempDir()
 	checked := time.Date(2025, 1, 14, 15, 45, 0, 0, msk)
 	changed, err := writeArchive(dir, archiveData(), checked)
@@ -112,6 +122,7 @@ func TestWriteArchive(t *testing.T) {
 }
 
 func TestWriteArchive_RefusesShrink(t *testing.T) {
+	threeCurrencies(t)
 	dir := t.TempDir()
 	if _, err := writeArchive(dir, archiveData(), time.Now()); err != nil {
 		t.Fatal(err)
@@ -130,6 +141,7 @@ func TestWriteArchive_RefusesShrink(t *testing.T) {
 
 // Урезан ответ по последней валюте, а у первой есть новые данные: архив не меняется целиком
 func TestWriteArchive_ShrinkLeavesOtherCurrenciesUntouched(t *testing.T) {
+	threeCurrencies(t)
 	dir := t.TempDir()
 	if _, err := writeArchive(dir, archiveData(), time.Now()); err != nil {
 		t.Fatal(err)
@@ -173,7 +185,7 @@ func TestSampleDates(t *testing.T) {
 }
 
 func TestSinceDaily(t *testing.T) {
-	cny := currency{Code: "CNY", dailyFrom: d("2006-05-11")}
+	cny := currency{Code: "CNY", dailyFrom: d("2006-05-11"), onlyDaily: true}
 	recs := []parser.Record{rec("2006-04-01", 34.5951, 10), rec("2006-05-01", 34.1258, 10), rec("2006-05-11", 33.7674, 10), rec("2006-05-12", 33.8253, 10)}
 	got := sinceDaily(cny, recs)
 	if len(got) != 2 || got[0].Date.Format(time.DateOnly) != "2006-05-11" {
@@ -181,5 +193,54 @@ func TestSinceDaily(t *testing.T) {
 	}
 	if got := sinceDaily(currency{Code: "USD"}, recs); len(got) != 4 {
 		t.Errorf("без dailyFrom записи не отбрасываются, got %d", len(got))
+	}
+	// Без onlyDaily ежемесячные курсы до dailyFrom остаются
+	if got := sinceDaily(currency{Code: "HUF", dailyFrom: d("2006-05-11")}, recs); len(got) != 4 {
+		t.Errorf("ежемесячные курсы отброшены, got %d", len(got))
+	}
+}
+
+// Таблица валют: коды и коды ЦБ без повторов, первые три - как кнопки сайта и программы,
+// dailyFrom не позже сегодняшнего дня
+func TestCurrencyTable(t *testing.T) {
+	if len(currencies) != 54 {
+		t.Errorf("валют %d, want 54", len(currencies))
+	}
+	for i, code := range []string{"USD", "EUR", "CNY"} {
+		if currencies[i].Code != code {
+			t.Errorf("currencies[%d] = %s, want %s", i, currencies[i].Code, code)
+		}
+	}
+	codes, ids := map[string]bool{}, map[string]bool{}
+	for _, c := range currencies {
+		if len(c.Code) != 3 || strings.ToUpper(c.Code) != c.Code || c.NameRU == "" || c.NameEN == "" || !strings.HasPrefix(c.cbrID, "R0") {
+			t.Errorf("валюта %+v", c)
+		}
+		if codes[c.Code] || ids[c.cbrID] {
+			t.Errorf("повтор %s %s", c.Code, c.cbrID)
+		}
+		codes[c.Code], ids[c.cbrID] = true, true
+		if c.dailyFrom.After(time.Now()) {
+			t.Errorf("%s: dailyFrom %s в будущем", c.Code, c.dailyFrom.Format(time.DateOnly))
+		}
+	}
+}
+
+// Список валют страницы пересчёта (site/src/scripts/currencies.js) - те же коды в том же порядке
+func TestSiteCurrencyList(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "site", "src", "scripts", "currencies.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var site []string
+	for _, m := range regexp.MustCompile(`(?m)^  \['([A-Z]{3})',`).FindAllStringSubmatch(string(b), -1) {
+		site = append(site, m[1])
+	}
+	var gen []string
+	for _, c := range currencies {
+		gen = append(gen, c.Code)
+	}
+	if strings.Join(site, " ") != strings.Join(gen, " ") {
+		t.Errorf("currencies.js:\n %v\nratesgen:\n %v", site, gen)
 	}
 }

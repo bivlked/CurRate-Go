@@ -43,7 +43,7 @@ test('курс на праздник берётся из прошлого год
   const f = fakeFetch();
   const b = createWebBackend('/rates/v1/', f.fn);
   const r = await b.GetRate('USD', '05.01.2025');
-  assert.deepEqual(r, { success: true, rate: 101.6797, actualDate: '28.12.2024', error: '' });
+  assert.deepEqual(r, { success: true, rate: 101.6797, nominal: 1, nominalRate: 101.6797, actualDate: '28.12.2024', error: '' });
   assert.deepEqual(f.calls.sort(), ['/rates/v1/USD/2024.json', '/rates/v1/USD/2025.json', '/rates/v1/meta.json']);
 });
 
