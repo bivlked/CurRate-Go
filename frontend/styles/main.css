@@ -645,6 +645,11 @@ input.control.amount-input {
   margin-bottom: 0;
 }
 
+.result-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .result-content {
   display: flex;
   flex-direction: column;

@@ -100,7 +100,7 @@ func TestConverter_GetRate_ValidationErrors(t *testing.T) {
 	cache := NewMockCache()
 	converter := NewConverter(mockProvider, cache)
 
-	futureDate := time.Now().AddDate(0, 0, 2) // +2, а не +1: устойчиво к полуночи
+	futureDate := time.Now().AddDate(0, 0, 3) // +3, а не +2: устойчиво к полуночи
 
 	tests := []struct {
 		name     string

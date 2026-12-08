@@ -285,8 +285,8 @@ func TestValidateDate(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:    "Дата в будущем - ошибка",
-			date:    now.AddDate(0, 0, 2), // +2: тест не ломается, если между ним и проверкой наступит полночь
+			name:    "Послезавтра - ошибка",
+			date:    now.AddDate(0, 0, 3), // +3: тест не ломается, если между ним и проверкой наступит полночь
 			wantErr: true,
 		},
 		{
@@ -310,18 +310,15 @@ func TestValidateDate(t *testing.T) {
 	}
 }
 
-// Сценарий: в Москве ещё сегодня, а дата пришла как завтрашняя полночь в UTC+14.
-// В ЦБ уйдёт запрос на завтра (buildURL берёт календарную дату), поэтому
-// валидация обязана её отвергнуть, а не сравнивать момент времени в Москве
+// Сценарий: в Москве 08.12, а дата пришла как полночь 10.12 в UTC+14 (в Москве
+// это ещё 09.12, то есть завтра). В ЦБ уйдёт запрос на 10.12 (buildURL берёт
+// календарную дату), поэтому валидация обязана её отвергнуть, а не сравнивать
+// момент времени в Москве
 func TestValidateDate_CivilDateInOtherZone(t *testing.T) {
-	originalLocal := time.Local
-	time.Local = time.FixedZone("MSK", 3*60*60)
-	t.Cleanup(func() {
-		time.Local = originalLocal
-	})
+	msk := time.FixedZone("MSK", 3*60*60)
+	setNow(t, time.Date(2026, 12, 8, 23, 0, 0, 0, msk))
 
-	tomorrow := time.Now().In(time.Local).AddDate(0, 0, 1)
-	date := time.Date(tomorrow.Year(), tomorrow.Month(), tomorrow.Day(), 0, 0, 0, 0, time.FixedZone("UTC+14", 14*60*60))
+	date := time.Date(2026, 12, 10, 0, 0, 0, 0, time.FixedZone("UTC+14", 14*60*60))
 
 	if err := ValidateDate(date); !errors.Is(err, ErrDateInFuture) {
 		t.Fatalf("ValidateDate(%v) = %v, want ErrDateInFuture", date, err)
@@ -769,7 +766,7 @@ func TestConverter_Convert_RUB(t *testing.T) {
 
 func TestConverter_Convert_ValidationErrors(t *testing.T) {
 	date := testPastDateUTC()
-	futureDate := time.Now().AddDate(0, 0, 2) // +2, а не +1: устойчиво к полуночи
+	futureDate := time.Now().AddDate(0, 0, 3) // +3, а не +2: устойчиво к полуночи
 
 	mockProvider := &MockRateProvider{}
 	cache := NewMockCache()

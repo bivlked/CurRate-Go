@@ -43,7 +43,7 @@ function setup() {
         'ref-rate-value', 'ref-compare', 'ref-compare-text', 'ref-compare-pct-wrap', 'ref-compare-pct',
         'amount-input', 'convert-btn', 'result-card', 'result-text', 'result-amount', 'result-meta',
         'result-ref', 'result-ref-text', 'start-logo', 'today-btn', 'about-modal', 'about-site-link', 'about-update-link',
-        'send-star-btn', 'about-status', 'amount-suffix'];
+        'send-star-btn', 'about-status', 'amount-suffix', 'copy-btn', 'copy-number-btn'];
     const els = Object.fromEntries(ids.map(id => [id, fakeElement()]));
     const modal = els['about-modal'];
     modal.opened = 0;
@@ -483,4 +483,25 @@ test('знак валюты в поле суммы: $, €, ¥', () => {
         run('updateAmountSuffix()');
         assert.equal(run("document.getElementById('amount-suffix').textContent"), sign);
     }
+});
+
+test('кнопка «Число» копирует сумму для Excel, до результата - предупреждение', async () => {
+    const { els, run } = setup();
+    run(`
+        __copied = []; __status = [];
+        copyToClipboard = async (t) => { __copied.push(t); return true; };
+        showSuccess = (m) => __status.push('ok: ' + m);
+        showWarning = (m) => __status.push('warn: ' + m);
+        showError = (m) => __status.push('err: ' + m);
+        initCopyButton();
+    `);
+    els['copy-number-btn'].fire('click');
+    await flush();
+    assert.deepEqual(JSON.parse(run('JSON.stringify(__status)')), ['warn: Нет результата для копирования']);
+
+    run(`renderResult(${JSON.stringify({ result: '123 553,80 руб. ($1 500,00 по курсу 82,3692)', targetAmountRUB: 123553.8, rate: 82.3692, sourceAmount: 1500, currencySymbol: '$', requestedDate: '08.12.2026', actualDate: '08.12.2026' })})`);
+    els['copy-number-btn'].fire('click');
+    await flush();
+    assert.deepEqual(JSON.parse(run('JSON.stringify(__copied)')), ['123553,80']);
+    assert.equal(JSON.parse(run('JSON.stringify(__status)'))[1], 'ok: Скопировано число 123553,80');
 });

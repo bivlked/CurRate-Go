@@ -48,6 +48,9 @@ var (
 	ErrFetchRates = errors.New("не удалось получить курсы")
 	// ErrRateNotFound - в ответе нет курса запрошенной валюты (например, EUR до 1999 года)
 	ErrRateNotFound = errors.New("курс валюты не найден")
+	// ErrRatePending - курс на завтра ЦБ ещё не установил: ответ пришёл
+	// с более ранней датой, а сегодня будний день
+	ErrRatePending = errors.New("курс на эту дату ещё не установлен")
 )
 
 // Converter - конвертер валют с кэшированием
@@ -263,6 +266,13 @@ func (c *Converter) fetchAndCache(ctx context.Context, date time.Time) (*models.
 
 	// Используем фактическую дату из XML
 	actualDate := normalizeDate(rateData.Date)
+
+	// Курс на завтра ещё не вышел: ЦБ прислал последний установленный.
+	// В кэш его не кладём, иначе после выхода курса программа сутки
+	// показывала бы старый
+	if actualDate.Before(date) && ratePending(date) {
+		return nil, ErrRatePending
+	}
 
 	// В ответе ЦБ курсы всех валют сразу: кладём в кэш каждую, чтобы
 	// переключение USD/EUR на ту же дату обходилось без нового запроса.

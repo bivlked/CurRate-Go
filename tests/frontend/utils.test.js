@@ -213,3 +213,61 @@ test('describeAmountComparison: строка результата', () => {
     assert.equal(eq.className, 'compare-equal');
     assert.equal(nbsp(eq.text), 'Совпадает с суммой по референсу (810,00 ₽)');
 });
+
+test('isAfterTomorrow: завтра можно, послезавтра нет', () => {
+    // Date из vm-контекста: instanceof Date другого контекста не проходит
+    const D = vm.runInContext('Date', u);
+    const t = new D();
+    const at = (days) => new D(t.getFullYear(), t.getMonth(), t.getDate() + days, 15, 30);
+    assert.equal(u.isAfterTomorrow(at(-30)), false);
+    assert.equal(u.isAfterTomorrow(at(0)), false);
+    assert.equal(u.isAfterTomorrow(at(1)), false, 'курс на завтра ЦБ ставит днём раньше');
+    assert.equal(u.isAfterTomorrow(at(3)), true);
+    assert.equal(u.isAfterTomorrow(new D(NaN)), false);
+});
+
+test('normalizePastedDate: ISO, дата с разделителями и просто цифры', () => {
+    const cases = [
+        ['2026-12-08', '08.12.2026'],
+        ['  2026-12-08  ', '08.12.2026'],
+        ['2026-12-08T10:15:00Z', '08.12.2026'],
+        ['2026-1-5', '05.01.2026'],
+        ['2026/12/08', '08.12.2026'],
+        ['08.12.2026', '08.12.2026'],
+        ['8.12.2026', '08.12.2026'],
+        ['8/1/2026', '08.01.2026'],
+        ['08-12-2026', '08.12.2026'],
+        ['08122026', '08.12.2026'],
+        ['0812', '08.12'],
+        ['дата: 08.12.2026 г.', '08.12.2026'],
+        ['abc', ''],
+        ['', '']
+    ];
+    for (const [text, want] of cases) {
+        assert.equal(u.normalizePastedDate(text), want, JSON.stringify(text));
+    }
+});
+
+test('eraseAcrossDot: Backspace после точки и Delete перед ней стирают цифру', () => {
+    const plain = (o) => (o ? { value: o.value, cursor: o.cursor } : o);
+    // «08.|12.2026» Backspace: стирается 8, цифры сдвигаются
+    assert.deepEqual(plain(u.eraseAcrossDot('08.12.2026', 3, false)), { value: '01.22.026', cursor: 1 });
+    // «08.12.|2026» Backspace: стирается 2 месяца
+    assert.deepEqual(plain(u.eraseAcrossDot('08.12.2026', 6, false)), { value: '08.12.026', cursor: 4 });
+    // в конце после автоточки: «08.12.|»
+    assert.deepEqual(plain(u.eraseAcrossDot('08.12.', 6, false)), { value: '08.1', cursor: 4 });
+    // «08|.12.2026» Delete: стирается 1
+    assert.deepEqual(plain(u.eraseAcrossDot('08.12.2026', 2, true)), { value: '08.22.026', cursor: 2 });
+    // не у точки - обычная обработка
+    assert.equal(u.eraseAcrossDot('08.12.2026', 4, false), null);
+    assert.equal(u.eraseAcrossDot('08.12.2026', 0, false), null);
+    assert.equal(u.eraseAcrossDot('08.12.', 5, true), null, 'за точкой нет цифры');
+});
+
+test('formatPlainNumber: число для Excel без пробелов, с запятой', () => {
+    assert.equal(u.formatPlainNumber(123553.8), '123553,80');
+    assert.equal(u.formatPlainNumber(0.01), '0,01');
+    assert.equal(u.formatPlainNumber(9999999999999.99), '9999999999999,99');
+    assert.equal(u.formatPlainNumber(NaN), '');
+    assert.equal(u.formatPlainNumber(undefined), '');
+});

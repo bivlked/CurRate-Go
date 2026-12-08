@@ -58,13 +58,13 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 
 ## Features
 
-- **CBR rate for any date** the Bank of Russia published one. The rate shows up as soon as you pick a date.
+- **CBR rate for any date** the Bank of Russia published one, and for tomorrow as soon as the CBR sets it. The rate shows up as soon as you pick a date.
 - **Weekends and holidays.** The CBR sets no rate for these days. The rate set on Friday is dated Saturday and applies through Monday. The app uses the rate exactly as the CBR returns it and tells you its real date.
 - **Reference date.** A second date to compare against: how much the rate went up or down, in rubles and percent, and how much the converted amount changed. Handy for exchange differences in accounting.
 - **Exact to the kopeck.** Money is calculated with decimal arithmetic.
-- **One-click copy** of the result line for documents.
+- **One-click copy** of the result line for documents, or just the number for Excel.
 - **Calendar** with weekends highlighted: a click sets the rate date, a double click sets the reference date. It works from the keyboard and with Windows Narrator, and jumps a year in one click. The «Сегодня» (Today) button next to the rate date takes the calendar back to the current month.
-- **Keyboard input:** dates without dots, common amount formats `1 500,50`, `1,500.50`, `1.500,50`.
+- **Keyboard input:** dates without dots (pasting `2024-01-14` works too), common amount formats `1 500,50`, `1,500.50`, `1.500,50`.
 - **Fast.** Fetched rates stay in memory for up to 24 hours, so a repeat on the same date is usually instant. On a network error the app makes up to three attempts.
 - **Two ways to run it.** The installer sets it up for you only, with no admin rights, and adds icons. The standalone exe needs no install, handy to send to a colleague.
 

@@ -241,7 +241,9 @@ func translateError(err error) string {
 	case errors.Is(err, converter.ErrAmountTooLarge):
 		return "Сумма слишком велика"
 	case errors.Is(err, converter.ErrDateInFuture):
-		return "Дата не может быть в будущем"
+		return "Дата не может быть позже завтрашней"
+	case errors.Is(err, converter.ErrRatePending):
+		return "ЦБ РФ ещё не установил курс на завтра. Обычно он появляется во второй половине рабочего дня"
 	case errors.Is(err, models.ErrUnsupportedCurrency):
 		return "Неподдерживаемая валюта. Поддерживаются только USD, EUR, CNY и RUB"
 	case errors.Is(err, converter.ErrRateNotFound):

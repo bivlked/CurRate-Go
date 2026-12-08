@@ -111,16 +111,27 @@
         <div class="card result-card hidden" id="result-card">
             <div class="result-header">
                 <span class="field-label">Результат</span>
-                <button
-                    type="button"
-                    id="copy-btn"
-                    class="btn btn-secondary btn-sm copy-btn"
-                    aria-label="Копировать результат"
-                    title="Скопировать строку результата для документов"
-                >
-                    <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v7A1.5 1.5 0 0 0 4 11.5h.5"/></svg>
-                    Копировать
-                </button>
+                <div class="result-actions">
+                    <button
+                        type="button"
+                        id="copy-number-btn"
+                        class="btn btn-secondary btn-sm"
+                        aria-label="Копировать число"
+                        title="Скопировать только сумму в рублях, для Excel: 123553,80"
+                    >
+                        Число
+                    </button>
+                    <button
+                        type="button"
+                        id="copy-btn"
+                        class="btn btn-secondary btn-sm copy-btn"
+                        aria-label="Копировать результат"
+                        title="Скопировать строку результата для документов"
+                    >
+                        <svg class="btn-icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v7A1.5 1.5 0 0 0 4 11.5h.5"/></svg>
+                        Копировать
+                    </button>
+                </div>
             </div>
             <div class="result-content">
                 <div class="result-summary">

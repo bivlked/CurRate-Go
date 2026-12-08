@@ -91,6 +91,20 @@ function initApp() {
 function bindDateInput(input, handlers) {
     // Обработчик keydown для валидации ввода
     input.addEventListener('keydown', (e) => {
+        // Backspace после точки и Delete перед ней стирают цифру за точкой:
+        // саму точку маска сразу вернула бы, и курсор стоял бы на месте
+        if ((e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.metaKey &&
+            input.selectionStart === input.selectionEnd) {
+            const erased = eraseAcrossDot(input.value, input.selectionStart, e.key === 'Delete');
+            if (erased) {
+                e.preventDefault();
+                input.value = erased.value;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.setSelectionRange(erased.cursor, erased.cursor);
+                return;
+            }
+        }
+
         // Разрешаем специальные клавиши и любые сочетания с Ctrl/Cmd
         // (включая вставку Ctrl+V - её форматирует обработчик paste)
         if (e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Tab' ||
@@ -115,10 +129,9 @@ function bindDateInput(input, handlers) {
         const clipboard = e.clipboardData || window.clipboardData;
         if (!clipboard) return; // вставка без данных (не из буфера): обычный путь
         e.preventDefault();
-        const pastedText = clipboard.getData('text');
-        const digits = pastedText.replace(/\D/g, '').slice(0, 8); // Ограничиваем до 8 цифр
-        if (digits.length > 0) {
-            const formatted = autoFormatDate(digits);
+        // ГГГГ-ММ-ДД, Д.М.ГГГГ и просто цифры (до 8)
+        const formatted = normalizePastedDate(clipboard.getData('text'));
+        if (formatted) {
             input.value = formatted;
 
             // Программная установка value не генерирует input: вызываем явно
@@ -175,8 +188,8 @@ function bindDateInput(input, handlers) {
         }
 
         const date = parseDate(dateStr);
-        if (isFutureDate(date)) {
-            showError('Дата не может быть в будущем');
+        if (isAfterTomorrow(date)) {
+            showError('Дата не может быть позже завтрашней');
             setFieldInvalid(input, true);
             handlers.onInvalid();
             return;
@@ -233,7 +246,7 @@ function readValidDate(inputId) {
         return null;
     }
     const date = parseDate(dateStr);
-    if (!date || isFutureDate(date)) {
+    if (!date || isAfterTomorrow(date)) {
         return null;
     }
     return dateStr;
@@ -363,8 +376,11 @@ function initConvertButton() {
     convertBtn.addEventListener('click', performConvert);
 }
 
+// Сумма последнего результата для кнопки «Число» (123553,80), '' - нет результата
+let resultNumber = '';
+
 /**
- * Инициализация кнопки копирования
+ * Инициализация кнопок копирования
  */
 function initCopyButton() {
     const copyBtn = document.getElementById('copy-btn');
@@ -380,6 +396,20 @@ function initCopyButton() {
         const success = await copyToClipboard(resultText.textContent);
         if (success) {
             showSuccess('Результат скопирован в буфер обмена', 2000);
+        } else {
+            showError('Не удалось скопировать в буфер обмена');
+        }
+    });
+
+    const copyNumberBtn = document.getElementById('copy-number-btn');
+    if (!copyNumberBtn) return;
+    copyNumberBtn.addEventListener('click', async () => {
+        if (!resultNumber) {
+            showWarning('Нет результата для копирования');
+            return;
+        }
+        if (await copyToClipboard(resultNumber)) {
+            showSuccess(`Скопировано число ${resultNumber}`, 2000);
         } else {
             showError('Не удалось скопировать в буфер обмена');
         }
@@ -520,8 +550,8 @@ async function performConvert() {
     }
 
     const date = parseDate(dateStr);
-    if (!date || isFutureDate(date)) {
-        showError('Дата не может быть в будущем');
+    if (!date || isAfterTomorrow(date)) {
+        showError('Дата не может быть позже завтрашней');
         setFieldInvalid(dateInput, true);
         dateInput.focus();
         return;
@@ -611,6 +641,7 @@ function describeResultForSpeech() {
 function renderResult(response) {
     // Полная строка результата - для копирования (формат для документов не меняется)
     document.getElementById('result-text').textContent = response.result;
+    resultNumber = formatPlainNumber(response.targetAmountRUB);
 
     const resultAmountEl = document.getElementById('result-amount');
     const resultMetaEl = document.getElementById('result-meta');
