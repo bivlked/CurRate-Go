@@ -322,19 +322,6 @@ function initCurrencySelection() {
 const CURRENCY_SIGNS = { USD: '$', EUR: '€', CNY: '¥' };
 
 /**
- * Курс для показа: не меньше 4 знаков после запятой и все значащие до 6.
- * Курс юаня за 10 единиц (ЦБ в разные годы давал его за 1 или за 10) даёт за 1 юань
- * 5 знаков: 43,1075 / 10 = 4,31075.
- * Строка для копирования (Go, FormatResult) остаётся с 4 знаками
- * @param {number} rate
- * @returns {string}
- */
-function formatRate(rate) {
-    if (isNaN(rate)) return '0';
-    return rate.toLocaleString('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
-}
-
-/**
  * Знак выбранной валюты в поле суммы
  */
 function updateAmountSuffix() {

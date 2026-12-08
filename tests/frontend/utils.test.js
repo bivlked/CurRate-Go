@@ -134,7 +134,7 @@ test('copyToClipboard: fallback сообщает о неудаче и убира
     }
 });
 
-test('compareRates: точная разность в единицах 0,0001', () => {
+test('compareRates: точная разность в единицах 0,000001', () => {
     // float: 80.5381 - 79.9012 = 0.6368999999999971
     const up = u.compareRates(80.5381, 79.9012);
     assert.equal(up.direction, 'up');
@@ -149,6 +149,20 @@ test('compareRates: точная разность в единицах 0,0001', (
     assert.equal(eq.direction, 'equal');
     assert.equal(eq.diff, 0);
     assert.equal(eq.percent, 0);
+});
+
+test('compareRates: юань за 10 единиц - разница в пятом знаке не теряется', () => {
+    // 43,1075 и 43,1080 за 10 юаней: за 1 юань 4,31075 и 4,3108, разница 0,00005
+    const up = u.compareRates(4.3108, 4.31075);
+    assert.equal(up.direction, 'up');
+    assert.equal(up.diff, 0.00005);
+    assert.ok(Math.abs(up.percent - 0.00005 / 4.31075 * 100) < 1e-9);
+
+    const eq = u.compareRates(4.31075, 4.31075);
+    assert.equal(eq.direction, 'equal');
+
+    const text = u.describeRateComparison(u.compareRates(4.31075, 4.3108)).text;
+    assert.equal(text, 'Ниже референса на 0,00005 ₽');
 });
 
 test('compareRates: нечего сравнивать - null', () => {

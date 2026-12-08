@@ -193,6 +193,19 @@ function formatNumber(num, decimals = 2) {
 }
 
 /**
+ * Курс для показа: не меньше 4 знаков после запятой и все значащие до 6.
+ * Курс юаня за 10 единиц (ЦБ в разные годы давал его за 1 или за 10) даёт за 1 юань
+ * 5 знаков: 43,1075 / 10 = 4,31075.
+ * Строка для копирования (Go, FormatResult) остаётся с 4 знаками
+ * @param {number} rate
+ * @returns {string}
+ */
+function formatRate(rate) {
+    if (isNaN(rate)) return '0';
+    return rate.toLocaleString('ru-RU', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+}
+
+/**
  * Парсит сумму из строки (поддерживает различные форматы как в Go версии)
  * Поддерживает:
  * - "1000" - целое число
@@ -411,9 +424,10 @@ async function copyToClipboard(text) {
 
 
 /**
- * Сравнивает курс с референсным. Курсы ЦБ для USD и EUR публикуются ровно
- * с 4 знаками, поэтому сравнение идёт в целых единицах 0,0001 ₽: разность
- * точная, без погрешности float (80,5381 - 79,9012 = 0,6369, а не 0,636899...)
+ * Сравнивает курс с референсным. ЦБ публикует курс с 4 знаками, но курс юаня
+ * за 10 единиц даёт за 1 юань до 5 знаков (43,1075 / 10 = 4,31075), поэтому
+ * сравнение идёт в целых единицах 0,000001 ₽: разность точная, без погрешности
+ * float (80,5381 - 79,9012 = 0,6369, а не 0,636899...)
  * @param {number} rate - Курс на выбранную дату
  * @param {number} refRate - Курс на референсную дату
  * @returns {{direction: 'up'|'down'|'equal', diff: number, percent: number}|null}
@@ -423,15 +437,15 @@ function compareRates(rate, refRate) {
     if (!isFinite(rate) || !isFinite(refRate) || rate <= 0 || refRate <= 0) {
         return null;
     }
-    const units = Math.round(rate * 1e4);
-    const refUnits = Math.round(refRate * 1e4);
+    const units = Math.round(rate * 1e6);
+    const refUnits = Math.round(refRate * 1e6);
     const diffUnits = units - refUnits;
     let direction = 'equal';
     if (diffUnits > 0) direction = 'up';
     if (diffUnits < 0) direction = 'down';
     return {
         direction,
-        diff: Math.abs(diffUnits) / 1e4,
+        diff: Math.abs(diffUnits) / 1e6,
         percent: Math.abs(diffUnits) / refUnits * 100
     };
 }
@@ -465,7 +479,7 @@ function describeRateComparison(cmp) {
     const where = cmp.direction === 'up' ? 'Выше' : 'Ниже';
     return {
         className: `compare-${cmp.direction}`,
-        text: `${where} референса на ${formatNumber(cmp.diff, 4)} ₽`,
+        text: `${where} референса на ${formatRate(cmp.diff)} ₽`,
         percent: formatPercent(cmp.percent)
     };
 }
