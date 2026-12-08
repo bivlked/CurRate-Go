@@ -509,6 +509,22 @@ func TestFormatResult(t *testing.T) {
 			resultRUB: 8040.0,
 			expected:  "8 040,00 руб. ($100,50 по курсу 80,0000)",
 		},
+		{
+			name:      "Юань за 10 единиц: пятый знак курса сохраняется",
+			amount:    1000.0,
+			rate:      4.31075,
+			currency:  models.CNY,
+			resultRUB: 4310.75,
+			expected:  "4 310,75 руб. (¥1 000,00 по курсу 4,31075)",
+		},
+		{
+			name:      "Номинал 10000: все значащие знаки до 8",
+			amount:    1.0,
+			rate:      0.00570123,
+			currency:  models.USD,
+			resultRUB: 0.01,
+			expected:  "0,01 руб. ($1,00 по курсу 0,00570123)",
+		},
 	}
 
 	for _, tt := range tests {
