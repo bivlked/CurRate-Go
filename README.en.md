@@ -49,7 +49,7 @@ I often need to convert dollar and euro amounts to rubles at the Bank of Russia 
 |---|---|
 | What it does | Converts USD, EUR and CNY to RUB at the official Central Bank of Russia rate for a chosen date |
 | Rate source | The official CBR XML service at `cbr.ru` |
-| Dates | USD from 1 July 1992, EUR from 1 January 1999, up to today |
+| Dates | USD from 1 July 1992, EUR from 1 January 1999, CNY from 11 May 2006; up to tomorrow once the CBR has set the rate |
 | Accuracy | Exact to the kopeck, decimal arithmetic with no float rounding errors |
 | System | Windows 10 (22H2) and 11, needs WebView2 and an internet connection |
 | Install | Installer with no admin rights and a desktop icon, or a single exe with no install |

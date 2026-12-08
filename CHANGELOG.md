@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+---
+
+## [2.5.0] - 2026-12-08
+
 ### Добавлено (Added)
 - Китайский юань (CNY, ¥): третья валюта рядом с долларом и евро. В разные годы ЦБ давал курс за 1 или за 10 юаней, программа пересчитывает его за 1 юань и показывает пятый знак, если он есть, в окне и в строке для документа
 - Календарь работает с клавиатуры: стрелки, Home и End, PageUp и PageDown (с Shift - на год), Enter ставит дату курса, Shift+Enter - референсную дату
@@ -682,7 +686,8 @@
 - `Исправлено` (Fixed) - исправления ошибок
 - `Безопасность` (Security) - исправления уязвимостей
 
-[Unreleased]: https://github.com/bivlked/CurRate-Go/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/bivlked/CurRate-Go/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/bivlked/CurRate-Go/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/bivlked/CurRate-Go/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/bivlked/CurRate-Go/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/bivlked/CurRate-Go/compare/v2.1.0...v2.2.0
