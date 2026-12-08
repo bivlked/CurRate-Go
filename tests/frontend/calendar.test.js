@@ -1,5 +1,5 @@
 // Тесты календаря frontend/scripts/calendar.js: сетка месяца, выходные,
-// будущие дни, листание, выбор дня и фокус на кнопках листания.
+// будущие дни, листание, выбор дня, клавиатура и фокус.
 // Запуск: node --test tests/frontend/
 // calendar.js пишет разметку в innerHTML, поэтому подставляем минимальный
 // фейковый DOM, а разметку разбираем регулярными выражениями
@@ -26,7 +26,19 @@ function fakeButton(id) {
 
 function setup() {
     const listeners = {}; // подписки календаря и окна: 'calendar:pointerenter', 'window:focus'
-    const calendar = { innerHTML: '', addEventListener: (type, fn) => { listeners[`calendar:${type}`] = fn; } };
+    const focused = { date: null }; // день, получивший фокус (focus() на кнопке дня)
+    const calendar = {
+        innerHTML: '',
+        addEventListener: (type, fn) => { listeners[`calendar:${type}`] = fn; },
+        contains: () => true,
+        // Только запрос календаря: кнопка дня, куда попадает Tab
+        querySelector: (sel) => {
+            if (sel !== '[tabindex="0"]') return null;
+            const m = calendar.innerHTML.match(/data-date="([^"]+)" tabindex="0"/);
+            return m ? { focus: () => { focused.date = m[1]; } } : null;
+        }
+    };
+    const live = { textContent: '' };
     const fakeInput = () => ({
         value: '',
         events: [],
@@ -41,7 +53,8 @@ function setup() {
             if (id === 'calendar') return calendar;
             if (id === 'date-input') return dateInput;
             if (id === 'ref-date-input') return refInput;
-            if (id === 'calendar-prev' || id === 'calendar-next') {
+            if (id === 'calendar-live') return live;
+            if (['calendar-prev', 'calendar-next', 'calendar-prev-year', 'calendar-next-year'].includes(id)) {
                 // innerHTML пересоздаёт кнопки: каждый рендер - новый объект
                 buttons[id] = fakeButton(id);
                 return buttons[id];
@@ -58,13 +71,23 @@ function setup() {
     vm.runInContext(calendarSrc, ctx, { filename: path.join(scripts, 'calendar.js') });
     const run = (code) => vm.runInContext(code, ctx);
     const html = () => calendar.innerHTML;
-    // Ячейка дня по дате ДД.ММ.ГГГГ: строка div целиком
+    // Кнопка дня по дате ДД.ММ.ГГГГ: открывающий тег целиком
     const cell = (d) => {
-        const m = html().match(new RegExp(`<div class="([^"]*)" data-date="${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`));
+        const m = html().match(new RegExp(`<button type="button" class="([^"]*)" data-date="${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>`));
         return m ? { classes: m[1].split(' '), tag: m[0] } : null;
     };
     const header = () => (html().match(/calendar-month-year">([^<]+)</) || [])[1];
-    return { ctx, run, html, cell, header, buttons, document, dateInput, refInput, listeners, calendar };
+    // Нажатие клавиши на дне d (keydown всплывает до контейнера календаря)
+    const key = (d, k, mods = {}) => {
+        let prevented = false;
+        listeners['calendar:keydown']({
+            key: k, shiftKey: !!mods.shift, altKey: false, ctrlKey: false, metaKey: false,
+            target: { getAttribute: (a) => (a === 'data-date' ? d : null) },
+            preventDefault: () => { prevented = true; }
+        });
+        return prevented;
+    };
+    return { ctx, run, html, cell, header, buttons, document, dateInput, refInput, listeners, calendar, live, focused, key };
 }
 
 test('ноябрь 2026 начинается с воскресенья: 6 пустых ячеек перед 1-м числом', () => {
@@ -232,4 +255,97 @@ test('после полуночи новый сегодняшний день с�
     listeners['calendar:pointerenter']();
     assert.ok(!cell(d).classes.includes('disabled'), 'новый сегодняшний день кликается');
     assert.ok(cell(d).classes.includes('today'));
+});
+
+test('день - кнопка с полной датой в названии, сегодня помечено aria-current', () => {
+    const { run, cell } = setup();
+    run('setCalendarDate(new Date(2026, 11, 8))');
+    run('setCalendarReference(new Date(2026, 11, 1))');
+    const sel = cell('08.12.2026').tag;
+    assert.ok(sel.includes('aria-label="8 декабря 2026, вторник: дата курса"'), sel);
+    assert.ok(cell('01.12.2026').tag.includes('aria-label="1 декабря 2026, вторник: референсная дата"'));
+    assert.ok(cell('06.12.2026').tag.includes('aria-label="6 декабря 2026, воскресенье"'));
+
+    const today = new Date();
+    const d = `${String(today.getDate()).padStart(2, '0')}.${String(today.getMonth() + 1).padStart(2, '0')}.${today.getFullYear()}`;
+    run(`setCalendarDate(new Date(${today.getFullYear()}, ${today.getMonth()}, ${today.getDate()}))`);
+    assert.ok(cell(d).tag.includes('aria-current="date"'));
+});
+
+test('будущий день - недоступная кнопка (disabled)', () => {
+    const { run, cell } = setup();
+    const today = new Date();
+    run(`setCalendarDate(new Date(${today.getFullYear()}, ${today.getMonth()}, ${today.getDate()}))`);
+    run('currentDate = addMonths(currentDate, 1); renderCalendar()');
+    const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    const d = `01.${String(next.getMonth() + 1).padStart(2, '0')}.${next.getFullYear()}`;
+    assert.ok(/ disabled>/.test(cell(d).tag));
+    assert.ok(cell(d).tag.includes('tabindex="-1"'));
+});
+
+test('Tab попадает ровно на один день: дату курса', () => {
+    const { run, html, cell } = setup();
+    run('setCalendarDate(new Date(2026, 3, 14))');
+    assert.equal((html().match(/tabindex="0"/g) || []).length, 1);
+    assert.ok(cell('14.04.2026').tag.includes('tabindex="0"'));
+    // в месяце без даты курса - 1-е число
+    run('currentDate = addMonths(currentDate, -1); renderCalendar()');
+    assert.ok(cell('01.03.2026').tag.includes('tabindex="0"'));
+});
+
+test('стрелки, Home/End и PageUp/PageDown двигают фокус по дням и месяцам', () => {
+    const { run, key, focused, header, dateInput } = setup();
+    run('initCalendar()'); // подписка на клавиатуру
+    run('setCalendarDate(new Date(2026, 3, 30))'); // четверг
+    assert.ok(key('30.04.2026', 'ArrowRight'));
+    assert.equal(focused.date, '01.05.2026');
+    assert.equal(header(), 'Май 2026');
+    key('01.05.2026', 'ArrowUp');
+    assert.equal(focused.date, '24.04.2026');
+    key('24.04.2026', 'Home'); // пятница -> понедельник
+    assert.equal(focused.date, '20.04.2026');
+    key('20.04.2026', 'End');
+    assert.equal(focused.date, '26.04.2026');
+    key('31.03.2026', 'PageUp'); // 31 марта - 1 месяц = 28 февраля
+    assert.equal(focused.date, '28.02.2026');
+    key('28.02.2026', 'PageUp', { shift: true });
+    assert.equal(focused.date, '28.02.2025');
+    // перемещение фокуса дату курса не меняет
+    assert.equal(dateInput.events.length, 0);
+    // посторонняя клавиша не перехватывается
+    assert.equal(key('28.02.2025', 'a'), false);
+});
+
+test('с клавиатуры в будущее не уйти: фокус останавливается на сегодня', () => {
+    const { run, key, focused } = setup();
+    const t = new Date();
+    const fmt = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+    run('initCalendar()'); // подписка на клавиатуру
+    run(`setCalendarDate(new Date(${t.getFullYear()}, ${t.getMonth()}, ${t.getDate()}))`);
+    key(fmt(t), 'ArrowDown');
+    assert.equal(focused.date, fmt(t));
+    key(fmt(t), 'PageDown', { shift: true });
+    assert.equal(focused.date, fmt(t));
+});
+
+test('Shift+Enter делает день референсным и не трогает дату курса', () => {
+    const { run, key, dateInput, refInput } = setup();
+    run('initCalendar()'); // подписка на клавиатуру
+    dateInput.value = '10.04.2026';
+    run('setCalendarDate(new Date(2026, 3, 10))');
+    assert.ok(key('03.04.2026', 'Enter', { shift: true }));
+    assert.equal(refInput.value, '03.04.2026');
+    assert.equal(dateInput.value, '10.04.2026');
+    assert.equal(dateInput.events.length, 0);
+});
+
+test('кнопки листания по годам и объявление месяца для диктора', () => {
+    const { run, header, buttons, live } = setup();
+    run('setCalendarDate(new Date(2026, 5, 10))');
+    assert.equal(live.textContent, '', 'смена даты курса месяц не объявляет');
+    buttons['calendar-prev-year'].click();
+    assert.equal(header(), 'Июнь 2025');
+    assert.equal(live.textContent, 'Июнь 2025');
+    buttons['calendar-next-year'].click();
+    assert.equal(header(), 'Июнь 2026');
 });

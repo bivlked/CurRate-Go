@@ -5,14 +5,32 @@
 // Хранение ID таймера для автоматического скрытия статус-бара
 // Это предотвращает конфликт таймеров при быстрой смене сообщений
 let statusTimeoutId = null;
+let announceTimeoutId = null;
+
+/**
+ * Передаёт текст экранному диктору через постоянную область #sr-live.
+ * Область сначала очищается: тот же текст подряд иначе не прозвучит
+ * @param {string} text - Текст для озвучивания
+ */
+function announce(text) {
+    const live = document.getElementById('sr-live');
+    if (!live) return;
+    if (announceTimeoutId !== null) clearTimeout(announceTimeoutId);
+    live.textContent = '';
+    announceTimeoutId = setTimeout(() => {
+        live.textContent = text;
+        announceTimeoutId = null;
+    }, 50);
+}
 
 /**
  * Показывает сообщение в строке состояния
  * @param {string} message - Текст сообщения
  * @param {string} type - Тип сообщения: 'success', 'error', 'warning', 'info'
  * @param {number} duration - Длительность отображения в мс (0 = не скрывать автоматически)
+ * @param {string} [spoken] - Что озвучить вместо message (например, сам результат)
  */
-function showStatus(message, type = 'info', duration = 3000) {
+function showStatus(message, type = 'info', duration = 3000, spoken = message) {
     const statusBar = document.getElementById('status-bar');
     const statusIcon = document.getElementById('status-icon');
     const statusMessage = document.getElementById('status-message');
@@ -45,6 +63,7 @@ function showStatus(message, type = 'info', duration = 3000) {
 
     // Показываем строку состояния
     statusBar.classList.remove('hidden');
+    announce(spoken);
 
     // Автоматическое скрытие для success, info и warning (если duration > 0)
     // Ошибки не скрываются автоматически (showError передаёт duration = 0)
@@ -68,9 +87,10 @@ function showError(message) {
  * Показывает сообщение об успехе
  * @param {string} message - Текст сообщения
  * @param {number} duration - Длительность отображения (по умолчанию 3 секунды)
+ * @param {string} [spoken] - Что озвучить вместо message
  */
-function showSuccess(message, duration = 3000) {
-    showStatus(message, 'success', duration);
+function showSuccess(message, duration = 3000, spoken = message) {
+    showStatus(message, 'success', duration, spoken);
 }
 
 /**
