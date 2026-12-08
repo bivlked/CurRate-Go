@@ -1,0 +1,20 @@
+# Курсы валют (КурВа!)
+
+> Бесплатная программа для Windows 10 и 11 и страница пересчёта онлайн: официальный курс Банка России на любую дату и пересчёт долларов, евро и юаней в рубли до копейки. Открытый код, лицензия MIT. Free Windows app and online converter: official Bank of Russia exchange rate for any date, USD, EUR and CNY to rubles.
+
+Курс на выходные и праздники - последний установленный перед ними; страница и программа показывают, за какое число взят курс. Расчёт онлайн идёт в браузере, сумма никуда не отправляется.
+
+## Страницы
+
+- [Программа для Windows](https://curva.info/): что умеет, скачать установщик или exe без установки, частые вопросы
+- [Пересчёт по курсу ЦБ онлайн](https://curva.info/kurs/): курс ЦБ на дату с 1992 года, пересчёт в рубли, сравнение с другой датой
+- [English: the Windows app](https://curva.info/en/)
+- [English: online converter](https://curva.info/en/rates/)
+
+## Исходный код
+
+- [GitHub: bivlked/CurRate-Go](https://github.com/bivlked/CurRate-Go): код программы и сайта, релизы, руководство пользователя
+
+## Optional
+
+- [Политика конфиденциальности](https://curva.info/privacy/)

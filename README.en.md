@@ -22,6 +22,8 @@ The app is called «Курсы валют» (Kursy valyut, "exchange rates"), «
 
 <sub>or <a href="https://github.com/bivlked/CurRate-Go/releases/latest/download/CurRate.exe">CurRate.exe with no install</a> · Windows 10 (22H2) and 11 · <a href="https://github.com/bivlked/CurRate-Go/releases/latest">all release files</a> · <a href="README.md">Русский</a></sub>
 
+<sub>Website: <a href="https://curva.info/en/">curva.info</a> · no install: <a href="https://curva.info/en/rates/">Bank of Russia rate converter online</a> (USD, EUR, CNY)</sub>
+
 </div>
 
 <p align="center">
