@@ -2,7 +2,7 @@
 import { defineConfig, fontProviders } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { join, normalize, resolve } from 'node:path';
+import { isAbsolute, join, normalize, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Разбор ввода на странице пересчёта - тот же код, что в программе (frontend/scripts/utils.js).
@@ -28,7 +28,8 @@ const serveRates = (req, res, next) => {
   if (!RATES_DIR || !url.startsWith('/rates/')) return next();
   const root = resolve(RATES_DIR);
   const file = resolve(join(root, decodeURIComponent(url.slice('/rates/'.length))));
-  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return next();
+  const rel = relative(root, file);
+  if (!rel || rel.startsWith('..') || isAbsolute(rel) || !existsSync(file) || !statSync(file).isFile()) return next();
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   createReadStream(file).pipe(res);
 };
@@ -75,7 +76,7 @@ export default defineConfig({
   trailingSlash: 'always',
   // CSS всего 2,5 КБ в gzip: встроенный в html он не задерживает первую отрисовку отдельным запросом.
   build: { inlineStylesheets: 'always' },
-  vite: { plugins: [appUtils, ratesDev], server: { fs: { allow: ['..'] } } },
+  vite: { plugins: [appUtils, ratesDev], server: { fs: { allow: ['.', '../frontend/scripts'] } } },
   fonts: [
     fontsource('Unbounded', 'unbounded', [800], '--font-display', 'system-ui'),
     {

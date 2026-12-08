@@ -105,3 +105,24 @@ test('todayIso - дата по местным часам', async () => {
   const { todayIso } = await load();
   assert.equal(todayIso(new Date(2025, 0, 5, 23, 59)), '2025-01-05');
 });
+
+test('долго открытая вкладка перечитывает meta.json, новый архив - и годовые файлы', async () => {
+  const { createWebBackend, META_TTL_MS } = await load();
+  const f = fakeFetch();
+  let t = 0;
+  const b = createWebBackend('/rates/v1/', f.fn, () => t);
+  await b.GetRate('USD', '10.01.2025');
+  t += META_TTL_MS - 1;
+  await b.GetRate('USD', '10.01.2025');
+  assert.equal(f.calls.filter((c) => c.endsWith('meta.json')).length, 1, 'до истечения срока meta.json из памяти');
+
+  t += 2;
+  await b.GetRate('USD', '10.01.2025');
+  assert.equal(f.calls.filter((c) => c.endsWith('meta.json')).length, 2);
+  assert.equal(f.calls.filter((c) => c.endsWith('USD/2025.json')).length, 1, 'архив тот же - год не перечитывается');
+
+  files['meta.json'].checked = '2025-01-15T18:00:00+03:00';
+  t += META_TTL_MS + 1;
+  await b.GetRate('USD', '10.01.2025');
+  assert.equal(f.calls.filter((c) => c.endsWith('USD/2025.json')).length, 2, 'архив обновился - год перечитан');
+});

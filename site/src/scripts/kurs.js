@@ -27,8 +27,11 @@ const TEXT = {
     err: (e) => e,
     rateOn: (d, r) => `Курс ЦБ на ${d}: ${r} ₽`,
     rateFrom: (actual, d, r) => `Курс ЦБ за ${actual}: ${r} ₽ (на ${d} курс не устанавливался)`,
+    rateNotYet: (actual, d, r) => `Последний курс в архиве - за ${actual}: ${r} ₽. Курс на ${d} ещё не загружен`,
     meta: (sym, amt, rate, actual, req) =>
       `${sym}${amt} по курсу ${rate} ₽ · ${actual === req ? `курс за ${actual}` : `курс фактически за ${actual} (запрошено ${req})`}`,
+    metaNotYet: (sym, amt, rate, actual, req) =>
+      `${sym}${amt} по курсу ${rate} ₽ · последний курс в архиве, за ${actual}: курс на ${req} ещё не загружен`,
     rateCmp: (dir, diff, pct, ref) =>
       dir === 'equal' ? `Курс такой же, как на ${ref}` : `Курс ${dir === 'up' ? 'выше' : 'ниже'}, чем на ${ref}, на ${diff} ₽ (${pct})`,
     pct: (p) => (p > 0 && p < 0.005 ? 'менее 0,01%' : `${formatNumber(p)}%`),
@@ -54,8 +57,11 @@ const TEXT = {
     err: (e) => EN_ERRORS[e] ?? 'Could not convert this amount',
     rateOn: (d, r) => `Bank of Russia rate for ${d}: ${r} ₽`,
     rateFrom: (actual, d, r) => `Rate set for ${actual}: ${r} ₽ (no rate was set for ${d})`,
+    rateNotYet: (actual, d, r) => `The latest rate in the archive is for ${actual}: ${r} ₽. The rate for ${d} is not loaded yet`,
     meta: (sym, amt, rate, actual, req) =>
       `${sym}${amt} at ${rate} ₽ · ${actual === req ? `rate for ${actual}` : `rate set for ${actual} (you asked for ${req})`}`,
+    metaNotYet: (sym, amt, rate, actual, req) =>
+      `${sym}${amt} at ${rate} ₽ · the latest rate in the archive, for ${actual}: the rate for ${req} is not loaded yet`,
     rateCmp: (dir, diff, pct, ref) =>
       dir === 'equal' ? `Same rate as on ${ref}` : `The rate is ${diff} ₽ ${dir === 'up' ? 'higher' : 'lower'} than on ${ref} (${pct})`,
     pct: (p) => (p > 0 && p < 0.005 ? 'under 0.01%' : `${enNum(p, 2)}%`),
@@ -90,7 +96,15 @@ function bindDateMask(input, onChange) {
   input.addEventListener('input', () => {
     const iso = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(input.value);
     const formatted = iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : autoFormatDate(input.value);
-    if (formatted !== input.value) input.value = formatted;
+    if (formatted !== input.value) {
+      // Курсор остаётся после той же цифры, что и до переформатирования
+      const caret = input.selectionStart ?? input.value.length;
+      const digitsBefore = input.value.slice(0, caret).replace(/\D/g, '').length;
+      input.value = formatted;
+      let pos = 0;
+      for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos++) if (/\d/.test(formatted[pos])) seen++;
+      if (!iso && document.activeElement === input) input.setSelectionRange(pos, pos);
+    }
     onChange();
   });
   input.addEventListener('focus', () => input.select());
@@ -163,6 +177,7 @@ export function initKurs(root) {
   let last = null; // последний успешный ConvertResponse
   let seq = 0; // номер расчёта: ответы на устаревший ввод отбрасываются
   let statusTimer = 0;
+  let checkedIso = ''; // дата (МСК) последней проверки архива: курсы на более поздние даты могли ещё не попасть в него
 
   const currency = () => [...el.curs].find((c) => c.checked)?.value ?? 'USD';
   const validDate = (input) => {
@@ -192,7 +207,13 @@ export function initKurs(root) {
       return;
     }
     el.rub.textContent = t.rub(resp.targetAmountRUB);
-    el.meta.textContent = t.meta(resp.currencySymbol, t.num(resp.sourceAmount), t.rate(resp.rate), resp.actualDate, resp.requestedDate);
+    el.meta.textContent = (notYet(resp.actualDate, resp.requestedDate) ? t.metaNotYet : t.meta)(
+      resp.currencySymbol,
+      t.num(resp.sourceAmount),
+      t.rate(resp.rate),
+      resp.actualDate,
+      resp.requestedDate,
+    );
     const showRef = resp.hasReference && resp.refRequestedDate !== resp.requestedDate;
     el.sumCmp.hidden = !showRef;
     if (showRef) {
@@ -201,19 +222,24 @@ export function initKurs(root) {
     }
   }
 
+  /** Курс взят за более раннюю дату, а архив проверяли раньше запрошенной: курс на неё мог выйти позже. */
+  const notYet = (actual, date) => actual !== date && checkedIso !== '' && parseRuDate(date) > checkedIso;
+
   function rateLine(r, date) {
     if (!r.success) return t.err(r.error);
     const value = t.rate(r.rate);
-    return r.actualDate === date ? t.rateOn(date, value) : t.rateFrom(r.actualDate, date, value);
+    if (r.actualDate === date) return t.rateOn(date, value);
+    return (notYet(r.actualDate, date) ? t.rateNotYet : t.rateFrom)(r.actualDate, date, value);
   }
 
-  function updateUrl() {
+  /** share: в ссылке на расчёт дата есть всегда, иначе завтра по ней откроется другой курс. */
+  function updateUrl(share = false) {
     const p = new URLSearchParams();
     const amount = parseAmount(el.sum.value);
     if (amount) p.set('sum', String(amount));
     p.set('cur', currency());
     const date = validDate(el.date);
-    if (date && date !== isoToRu(todayIso())) p.set('date', date);
+    if (date && (share || date !== isoToRu(todayIso()))) p.set('date', date);
     const ref = validDate(el.ref);
     if (ref) p.set('ref', ref);
     const qs = p.toString();
@@ -252,6 +278,8 @@ export function initKurs(root) {
         ref ? backend.GetRate(cur, ref) : null,
       ]);
       if (id !== seq) return;
+      checkedIso = (await backend.meta()).checked.slice(0, 10); // RFC 3339 по Москве: первые 10 знаков - дата МСК
+      if (id !== seq) return;
       el.retry.hidden = true;
       el.rate.textContent = main ? rateLine(main, date) : dateBad;
       el.refRate.textContent = refR ? rateLine(refR, ref) : refBad;
@@ -287,6 +315,8 @@ export function initKurs(root) {
       console.warn('rates:', e);
       setResult(null);
       el.rate.textContent = '';
+      el.refRate.textContent = '';
+      el.rateCmp.hidden = true;
       showError(t.offline);
       el.retry.hidden = false;
     }
@@ -342,7 +372,7 @@ export function initKurs(root) {
     say((await copyText(t.copyLine(last))) ? t.copied : t.copyFail);
   });
   el.share.addEventListener('click', async () => {
-    updateUrl();
+    updateUrl(true);
     const url = location.href;
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       try {

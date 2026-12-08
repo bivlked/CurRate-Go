@@ -13,8 +13,13 @@ export function todayIso(now = new Date()) {
  * @param {string} base - адрес архива, например "/rates/v1/"
  * @param {typeof fetch} fetchImpl
  */
-export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetch(...a)) {
+/** Через сколько вкладка заново спрашивает meta.json: архив обновляется несколько раз в день. */
+export const META_TTL_MS = 30 * 60 * 1000;
+
+export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetch(...a), now = () => Date.now()) {
   let metaPromise = null;
+  let metaAt = 0;
+  let checked = '';
   const years = new Map(); // "USD/2025" -> Promise<записи>
 
   async function getJSON(path) {
@@ -23,13 +28,24 @@ export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetc
     return res.json();
   }
 
-  /** meta.json: какие валюты и годы есть в архиве и когда его проверяли. Сбой не запоминается. */
+  /**
+   * meta.json: какие валюты и годы есть в архиве и когда его проверяли. Сбой не запоминается.
+   * Во вкладке, открытой долго, meta.json перечитывается; архив обновился - годовые файлы тоже.
+   */
   function meta() {
-    if (!metaPromise) {
-      metaPromise = getJSON('meta.json').catch((e) => {
-        metaPromise = null;
-        throw e;
-      });
+    if (!metaPromise || now() - metaAt > META_TTL_MS) {
+      metaAt = now();
+      metaPromise = getJSON('meta.json').then(
+        (m) => {
+          if (checked && m.checked !== checked) years.clear();
+          checked = m.checked;
+          return m;
+        },
+        (e) => {
+          metaPromise = null;
+          throw e;
+        },
+      );
     }
     return metaPromise;
   }
