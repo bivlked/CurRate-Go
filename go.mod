@@ -3,7 +3,7 @@ module github.com/bivlked/currate-go
 go 1.27.0
 
 require (
-	github.com/wailsapp/wails/v2 v2.17.1
+	github.com/wailsapp/wails/v2 v2.17.2
 	golang.org/x/sys v0.50.0
 	golang.org/x/text v0.44.0
 )
