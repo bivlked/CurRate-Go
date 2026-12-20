@@ -101,6 +101,18 @@ function autoFormatDate(value) {
     }
 }
 
+/** При добавлении точек курсор остаётся после той же цифры. */
+function formatDateInput(input) {
+    const value = input.value;
+    const formatted = autoFormatDate(value);
+    if (value === formatted) return;
+
+    const caret = input.selectionStart ?? value.length;
+    input.value = formatted;
+    const pos = autoFormatDate(value.slice(0, caret)).length;
+    input.setSelectionRange(pos, pos);
+}
+
 /**
  * Валидирует ввод цифры на определенной позиции в дате
  * @param {string} currentValue - Текущее значение поля
