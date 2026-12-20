@@ -66,26 +66,37 @@ export function createWebBackend(base = '/rates/v1/', fetchImpl = (...a) => fetc
   }
 
   /**
-   * Записи архива, достаточные для дат isos: по каждой дате свой и предыдущий год.
+   * Предыдущий год нужен только до первого курса в году, например в январские праздники.
    * Нет валюты в архиве - null (rates-core ответит «курс не публиковался» или «не поддерживается»).
    */
   async function recordsFor(code, isos) {
     const m = await meta();
     const cur = m.currencies.find((c) => c.code === code);
     if (!cur) return null;
-    const want = [...new Set(isos.flatMap((iso) => yearsFor(iso)).filter((y) => cur.years.includes(y)))].sort((a, b) => a - b);
-    let parts = await Promise.all(want.map((y) => year(code, y)));
-    // Файл последнего года растёт каждый день. Если он старше meta.json (копия, сохранённая для
-    // работы без сети, или кэш браузера), курсов после его последней даты в нём нет, хотя архив
-    // их знает, и страница показала бы прежний курс как действующий. Перечитываем мимо кэша,
-    // не вышло - ошибка. Файлы прошлых лет не растут; у ежемесячных курсов они и кончаются не 31.12.
-    const i = want.indexOf(Number(cur.last.slice(0, 4)));
-    const stale = () => i >= 0 && behind(parts[i], isos, cur.last);
-    if (stale()) {
-      parts = await Promise.all(want.map((y, k) => (k === i ? year(code, y, true) : year(code, y))));
-      if (stale()) throw new Error(`${code}: в сохранённом архиве нет курсов после ${lastDate(parts[i])}`);
+    const parts = new Map();
+    const lastYear = Number(cur.last.slice(0, 4));
+    async function load(y) {
+      if (!cur.years.includes(y) || parts.has(y)) return;
+      let records = await year(code, y);
+      // Если файл последнего года отстал от meta.json, перечитываем его мимо кэша.
+      // Иначе вместо свежего курса можно было бы показать прежний.
+      if (y === lastYear && behind(records, isos, cur.last)) {
+        records = await year(code, y, true);
+        if (behind(records, isos, cur.last)) throw new Error(`${code}: в сохранённом архиве нет курсов после ${lastDate(records)}`);
+      }
+      parts.set(y, records);
     }
-    return parts.flat();
+
+    const dates = isos
+      .filter((iso) => !cur.first || iso >= cur.first)
+      .map((iso) => {
+        const [prev, y] = yearsFor(iso);
+        return { iso, prev, y };
+      });
+    await Promise.all([...new Set(dates.map((d) => d.y))].map(load));
+    const early = dates.filter(({ iso, y }) => !parts.get(y)?.some(([date]) => date <= iso));
+    await Promise.all([...new Set(early.map((d) => d.prev))].map(load));
+    return [...parts.keys()].sort((a, b) => a - b).flatMap((y) => parts.get(y));
   }
 
   const lastDate = (records) => records.reduce((d, r) => (r[0] > d ? r[0] : d), '');

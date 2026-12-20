@@ -5,33 +5,33 @@ interface Props {
   lang?: Lang;
 }
 const { lang = 'ru' } = Astro.props;
-const rel = 'https://github.com/bivlked/CurRate-Go/releases/latest';
+const rel = 'https://github.com/bivlked/CurRate-Go/releases';
 const t = {
   ru: {
     h2: 'Скачать «Курсы валют»',
-    sub: 'Бесплатно, для Windows 10 и 11. Программа в обоих вариантах одна и та же.',
+    sub: 'Оба варианта бесплатны. Нужны Windows 10 (22H2) или 11 с поддержкой x64, WebView2 и интернет для загрузки курсов.',
     tag: 'Рекомендую',
     setup: 'Установщик',
-    setupP: 'Ставится в пару щелчков без прав администратора. Значок на рабочем столе и в меню «Пуск», удаление через «Параметры».',
+    setupP: 'Ставит программу без прав администратора и добавляет её в меню «Пуск». Ярлык на рабочем столе можно выбрать при установке.',
     setupGo: 'Скачать CurRate-Setup.exe',
     exe: 'Без установки',
     exeP: 'Один exe-файл: положите в любую папку и запустите. Удобно переслать коллеге или носить на флешке.',
     exeGo: 'Скачать CurRate.exe',
     more: 'Все версии, история изменений и контрольные суммы SHA-256 - на',
-    moreLink: 'странице релиза в GitHub',
+    moreLink: 'странице релизов GitHub',
   },
   en: {
     h2: 'Download CurRate',
-    sub: 'Free, for Windows 10 and 11. Both options are the same app.',
+    sub: 'Both versions are free and in Russian. You need Windows 10 (22H2) or 11 with x64 support, WebView2 and internet access to fetch rates.',
     tag: 'Recommended',
     setup: 'Installer',
-    setupP: 'Installs in two clicks, no admin rights needed. Adds desktop and Start menu icons. Uninstall it from Settings.',
+    setupP: 'The Russian installer adds a Start menu shortcut without admin rights. You can also choose a desktop shortcut.',
     setupGo: 'Download CurRate-Setup.exe',
     exe: 'No install',
     exeP: 'A single exe: put it in any folder and run it. Handy to send to a colleague or carry on a USB stick.',
     exeGo: 'Download CurRate.exe',
     more: 'All versions, the changelog and SHA-256 checksums are on the',
-    moreLink: 'GitHub release page',
+    moreLink: 'GitHub releases page',
   },
 }[lang];
 ---

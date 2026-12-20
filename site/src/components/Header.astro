@@ -20,7 +20,7 @@ const at = page === 'home' ? '' : home(lang);
 <header class="nav wrap">
   <a class="brand" href={home(lang)}><Image src={logo} width={44} densities={[1, 2]} alt="" />{t.brand}</a>
   <nav class="links" aria-label={t.nav}>
-    <a href={kurs(lang)} aria-current={page === 'kurs' ? 'page' : page === 'kurs-sub' ? 'true' : undefined}>{t.online}</a>
+    <a href={kurs(lang)} data-goal="go-kurs-header-v1" aria-current={page === 'kurs' ? 'page' : page === 'kurs-sub' ? 'true' : undefined}>{t.online}</a>
     <a href={`${at}#features`}>{t.features}</a>
     <a href={`${at}#faq`}>{t.faq}</a>
     <a href={`${at}#download`}>{t.download}</a>
