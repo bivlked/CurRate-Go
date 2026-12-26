@@ -21,11 +21,11 @@ export const faq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Нужны ли права администратора?',
-      a: 'Нет. Установщик ставит программу только для вас, в папку профиля, и добавляет значок на рабочий стол и в меню «Пуск». Версия без установки - это один exe-файл, его можно положить в любую папку или переслать коллеге.',
+      a: 'Нет. Установщик добавит программу в меню «Пуск» вашей учётной записи. Ярлык на рабочем столе можно выбрать при установке. Версия без установки запускается из одного exe-файла.',
     },
     {
       q: 'Работает ли программа без интернета?',
-      a: 'Нет, курс берётся с сайта ЦБ. Уже полученные курсы программа держит в памяти, пока открыта, поэтому повторный расчёт на ту же дату обычно обходится без сети.',
+      a: 'Для загрузки курсов нужен интернет. Пока программа открыта, она хранит последние курсы в памяти до 24 часов. Если нужного курса в памяти уже нет, потребуется подключение.',
     },
     {
       q: 'Это бесплатно?',
@@ -55,11 +55,11 @@ export const faq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Do I need admin rights?',
-      a: 'No. The installer sets the app up for you only, in your profile folder, and adds desktop and Start menu icons. The no-install version is a single exe you can put in any folder or send to a colleague.',
+      a: 'No. The installer adds the app to your Start menu. You can also choose a desktop shortcut. The portable version runs from a single exe file.',
     },
     {
       q: 'Does it work offline?',
-      a: 'No, rates come from the Bank of Russia website. Rates already fetched stay in memory while the app is open, so a repeat on the same date usually needs no network.',
+      a: 'You need internet access to fetch rates. The app keeps recent rates in memory for up to 24 hours or until you close it. If a rate is missing, you need to reconnect.',
     },
     {
       q: 'Is it free?',
@@ -85,11 +85,11 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Совпадёт ли результат с программой для Windows?',
-      a: 'Да, до копейки: для доллара, евро и юаня страница считает тем же способом и округляет так же. Строка, которую копирует кнопка «Копировать», такая же, как в программе. Другие валюты есть только на сайте.',
+      a: 'При одинаковом курсе доллар, евро и юань дают одинаковую сумму до копейки. Программа запрашивает курс у ЦБ напрямую, а архив сайта может обновиться позже. Другие валюты доступны только на сайте.',
     },
     {
       q: 'Работает ли страница без интернета?',
-      a: 'Да. Когда вы открыли её с интернетом, браузер сохраняет страницу, курсы доллара, евро и юаня за этот и прошлый год и курсы, по которым вы уже считали. Без сети страница считает по ним и пишет, когда архив обновлялся; курса, которого нет в сохранённых, она не придумает. На телефоне страницу можно поставить на главный экран, как приложение: в Chrome - пункт меню «Добавить на главный экран» или «Установить приложение», в Safari на iPhone - «Поделиться», затем «На экран „Домой“».',
+      a: 'Без интернета доступны только сохранённые курсы. Браузер пытается сохранить страницу и курсы доллара, евро и юаня за текущий и прошлый годы. Для других валют и дат сначала откройте нужный расчёт с интернетом. Если браузер не сохранил данные или удалил их, подключитесь к сети. Время обновления архива указано под расчётом.',
     },
   ],
   en: [
@@ -107,11 +107,11 @@ export const kursFaq: Record<Lang, { q: string; a: string }[]> = {
     },
     {
       q: 'Will the result match the Windows app?',
-      a: 'Yes, to the kopeck: for the US dollar, euro and yuan the page calculates and rounds the same way. The app itself has only these three currencies.',
+      a: 'With the same rate, both give the same result to the kopeck for USD, EUR and CNY. The app gets rates directly from the Bank of Russia. The website archive can update later. Other currencies are available only on the website.',
     },
     {
       q: 'Does the page work offline?',
-      a: 'Yes. Once you have opened it online, the browser keeps the page, the US dollar, euro and yuan rates for this year and last year, and the rates you have already used. Offline the page converts with them and shows when the archive was last updated; it never makes up a rate it does not have. On a phone you can put the page on the home screen like an app: in Chrome use the menu item “Add to Home screen” or “Install app”, in Safari on iPhone tap Share, then “Add to Home Screen”.',
+      a: 'Only saved rates are available offline. The browser tries to save the page and the USD, EUR and CNY rates for this year and last year. For other currencies or dates, open the calculation online first. If your browser could not save the data or cleared it, reconnect to the internet. Check the archive update time below the result.',
     },
   ],
 };

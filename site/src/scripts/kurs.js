@@ -1,7 +1,7 @@
 // Страница пересчёта /kurs/ и /en/rates/. Разбор суммы и маска даты - код программы
 // (frontend/scripts/utils.js), расчёт - rates-core.js через web-backend.js, ответы той же
 // формы, что у программы. Пересчёт идёт сразу при вводе, без кнопки.
-import { parseAmount, autoFormatDate, isValidDateChar, isValidDateFormat } from '../../../frontend/scripts/utils.js';
+import { parseAmount, formatDateInput, isValidDateChar, isValidDateFormat } from '../../../frontend/scripts/utils.js';
 import { FIRST_RATE_DATE, MESSAGES, addDays, formatNumber, isoToRu, parseRuDate, ratePending, SYMBOLS } from './rates-core.js';
 import { createWebBackend, todayIso } from './web-backend.js';
 import { createCalendar } from './calendar.js';
@@ -75,8 +75,10 @@ const TEXT = {
     loading: 'Загружаю курсы…',
     offline: 'Не удалось загрузить курсы. Проверьте подключение к интернету.',
     copied: 'Строка результата скопирована',
-    linkCopied: 'Ссылка на расчёт скопирована',
     copyFail: 'Не удалось скопировать',
+    linkCopied: 'Ссылка скопирована',
+    shareFail: 'Не удалось открыть меню отправки. Попробуйте скопировать ссылку.',
+    staleResult: 'Данные изменились. Проверьте новый расчёт.',
     updated: (d) => `Архив курсов обновлён ${d}.`,
     stale: (d) => `Архив курсов обновлялся ${d}: курсы за последние дни могут отсутствовать.`,
   },
@@ -102,15 +104,17 @@ const TEXT = {
         : `${enNum(Math.abs(diff), 2)} ₽ ${more ? 'more' : 'less'} than at the rate for ${ref} (${refSum})`,
     copyLine: (r) =>
       r.currencySymbol
-        ? `${enNum(r.targetAmountRUB, 2)} RUB (${r.currencySymbol}${enNum(r.sourceAmount, 2)} at ${enNum(r.rate, 4)})`
-        : `${enNum(r.targetAmountRUB, 2)} RUB (${enNum(r.sourceAmount, 2)} ${r.currency} at ${r.nominal > 1 ? `${enNum(r.nominalRate, 4)} per ${nomText(r.nominal, 'en')} ${r.currency}` : enNum(r.rate, 4)})`,
+        ? `${enNum(r.targetAmountRUB, 2)} RUB (${r.currencySymbol}${enNum(r.sourceAmount, 2)} at ${rateText(r.rate, 'en-US')})`
+        : `${enNum(r.targetAmountRUB, 2)} RUB (${enNum(r.sourceAmount, 2)} ${r.currency} at ${r.nominal > 1 ? `${rateText(r.nominalRate, 'en-US')} per ${nomText(r.nominal, 'en')} ${r.currency}` : rateText(r.rate, 'en-US')})`,
     badSum: 'Type the amount as a number, for example 1500 or 1,500.50',
     badDate: 'Invalid date. Use DD.MM.YYYY',
     loading: 'Loading rates…',
     offline: 'Could not load the rates. Check your internet connection.',
     copied: 'Result copied',
-    linkCopied: 'Link to this calculation copied',
     copyFail: 'Could not copy',
+    linkCopied: 'Link copied',
+    shareFail: 'Could not open the share menu. Try copying the link.',
+    staleResult: 'The inputs changed. Check the new result.',
     updated: (d) => `Rates archive updated ${d}.`,
     stale: (d) => `The rates archive was last updated ${d}, so the latest days may be missing.`,
   },
@@ -130,19 +134,11 @@ function bindDateMask(input, onChange) {
   });
   // Вставку не перехватываем (браузер и менеджеры паролей этого не любят): вставленный текст
   // приводится к ДД.ММ.ГГГГ здесь же. ISO-дату из буфера (2025-01-10) переставляем.
-  input.addEventListener('input', () => {
+  input.addEventListener('input', (e) => {
     const iso = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(input.value);
-    const formatted = iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : autoFormatDate(input.value);
-    if (formatted !== input.value) {
-      // Курсор остаётся после той же цифры, что и до переформатирования
-      const caret = input.selectionStart ?? input.value.length;
-      const digitsBefore = input.value.slice(0, caret).replace(/\D/g, '').length;
-      input.value = formatted;
-      let pos = 0;
-      for (let seen = 0; pos < formatted.length && seen < digitsBefore; pos++) if (/\d/.test(formatted[pos])) seen++;
-      if (!iso && document.activeElement === input) input.setSelectionRange(pos, pos);
-    }
-    onChange();
+    if (iso) input.value = `${iso[3]}.${iso[2]}.${iso[1]}`;
+    else formatDateInput(input);
+    onChange(e);
   });
   input.addEventListener('focus', () => input.select());
 }
@@ -164,10 +160,10 @@ function bindPicker(picker, input, onChange) {
       // старый браузер: остаётся обычное поле даты
     }
   });
-  picker.addEventListener('change', () => {
+  picker.addEventListener('change', (e) => {
     if (!picker.value) return;
     input.value = isoToRu(picker.value);
-    onChange();
+    onChange(e);
   });
 }
 
@@ -178,6 +174,21 @@ async function copyText(text) {
   } catch {
     return false;
   }
+}
+
+// В ссылку идут округлённая исходная сумма и даты запроса, даже если на выходных курс за другой день.
+function calculationLink(result) {
+  const url = new URL(location.origin);
+  url.pathname = location.pathname;
+  const fields = new URLSearchParams({
+    v: '1',
+    cur: result.currency,
+    sum: String(result.sourceAmount),
+    date: result.requestedDate,
+  });
+  if (result.hasReference) fields.set('ref', result.refRequestedDate);
+  url.hash = fields.toString();
+  return url.href;
 }
 
 export function initKurs(root) {
@@ -213,13 +224,24 @@ export function initKurs(root) {
     actions: $(root, '#k-actions'),
     copy: $(root, '#k-copy'),
     share: $(root, '#k-share'),
+    shareDlg: $(root, '#k-share-dlg'),
+    linkCopy: $(root, '#k-link-copy'),
+    linkSend: $(root, '#k-link-send'),
+    linkError: $(root, '#k-link-error'),
     status: $(root, '#k-status'),
     retry: $(root, '#k-retry'),
     updated: $(root, '#k-updated'),
   };
 
   let last = null; // последний успешный ConvertResponse
-  let counted = false; // цель «пересчёт» отправлена: один раз за открытие страницы
+  let submitted = null;
+  const counted = new Set();
+  const session = () => document.documentElement.dataset.statsSession;
+  function goal(name, started, once = false) {
+    if (!started || started !== session() || counted.has(name)) return;
+    const event = new CustomEvent('curva:goal', { detail: name, cancelable: true });
+    if (!document.dispatchEvent(event) && once) counted.add(name);
+  }
   let seq = 0; // номер расчёта: ответы на устаревший ввод отбрасываются
   let statusTimer = 0;
   let checkedIso = ''; // дата (МСК) последней проверки архива: курсы на более поздние даты могли ещё не попасть в него
@@ -258,10 +280,10 @@ export function initKurs(root) {
     el.dlg.showModal();
     el.q.focus();
   }
-  function pick(code) {
+  function pick(code, event) {
     el.dlg.close();
     setCurrency(code);
-    recalc();
+    recalc(event);
   }
   el.more.addEventListener('click', openList);
   el.q.addEventListener('input', filter);
@@ -269,7 +291,7 @@ export function initKurs(root) {
     const v = visible();
     if (e.key === 'Enter' && v.length) {
       e.preventDefault();
-      pick(v[0].dataset.code);
+      pick(v[0].dataset.code, e);
     } else if (e.key === 'ArrowDown' && v.length) {
       e.preventDefault();
       v[0].focus();
@@ -277,7 +299,7 @@ export function initKurs(root) {
   });
   el.list.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-code]');
-    if (b) pick(b.dataset.code);
+    if (b) pick(b.dataset.code, e);
   });
   el.list.addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -298,11 +320,11 @@ export function initKurs(root) {
     min: FIRST_RATE_DATE,
     today: todayIso,
     max: lastDay,
-    onPick(day) {
+    onPick(day, event) {
       const input = calTarget() === 'ref' ? el.ref : el.date;
       if (input === el.ref) el.refBox.open = true;
       input.value = isoToRu(day);
-      recalc();
+      recalc(event);
     },
   });
   // Выбрали «дату сравнения» - раскрываем её поле, чтобы было видно, куда встанет дата
@@ -324,7 +346,7 @@ export function initKurs(root) {
   }
 
   function setResult(resp) {
-    el.copy.disabled = el.share.disabled = false;
+    el.copy.disabled = false;
     el.result.classList.remove('pending');
     last = resp;
     el.result.classList.toggle('empty', !resp);
@@ -376,24 +398,21 @@ export function initKurs(root) {
     return (notYet(r.actualDate, date) ? t.rateNotYet : t.rateFrom)(r.actualDate, date, value) + monthly;
   }
 
-  /** share: в ссылке на расчёт дата есть всегда, иначе завтра по ней откроется другой курс. */
-  function updateUrl(share = false) {
-    const p = new URLSearchParams();
-    const amount = parseAmount(el.sum.value);
-    if (amount) p.set('sum', String(amount));
-    p.set('cur', currency());
-    const date = validDate(el.date);
-    if (date && (share || date !== isoToRu(todayIso()))) p.set('date', date);
-    const ref = validDate(el.ref);
-    if (ref) p.set('ref', ref);
-    const qs = p.toString();
-    history.replaceState(null, '', qs === `cur=${defaultCur}` ? location.pathname : `${location.pathname}?${qs}`);
-  }
-
-  async function recalc() {
+  const fields = () => [currency(), el.sum.value.trim(), el.date.value.trim(), el.ref.value.trim()];
+  let previous = [];
+  let revision = 0;
+  async function recalc(event) {
     const id = ++seq;
-    // Пока идёт расчёт для нового ввода, прежний результат нельзя скопировать или отправить ссылкой
+    const started = session();
+    const input = fields();
+    const changed = input.some((value, i) => value !== previous[i]);
+    if (changed) revision++;
+    previous = input;
+    // Пока идёт расчёт, нельзя копировать или отправлять прежний результат.
+    if (el.shareDlg.open) el.shareDlg.close();
+    el.share.hidden = document.documentElement.dataset.linkReader !== 'v1' || !el.shareDlg.showModal;
     el.copy.disabled = el.share.disabled = true;
+    submitted = null;
     el.result.classList.add('pending');
     el.suffix.textContent = SIGNS[currency()] ?? currency();
     const cur = currency();
@@ -449,7 +468,6 @@ export function initKurs(root) {
         // Причина (нет курса на дату, неверная дата) уже видна под полем даты
         setResult(null);
         showError('');
-        if (!sumBad && !dateBad) updateUrl();
         return;
       }
       const resp = await backend.Convert({ amount, currency: cur, date, refDate: ref ?? '' });
@@ -461,9 +479,15 @@ export function initKurs(root) {
       }
       showError('');
       setResult(resp);
-      updateUrl();
-      // Отменённое событие = цель отправлена (Consent.astro); до согласия попробуем снова при следующем расчёте
-      if (!counted) counted = !document.dispatchEvent(new CustomEvent('curva:goal', { detail: 'calc-web', cancelable: true }));
+      submitted = { raw, cur, date, refRaw };
+      el.share.disabled = Boolean(refRaw && !resp.hasReference);
+      if (fields().some((value, i) => value !== input[i])) return;
+      goal('calc-web', started, true);
+      // Автозагрузка, повтор после ошибки и возврат в окно не считаются ручным вводом.
+      if (event?.isTrusted && changed && (!refRaw || (refR?.success && resp.hasReference))) {
+        goal('calc-manual-v1', started, true);
+        if (ref && date !== ref) goal('compare-manual-v1', started, true);
+      }
     } catch (e) {
       if (id !== seq) return;
       console.warn('rates:', e);
@@ -490,23 +514,25 @@ export function initKurs(root) {
     }
   }
 
-  // Начальные значения: из адреса (ссылка на расчёт) или сегодняшняя дата
-  const q = new URLSearchParams(location.search);
-  const qCur = q.get('cur')?.toUpperCase();
-  setCurrency(qCur && CUR.has(qCur) ? qCur : defaultCur);
-  const qSum = Number(q.get('sum'));
-  if (qSum > 0 && Number.isFinite(qSum)) {
-    // Ровно три знака после разделителя parseAmount читает как тысячи (1,234 -> 1234): дописываем ноль
-    const s = String(qSum).replace(/\.(\d{3})$/, '.$10');
-    el.sum.value = lang === 'en' ? s : s.replace('.', ',');
+  function fillFromLink() {
+    const fields = {};
+    document.dispatchEvent(new CustomEvent('curva:read', { detail: fields }));
+    const { cur, sum, date, ref } = fields;
+    const valid = (!cur || CUR.has(cur)) && (!date || isValidDateFormat(date)) && (!ref || isValidDateFormat(ref));
+    setCurrency(valid && cur ? cur : defaultCur);
+    el.date.value = valid && date ? date : isoToRu(todayIso());
+    el.ref.value = valid && ref ? ref : '';
+    el.refBox.open = Boolean(el.ref.value);
+    // Три цифры после точки могут означать тысячи для parseAmount. В ссылке точка всегда десятичная.
+    const value = valid && sum ? sum.replace(/\.(\d{3})$/, '.$10') : '';
+    el.sum.value = lang === 'en' ? value : value.replace('.', ',');
   }
-  const qDate = q.get('date');
-  el.date.value = qDate && isValidDateFormat(qDate) ? qDate : isoToRu(todayIso());
-  const qRef = q.get('ref');
-  if (qRef && isValidDateFormat(qRef)) {
-    el.ref.value = qRef;
-    el.refBox.open = true;
-  }
+
+  fillFromLink();
+  document.addEventListener('curva:link', () => {
+    fillFromLink();
+    recalc();
+  });
 
   for (const c of el.curs) c.addEventListener('change', recalc);
   el.sum.addEventListener('input', recalc);
@@ -521,23 +547,66 @@ export function initKurs(root) {
     showUpdated();
   });
 
+  // Автозаполнение может изменить поле без события input.
+  function currentResult() {
+    if (!last || !submitted) return false;
+    if (el.sum.value.trim() === submitted.raw && currency() === submitted.cur &&
+        el.date.value.trim() === submitted.date && el.ref.value.trim() === submitted.refRaw) return true;
+    say(t.staleResult);
+    recalc();
+    return false;
+  }
   el.copy.addEventListener('click', async () => {
-    if (!last || el.copy.disabled) return;
-    say((await copyText(t.copyLine(last))) ? t.copied : t.copyFail);
+    if (el.copy.disabled || !currentResult()) return;
+    const started = session();
+    const id = seq;
+    const copied = await copyText(t.copyLine(last));
+    if (id !== seq || !currentResult()) return;
+    if (copied) goal('copy-success-v1', started);
+    say(copied ? t.copied : t.copyFail);
   });
-  el.share.addEventListener('click', async () => {
-    updateUrl(true);
-    const url = location.href;
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      try {
-        await navigator.share({ url, title: document.title });
-        return;
-      } catch (e) {
-        if (e?.name === 'AbortError') return;
+
+  el.linkSend.hidden = typeof navigator.share !== 'function';
+  let sending = false;
+  const readyToShare = () => !el.share.hidden && !el.share.disabled && !sending && currentResult();
+  el.share.addEventListener('click', () => {
+    if (!readyToShare()) return;
+    say('');
+    el.linkError.textContent = '';
+    el.shareDlg.showModal();
+  });
+  $(root, '#k-share-close').addEventListener('click', () => el.shareDlg.close());
+
+  async function shareLink(native) {
+    if (!el.shareDlg.open || !readyToShare()) return;
+    const url = calculationLink(last);
+    const id = seq;
+    const started = session();
+    const version = revision;
+    sending = true;
+    el.linkError.textContent = '';
+    try {
+      if (native) {
+        await navigator.share({ url });
+      } else {
+        await navigator.clipboard.writeText(url);
       }
+      // Возврат из системного меню может сам запустить пересчёт тех же полей.
+      if (version !== revision || fields().some((value, i) => value !== previous[i])) return;
+      if (!native && (id !== seq || !currentResult())) return;
+      goal(native ? 'share-handoff-v1' : 'copy-success-v1', started);
+      if (id !== seq) return;
+      el.shareDlg.close();
+      if (!native) say(t.linkCopied);
+    } catch (error) {
+      if (id !== seq || (native && error?.name === 'AbortError')) return;
+      el.linkError.textContent = native ? t.shareFail : t.copyFail;
+    } finally {
+      sending = false;
     }
-    say((await copyText(url)) ? t.linkCopied : t.copyFail);
-  });
+  }
+  el.linkCopy.addEventListener('click', () => shareLink(false));
+  el.linkSend.addEventListener('click', () => shareLink(true));
 
   el.rate.textContent = t.loading;
   showUpdated();

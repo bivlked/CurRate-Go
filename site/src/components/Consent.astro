@@ -9,17 +9,20 @@ interface Props {
 }
 const { lang = 'ru' } = Astro.props;
 const COUNTER = 114914402;
+// До проверки запросов и настройки целей калькулятор работает без счётчика.
+const PILOT = false;
+const CAMPAIGNS: string[] = [];
 const t = {
   ru: {
     label: 'Cookies и статистика',
-    text: 'Я считаю посещения сайта через Яндекс Метрику, она использует cookies. Разрешите, чтобы я видел, что людям полезно.',
+    text: 'Разрешите Яндекс Метрике считать посещения и действия на сайте? Она использует cookies.',
     more: 'Подробнее',
     yes: 'Разрешить',
     no: 'Не нужно',
   },
   en: {
     label: 'Cookies and statistics',
-    text: 'I count site visits with Yandex Metrica, which uses cookies. Allow it so I can see what people find useful.',
+    text: 'Allow Yandex Metrica to count visits and actions on this site? It uses cookies.',
     more: 'Details (in Russian)',
     yes: 'Allow',
     no: 'No, thanks',
@@ -37,75 +40,186 @@ const t = {
   </div>
 </div>
 
-<script define:vars={{ COUNTER }}>
+<script define:vars={{ COUNTER, PILOT, CAMPAIGNS }}>
   const KEY = 'curva-consent';
-  // localStorage может быть запрещён (приватный режим, политика браузера): тогда выбор живёт до конца страницы.
-  const store = {
-    get: () => { try { return localStorage.getItem(KEY); } catch { return null; } },
-    set: (v) => { try { v === null ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, v); } catch {} },
-  };
-  let consent = store.get();
-  let loaded = false;
-  const load = () => {
-    if (loaded) return;
-    loaded = true;
-    (function (m, e, t, r, i, k, a) {
-      m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
-      m[i].l = 1 * new Date();
-      k = e.createElement(t); a = e.getElementsByTagName(t)[0];
-      k.async = 1; k.src = r; a.parentNode.insertBefore(k, a);
-    })(window, document, 'script', `https://mc.yandex.ru/metrika/tag.js?id=${COUNTER}`, 'ym');
-    window.ym(COUNTER, 'init', { ssr: true, clickmap: true, accurateTrackBounce: true, trackLinks: true });
-  };
-  // Загруженный счётчик со страницы не выгрузить: после отзыва такую страницу перезагружаем.
-  const apply = () => {
-    if (loaded && consent !== 'yes') return location.reload();
-    if (consent === 'yes') load();
-    box.hidden = consent !== null;
-  };
-  const clearYm = () => {
-    for (const c of document.cookie.split('; ')) {
-      const name = c.split('=')[0];
-      if (!name.startsWith('_ym')) continue;
-      for (const d of ['', `; domain=${location.hostname}`, `; domain=.${location.hostname}`]) {
-        document.cookie = `${name}=; max-age=0; path=/${d}`;
-      }
-    }
-    try { Object.keys(localStorage).filter((k) => k.startsWith('_ym')).forEach((k) => localStorage.removeItem(k)); } catch {}
-  };
+  // Старая вкладка запускает счётчик при значении yes, пока расчёт ещё в адресе.
+  const ACCEPTED = 'yes-v2';
   const box = document.getElementById('consent');
-  apply();
+  const calculator = document.getElementById('calc');
+  const root = document.documentElement;
+  const paths = ['/', '/en/', '/privacy/', '/kurs/', '/en/rates/', '/kurs/dollar/', '/kurs/euro/', '/kurs/yuan/', '/kurs/nalogi/'];
+  const anchors = ['', '#features', '#faq', '#download', '#calc'];
+  const goals = new Set(['calc-web', 'copy-web', 'share-web', 'dl-setup', 'dl-exe', 'go-github', 'go-kurs']);
+  if (PILOT) {
+    for (const name of ['calc-manual-v1', 'compare-manual-v1', 'copy-success-v1', 'share-handoff-v1', 'go-kurs-header-v1']) goals.add(name);
+  }
+
+  let localRefusal = false;
+  function choice() {
+    if (localRefusal) return 'no';
+    try {
+      const value = localStorage.getItem(KEY);
+      if (value === ACCEPTED || value === 'yes') return 'yes';
+      return value === 'no' ? 'no' : null;
+    } catch { return null; }
+  }
+
+  // Даже после очистки адреса скрипту доступны исходный URL и document.referrer.
+  function safeReferrer() {
+    if (!document.referrer) return true;
+    try {
+      const url = new URL(document.referrer);
+      return !url.search && !url.hash && (url.pathname === '/' ||
+        (url.origin === location.origin && paths.includes(url.pathname)));
+    } catch { return false; }
+  }
+
+  let campaign = '';
+  function prepare() {
+    if (!paths.includes(location.pathname) || !anchors.includes(location.hash) || !safeReferrer()) return false;
+    if (calculator && (!PILOT || root.dataset.statsReady !== 'yes')) return false;
+    if (!location.search) return true;
+    // Сравниваем всю строку, чтобы исключить произвольные значения, дубли и дополнительные поля.
+    const match = CAMPAIGNS.find((query) => '?' + query === location.search);
+    if (!PILOT || !match) return false;
+    try {
+      history.replaceState(history.state, '', location.pathname + location.hash);
+      if (location.search) return false;
+      campaign = '?' + match;
+      return true;
+    } catch { return false; }
+  }
+
+  const allowed = prepare();
+  const page = location.origin + location.pathname;
+  let consent = choice();
+  let started = false;
+  let ready = false;
+  let generation = 0;
+  // Пока загружается счётчик, храним только имена целей после согласия.
+  const pending = [];
+  function stop() {
+    ready = false;
+    campaign = '';
+    pending.length = 0;
+    delete root.dataset.statsSession;
+  }
+  const canTrack = () => allowed && consent === 'yes' && choice() === 'yes' &&
+    location.origin + location.pathname === page && !location.search && anchors.includes(location.hash) &&
+    (!calculator || root.dataset.statsReady === 'yes');
+
+  function load() {
+    if (started || !canTrack() || document.prerendering) return;
+    started = true;
+    root.dataset.statsSession = String(++generation);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.referrerPolicy = 'no-referrer';
+    tag.src = `https://mc.yandex.ru/metrika/tag.js?id=${COUNTER}`;
+    window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
+    window.ym.l = Date.now();
+    tag.onerror = stop;
+    tag.onload = () => {
+      if (ready || !root.dataset.statsSession) return;
+      if (!canTrack()) return stop();
+      try {
+        window.ym(COUNTER, 'init', { defer: true, clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+        window.ym(COUNTER, 'hit', page + campaign, { referer: '' });
+        ready = true;
+        for (const name of pending.splice(0)) send(name);
+      } catch {
+        stop();
+      }
+      campaign = '';
+    };
+    const first = document.getElementsByTagName('script')[0];
+    first.parentNode.insertBefore(tag, first);
+  }
+
+  function apply() {
+    box.hidden = consent !== null;
+    if (consent === 'no') campaign = '';
+    if (started && consent !== 'yes') {
+      stop();
+      // Удаление тега не останавливает уже запущенный скрипт.
+      location.reload();
+    } else if (consent === 'yes') load();
+  }
+
+  function choose(value) {
+    localRefusal = false;
+    consent = value;
+    if (value !== 'yes') campaign = '';
+    try {
+      if (value === null) localStorage.removeItem(KEY);
+      else localStorage.setItem(KEY, value === 'yes' ? ACCEPTED : value);
+    } catch {
+      localRefusal = value === 'no';
+    }
+    apply();
+  }
+
+  function clearYm() {
+    try {
+      for (const c of document.cookie.split('; ')) {
+        const name = c.split('=')[0];
+        if (!name.startsWith('_ym')) continue;
+        for (const d of ['', `; domain=${location.hostname}`, `; domain=.${location.hostname}`]) {
+          document.cookie = `${name}=; max-age=0; path=/${d}`;
+        }
+      }
+    } catch {}
+    try { Object.keys(localStorage).filter((k) => k.startsWith('_ym')).forEach((k) => localStorage.removeItem(k)); } catch {}
+  }
+
+  function send(name) {
+    if (!root.dataset.statsSession || !goals.has(name) || !canTrack()) return false;
+    if (!ready) {
+      if (pending.length >= 32) return false;
+      pending.push(name);
+      return true;
+    }
+    try {
+      window.ym(COUNTER, 'reachGoal', name);
+      return true;
+    } catch { return false; }
+  }
+
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-consent]');
-    if (!b) return;
-    consent = b.dataset.consent;
-    store.set(consent);
-    apply();
+    if (b) choose(b.dataset.consent);
   });
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-consent-revoke]')) {
-      consent = null;
-      store.set(null);
       clearYm();
-      return apply();
+      choose(null);
+      return;
     }
     const a = e.target.closest('[data-goal]');
-    if (a && loaded && consent === 'yes') window.ym(COUNTER, 'reachGoal', a.dataset.goal);
+    if (a) send(a.dataset.goal);
   });
-  // Цель отправлена - событие отменяется: так скрипт страницы знает, что повторять её не нужно.
-  // До согласия цель не уходит и не отменяется, и страница пошлёт её при следующем случае.
+  // Отмена означает, что вызов принят локально. Доставку проверяют отдельно.
   document.addEventListener('curva:goal', (e) => {
-    if (!loaded || consent !== 'yes' || typeof e.detail !== 'string') return;
-    window.ym(COUNTER, 'reachGoal', e.detail);
-    e.preventDefault();
+    if (!e.defaultPrevented && send(e.detail)) e.preventDefault();
   });
-  // Выбор, сделанный в другой вкладке. Значение читаем из хранилища, а не из события:
-  // событие может прийти позже выбора, уже сделанного в этой вкладке.
-  window.addEventListener('storage', (e) => {
-    if (e.key !== KEY) return;
-    consent = store.get();
+  function refresh() {
+    campaign = '';
+    consent = choice();
+    pending.length = 0;
+    if (root.dataset.statsSession) root.dataset.statsSession = String(++generation);
     apply();
+  }
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY || e.key === null) refresh();
   });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) refresh();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && choice() !== consent) refresh();
+  });
+  document.addEventListener('prerenderingchange', load);
+  apply();
 </script>
 
 <style>

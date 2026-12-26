@@ -22,7 +22,7 @@ const files = {
   'CNY/2025.json': { code: 'CNY', year: 2025, r: [['2025-01-10', 136.934, 10]] },
 };
 
-function fakeFetch({ failMeta = 0 } = {}) {
+function fakeFetch({ failMeta = 0, archive = files } = {}) {
   const calls = [];
   let metaFails = failMeta;
   const fn = async (url) => {
@@ -32,8 +32,8 @@ function fakeFetch({ failMeta = 0 } = {}) {
       metaFails--;
       throw new TypeError('Failed to fetch');
     }
-    if (!(name in files)) return { ok: false, status: 404, json: async () => ({}) };
-    return { ok: true, status: 200, json: async () => structuredClone(files[name]) };
+    if (!(name in archive)) return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => structuredClone(archive[name]) };
   };
   return { fn, calls };
 }
@@ -45,6 +45,63 @@ test('курс на праздник берётся из прошлого год
   const r = await b.GetRate('USD', '05.01.2025');
   assert.deepEqual(r, { success: true, rate: 101.6797, nominal: 1, nominalRate: 101.6797, actualDate: '28.12.2024', error: '' });
   assert.deepEqual(f.calls.sort(), ['/rates/v1/USD/2024.json', '/rates/v1/USD/2025.json', '/rates/v1/meta.json']);
+});
+
+test('без сети для расчёта за прошлый год хватает сохранённых файлов за два года', async () => {
+  const { createWebBackend } = await load();
+  const archive = structuredClone(files);
+  const usd = archive['meta.json'].currencies[0];
+  usd.first = '2023-12-30';
+  usd.years.unshift(2023); // В архиве три года, в кэше только 2024 и 2025.
+  const f = fakeFetch({ archive });
+  const b = createWebBackend('/rates/v1/', f.fn);
+  const rate = await b.GetRate('USD', '28.12.2024');
+  assert.equal(rate.actualDate, '28.12.2024');
+  const r = await b.Convert({ amount: 10, currency: 'USD', date: '29.12.2024', refDate: '10.01.2025' });
+  assert.equal(r.actualDate, '28.12.2024');
+  assert.equal(r.refActualDate, '10.01.2025');
+  assert.ok(!f.calls.includes('/rates/v1/USD/2023.json'));
+
+  // До первой записи 2024 года без файла за 2023 год курс неизвестен.
+  await assert.rejects(b.GetRate('USD', '01.01.2024'), /2023\.json/);
+});
+
+test('до первого курса валюты достаточно meta.json', async () => {
+  const { createWebBackend } = await load();
+  const f = fakeFetch();
+  const b = createWebBackend('/rates/v1/', f.fn);
+  const r = await b.GetRate('CNY', '09.01.2025');
+  assert.equal(r.error, 'ЦБ РФ не публиковал курс этой валюты на выбранную дату');
+  assert.deepEqual(f.calls, ['/rates/v1/meta.json']);
+  assert.equal((await b.GetRate('CNY', '10.01.2025')).actualDate, '10.01.2025');
+});
+
+test('если в meta.json нет first, доступность курса определяет годовой файл', async () => {
+  const { createWebBackend } = await load();
+  const archive = structuredClone(files);
+  delete archive['meta.json'].currencies[0].first;
+  const b = createWebBackend('/rates/v1/', fakeFetch({ archive }).fn);
+  assert.equal((await b.GetRate('USD', '10.01.2025')).actualDate, '10.01.2025');
+});
+
+test('в начале января до появления файла нового года действует последний курс декабря', async () => {
+  const { createWebBackend } = await load();
+  const archive = structuredClone(files);
+  const usd = archive['meta.json'].currencies[0];
+  usd.years = [2024];
+  usd.last = '2024-12-28';
+  const f = fakeFetch({ archive });
+  const b = createWebBackend('/rates/v1/', f.fn);
+  assert.equal((await b.GetRate('USD', '01.01.2025')).actualDate, '28.12.2024');
+  assert.deepEqual(f.calls, ['/rates/v1/meta.json', '/rates/v1/USD/2024.json']);
+});
+
+test('недоступный файл своего года нельзя подменять декабрьским курсом', async () => {
+  const { createWebBackend } = await load();
+  const archive = structuredClone(files);
+  delete archive['USD/2025.json'];
+  const b = createWebBackend('/rates/v1/', fakeFetch({ archive }).fn);
+  await assert.rejects(b.GetRate('USD', '10.01.2025'), /2025\.json/);
 });
 
 test('Convert отдаёт ответ формы ConvertResponse и сравнение с другой датой', async () => {

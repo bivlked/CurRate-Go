@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { Font } from 'astro:assets';
 import Consent from '../components/Consent.astro';
+import calculationLink from '../scripts/calculation-link.js?raw';
 import type { Lang } from '../i18n';
 
 interface Props {
@@ -9,10 +10,11 @@ interface Props {
   description: string;
   lang?: Lang;
   noindex?: boolean;
+  calculator?: boolean;
   // Адреса той же страницы на обоих языках: дают hreflang (Яндекс читает его из head, а не из sitemap).
   alternates?: Record<Lang, string>;
 }
-const { title, description, lang = 'ru', noindex = false, alternates } = Astro.props;
+const { title, description, lang = 'ru', noindex = false, alternates, calculator = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const abs = (path: string) => new URL(path, Astro.site).href;
 // Превью для соцсетей и мессенджеров: генератор site/scripts/og.mjs.
@@ -26,6 +28,8 @@ const og = {
 <html lang={lang} data-skin="warm">
   <head>
     <meta charset="utf-8" />
+    {calculator && <meta name="referrer" content="no-referrer" />}
+    {calculator && <script is:inline set:html={calculationLink}></script>}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />

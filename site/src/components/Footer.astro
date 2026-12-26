@@ -5,11 +5,11 @@ import type { Lang } from '../i18n';
 
 interface Props {
   lang?: Lang;
-  // Ссылка на страницу на другом языке; нет перевода - нет ссылки
-  // (у русских страниц под запросы ведёт на английскую страницу пересчёта /en/rates/).
+  // У страниц отдельных валют и налогов есть только ссылка на общий калькулятор.
+  converterOnly?: boolean;
   other?: string;
 }
-const { lang = 'ru', other } = Astro.props;
+const { lang = 'ru', other, converterOnly = false } = Astro.props;
 const year = new Date().getFullYear();
 const t = {
   ru: {
@@ -46,7 +46,7 @@ const t = {
       <a href="https://github.com/bivlked/CurRate-Go" data-goal="go-github">GitHub</a>
       <a href={t.guideHref}>{t.guide}</a>
       <a href="/privacy/">{t.privacy}</a>
-      {other && <a href={other} hreflang={t.otherLang} lang={t.otherLang}>{t.other}</a>}
+      {other && <a href={other} hreflang={t.otherLang} lang={t.otherLang}>{converterOnly ? 'English converter' : t.other}</a>}
     </nav>
   </div>
 </footer>

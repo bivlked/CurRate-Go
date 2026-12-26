@@ -36,7 +36,11 @@ const t = {
     result: 'В рублях',
     copy: 'Копировать',
     copyTitle: 'Скопировать строку для акта или счёта',
-    share: 'Ссылка на расчёт',
+    share: 'Поделиться',
+    shareTitle: 'Ссылка на расчёт',
+    disclosure: 'Каждый, у кого есть ссылка, увидит сумму, валюту и выбранные даты. Отправляйте её только тем, кому доверяете.',
+    linkCopy: 'Скопировать ссылку',
+    send: 'Выбрать приложение',
     retry: 'Повторить',
     src: 'Курсы: Банк России, cbr.ru.',
   },
@@ -65,7 +69,11 @@ const t = {
     result: 'In rubles',
     copy: 'Copy',
     copyTitle: 'Copy the result line',
-    share: 'Link to this calculation',
+    share: 'Share',
+    shareTitle: 'Share this calculation',
+    disclosure: 'Anyone with the link can see the amount, currency and dates you selected. Only share it with people you trust.',
+    linkCopy: 'Copy link',
+    send: 'Choose an app',
     retry: 'Try again',
     src: 'Rates: Bank of Russia, cbr.ru.',
   },
@@ -178,11 +186,21 @@ const calendar =
     <button id="k-retry" type="button" class="btn ghost" hidden>{t.retry}</button>
     <div id="k-actions" class="actions" hidden>
       <button id="k-copy" type="button" class="btn main" title={t.copyTitle} data-goal="copy-web">{t.copy}</button>
-      <button id="k-share" type="button" class="btn ghost" data-goal="share-web">{t.share}</button>
+      <button id="k-share" data-goal="share-web" type="button" class="btn ghost" aria-haspopup="dialog" aria-controls="k-share-dlg" hidden disabled>{t.share}</button>
     </div>
     <p id="k-status" class="status" role="status"></p>
     <p class="src">{t.src} <span id="k-updated"></span></p>
   </div>
+  <dialog id="k-share-dlg" class="share-dlg" aria-labelledby="k-share-title" aria-describedby="k-disclosure">
+    <div class="dlg-head">
+      <h2 id="k-share-title">{t.shareTitle}</h2>
+      <button class="x" id="k-share-close" type="button" aria-label={t.close}>×</button>
+    </div>
+    <p id="k-disclosure">{t.disclosure}</p>
+    <button class="btn main" type="button" id="k-link-copy">{t.linkCopy}</button>
+    <button class="btn ghost" type="button" id="k-link-send" hidden>{t.send}</button>
+    <p id="k-link-error" class="error" role="alert"></p>
+  </dialog>
 </section>
 
 <script>
@@ -294,8 +312,11 @@ const calendar =
   }
 
   .cur-dlg {
-    width: min(420px, calc(100vw - 24px));
     height: min(560px, calc(100dvh - 24px));
+  }
+  .cur-dlg,
+  .share-dlg {
+    width: min(420px, calc(100vw - 24px));
     margin: auto;
     padding: 16px;
     border: 1px solid var(--line);
@@ -304,13 +325,28 @@ const calendar =
     color: var(--ink);
     box-shadow: 0 20px 60px rgb(var(--shadow) / 0.3);
   }
-  .cur-dlg[open] {
+  .cur-dlg[open],
+  .share-dlg[open] {
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
-  .cur-dlg::backdrop {
+  .cur-dlg::backdrop,
+  .share-dlg::backdrop {
     background: rgb(0 0 0 / 0.45);
+  }
+  .share-dlg p {
+    margin: 0;
+    line-height: 1.5;
+  }
+  .share-dlg .btn.ghost {
+    width: 100%;
+  }
+  .share-dlg .x {
+    flex-shrink: 0;
+  }
+  .share-dlg .error:empty {
+    margin-top: -12px;
   }
   .dlg-head {
     display: flex;

@@ -22,40 +22,44 @@ const base = {
   ru: {
     title: 'Курс ЦБ на дату онлайн: доллар, евро, юань и другие валюты | Курсы валют',
     description:
-      'Официальный курс Банка России на любую дату с 1992 года и пересчёт в рубли до копейки: доллар, евро, юань, тенге, лира, дирхам и все другие валюты ЦБ. Выходные и праздники учтены. Бесплатно, без регистрации.',
+      'Курс ЦБ РФ на дату и пересчёт в рубли. Доллар в архиве с 1992 года, евро с 1999, юань с 2006. Сравните результат за две даты. Бесплатно, без регистрации.',
     h1: 'Курс ЦБ на&nbsp;любую дату и&nbsp;пересчёт в&nbsp;рубли',
-    lead: 'Доллары, евро, юани и любая другая валюта ЦБ по официальному курсу Банка России: тенге, лиры, дирхамы - под кнопкой «Ещё». Выберите дату и введите сумму: результат появится сразу.',
+    lead: 'Выберите валюту и дату, затем введите сумму. Под кнопкой «Ещё» есть тенге, лира, дирхам и другие валюты. Начало архива зависит от валюты.',
     how: 'Как считается',
     howItems: [
       ['Курс ЦБ на дату', 'На выходные и праздники действует курс, установленный перед ними. Я покажу, за какое число он взят.'],
       ['До копейки', 'Сумма и результат округляются до копеек, половина копейки - в большую сторону. Так же считает программа для Windows.'],
-      ['Без отправки данных', 'Расчёт идёт в вашем браузере. Сумма и даты никуда не уходят, их видно только в ссылке на расчёт.'],
+      ['Расчёт в браузере', '«Копировать» сохраняет текст результата. Через «Поделиться» можно отправить ссылку. Получатель увидит сумму, валюту и даты.'],
     ],
-    app: 'В программе для Windows удобнее',
+    app: 'Программа для Windows',
     appItems: [
-      'Своё окно: не теряется среди вкладок браузера',
-      'Курс запрашивается прямо у Банка России',
-      'Календарь с выходными всегда на виду',
+      'Только доллары США (USD), евро (EUR) и юани (CNY)',
+      'Русский интерфейс. Курсы загружаются напрямую с сайта Банка России',
+      'Нужны Windows 10 (22H2) или 11 с поддержкой x64, WebView2 и интернет',
     ],
-    dl: 'Скачать для Windows',
+    dl: 'Скачать установщик',
     more: 'О программе',
     appName: 'Пересчёт валют по курсу ЦБ онлайн',
   },
   en: {
     title: 'Bank of Russia rate for any date: USD, EUR, CNY and more to rubles | CurRate',
     description:
-      'The official Bank of Russia exchange rate for any date since 1992, converted to rubles to the kopeck: US dollar, euro, yuan, tenge, lira, dirham and every other currency the Bank of Russia quotes. Weekends and holidays handled. Free, no sign-up.',
+      'Convert to rubles at the Bank of Russia rate on a chosen date. Compare two dates. The archive starts in 1992 for USD, 1999 for EUR and 2006 for CNY.',
     h1: 'Bank of Russia rate for&nbsp;any&nbsp;date, converted to&nbsp;rubles',
-    lead: 'US dollars, euros, Chinese yuan and any other currency the Bank of Russia quotes, at its official rate: tenge, lira or dirham are under «More». Pick a date and type an amount: the result shows up right away.',
+    lead: 'Choose a currency and a date, then enter an amount. Select More for tenge, lira, dirham and other currencies. The first available date varies by currency.',
     how: 'How it works',
     howItems: [
       ['The rate for the date', 'On weekends and holidays the rate set before them applies. I show which date it was set for.'],
       ['To the kopeck', 'The amount and the result are rounded to kopecks, half a kopeck rounds up. The Windows app does the same.'],
-      ['Nothing is sent', 'The calculation runs in your browser. The amount and dates go nowhere; they only appear in the link to the calculation.'],
+      ['Calculated in your browser', 'Copy saves the result as text. Share lets you send a link that shows the amount, currency and dates.'],
     ],
-    app: 'The Windows app is handier',
-    appItems: ['Its own window that does not get lost among browser tabs', 'Gets the rate straight from the Bank of Russia', 'The calendar with weekends is always in view'],
-    dl: 'Download for Windows',
+    app: 'CurRate for Windows',
+    appItems: [
+      'Only US dollars (USD), euros (EUR) and Chinese yuan (CNY)',
+      'The app and installer are in Russian. Rates come directly from the Bank of Russia',
+      'Requires Windows 10 (22H2) or 11 with x64 support, WebView2 and internet access',
+    ],
+    dl: 'Download installer',
     more: 'About the app',
     appName: 'Bank of Russia rate converter online',
   },
@@ -93,7 +97,7 @@ const ld = [
 ];
 ---
 
-<Base title={t.title} description={t.description} lang={lang} alternates={alternates}>
+<Base title={t.title} description={t.description} lang={lang} alternates={alternates} calculator>
   <script type="application/ld+json" set:html={JSON.stringify(ld)} slot="head" />
   {/* Страница пересчёта - приложение: «на экран Домой» и работа без сети (sw.js собирает scripts/sw-build.mjs по этому манифесту) */}
   <link rel="manifest" href={lang === 'en' ? '/en/manifest.webmanifest' : '/manifest.webmanifest'} slot="head" />
@@ -164,7 +168,7 @@ const ld = [
       )
     }
   </main>
-  <Footer lang={lang} other={other} />
+  <Footer lang={lang} other={other} converterOnly={!!page} />
 </Base>
 
 <style>

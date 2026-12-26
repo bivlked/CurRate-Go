@@ -68,7 +68,7 @@ export function monthGrid(y, m) {
 
 /**
  * @param {HTMLElement} root - контейнер календаря (кнопки навигации и сетка рисуются внутри)
- * @param {{ lang: 'ru'|'en', min: string, today: () => string, max?: () => string, onPick: (iso: string) => void }} opts
+ * @param {{ lang: 'ru'|'en', min: string, today: () => string, max?: () => string, onPick: (iso: string, event: MouseEvent) => void }} opts
  * max - последний доступный день (по умолчанию сегодня): курс на завтра ЦБ устанавливает днём раньше.
  */
 export function createCalendar(root, { lang, min, today, max = today, onPick }) {
@@ -162,7 +162,7 @@ export function createCalendar(root, { lang, min, today, max = today, onPick }) 
     const b = e.target.closest('button[data-day]');
     if (!b || b.disabled) return;
     focus = b.dataset.day;
-    onPick(b.dataset.day);
+    onPick(b.dataset.day, e);
   });
   body.addEventListener('keydown', (e) => {
     const b = e.target.closest('button[data-day]');

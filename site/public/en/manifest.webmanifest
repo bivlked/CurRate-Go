@@ -2,7 +2,7 @@
   "id": "/en/rates/",
   "name": "CurRate: Bank of Russia exchange rates",
   "short_name": "CurRate",
-  "description": "The official Bank of Russia rate for any date and the amount in rubles. Works offline too.",
+  "description": "The official Bank of Russia rate for any date and the amount in rubles. Only saved rates are available offline.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/en/rates/",
