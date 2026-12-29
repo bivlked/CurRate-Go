@@ -1,6 +1,7 @@
 ---
 // Калькулятор пересчёта по курсу ЦБ: логика в scripts/kurs.js, курсы из архива /rates/v1/.
 import type { Lang } from '../i18n';
+import Consent from './Consent.astro';
 import { CURRENCIES } from '../scripts/currencies.js';
 
 interface Props {
@@ -33,6 +34,9 @@ const t = {
     target: 'Выбор дня ставит',
     targetMain: 'дату курса',
     targetRef: 'дату сравнения',
+    calendar: 'Календарь',
+    toResult: 'К результату',
+    toApp: 'Программа для Windows',
     result: 'В рублях',
     copy: 'Копировать',
     copyTitle: 'Скопировать строку для акта или счёта',
@@ -66,6 +70,9 @@ const t = {
     target: 'Picking a day sets',
     targetMain: 'the rate date',
     targetRef: 'the comparison date',
+    calendar: 'Calendar',
+    toResult: 'View result',
+    toApp: 'Get the Windows app',
     result: 'In rubles',
     copy: 'Copy',
     copyTitle: 'Copy the result line',
@@ -88,6 +95,7 @@ const calendar =
 ---
 
 <section class="calc" id="calc" data-lang={lang} data-base="/rates/v1/" data-cur={cur}>
+  <Consent lang={lang} />
   <form class="card input" aria-label={t.form} novalidate>
     <div class="seg">
       <div class="radios" role="radiogroup" aria-label={t.cur}>
@@ -165,7 +173,11 @@ const calendar =
       </div>
     </details>
 
-    <div class="cal-box">
+    <div id="k-tools" hidden>
+      <button id="k-toggle" type="button" aria-expanded="false" aria-controls="k-calendar">{t.calendar}</button>
+      <button type="button" aria-controls="k-result">{t.toResult} <span aria-hidden="true">↓</span></button>
+    </div>
+    <div id="k-calendar" hidden>
       <div class="target" role="radiogroup" aria-label={t.target}>
         <span aria-hidden="true">{t.target}:</span>
         <label><input type="radio" name="cal-target" value="main" checked /> <span class="dot sel"></span>{t.targetMain}</label>
@@ -176,7 +188,7 @@ const calendar =
   </form>
 
   <div class="card out">
-    <div id="k-result" class="result empty" aria-live="polite">
+    <div id="k-result" class="result empty" tabindex="-1" aria-live="polite">
       <p class="label">{t.result}</p>
       <p id="k-rub" class="rub">-</p>
       <p id="k-meta" class="meta"></p>
@@ -190,6 +202,7 @@ const calendar =
     </div>
     <p id="k-status" class="status" role="status"></p>
     <p class="src">{t.src} <span id="k-updated"></span></p>
+    <button class="to-app" type="button" aria-controls="app-h">{t.toApp} <span aria-hidden="true">↓</span></button>
   </div>
   <dialog id="k-share-dlg" class="share-dlg" aria-labelledby="k-share-title" aria-describedby="k-disclosure">
     <div class="dlg-head">
@@ -206,7 +219,34 @@ const calendar =
 <script>
   import { initKurs } from '../scripts/kurs.js';
   const root = document.getElementById('calc');
-  if (root) initKurs(root);
+  if (root) {
+    initKurs(root);
+    const narrow = matchMedia('(max-width: 900px)');
+    const tools = document.getElementById('k-tools')!;
+    const toggle = document.getElementById('k-toggle')!;
+    const calendar = document.getElementById('k-calendar')!;
+    function syncLayout() {
+      const active = document.activeElement;
+      tools.hidden = !narrow.matches;
+      calendar.hidden = narrow.matches && toggle.getAttribute('aria-expanded') !== 'true';
+      if (calendar.hidden && calendar.contains(active)) toggle.focus();
+      if (tools.hidden && tools.contains(active)) calendar.querySelector<HTMLInputElement>('input:checked')?.focus();
+    }
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(calendar.hidden));
+      syncLayout();
+    });
+    narrow.addEventListener('change', syncLayout);
+    syncLayout();
+    // Переходы по странице не должны менять фрагмент ссылки с расчётом.
+    for (const id of ['k-result', 'app-h']) {
+      root.querySelector(`button[aria-controls="${id}"]`)?.addEventListener('click', () => {
+        const target = document.getElementById(id);
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: 'start' });
+      });
+    }
+  }
   // Работа без сети: sw.js появляется только при сборке (scripts/sw-build.mjs), в astro dev его нет
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch((e) => console.warn('sw:', e)));
@@ -507,13 +547,15 @@ const calendar =
     color: #b0281a;
   }
   .ref summary {
+    min-height: 36px;
+    padding-block: 7px;
     cursor: pointer;
     font-weight: 700;
     color: var(--accent-ink);
     width: fit-content;
   }
   .ref[open] summary {
-    margin-bottom: 12px;
+    margin-bottom: 6px;
   }
   .cmp {
     margin-top: 8px;
@@ -538,6 +580,47 @@ const calendar =
     color: var(--ink-2);
   }
 
+  #k-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #k-tools button,
+  .to-app {
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--card);
+    color: var(--accent-ink);
+    padding: 8px;
+    font: 800 15px var(--font-t);
+    cursor: pointer;
+  }
+  #k-tools button {
+    flex: 1 0 auto;
+  }
+  #k-tools [aria-controls='k-result'] {
+    visibility: hidden;
+  }
+  .calc:has(#k-result:not(.empty):not(.pending)) #k-tools [aria-controls='k-result'] {
+    visibility: visible;
+  }
+  #k-toggle::before {
+    content: '+ ';
+    content: '+ ' / '';
+  }
+  #k-toggle[aria-expanded='true']::before {
+    content: '- ';
+    content: '- ' / '';
+  }
+  #k-tools button:hover,
+  .to-app:hover {
+    border-color: var(--accent);
+  }
+  #k-result {
+    scroll-margin-top: 24px;
+    outline-offset: 4px;
+  }
   /* Календарь: как в программе - выходные розовым, дата курса залита, дата сравнения обведена. */
   .target {
     display: flex;
@@ -761,12 +844,19 @@ const calendar =
   @media (max-width: 900px) {
     .calc {
       grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+  }
+  @media (max-width: 640px) {
+    .card {
+      padding: 14px;
+      gap: 10px;
+    }
+    .rub {
+      font-size: clamp(24px, 7.5vw, 30px);
     }
   }
   @media (max-width: 400px) {
-    .card {
-      padding: 18px 16px;
-    }
     .radios span,
     .more {
       font-size: 15px;

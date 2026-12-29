@@ -2,6 +2,7 @@
 import { PILOT } from '../data/measurement';
 import Base from '../layouts/Base.astro';
 import Footer from '../components/Footer.astro';
+import Consent from '../components/Consent.astro';
 ---
 
 <Base
@@ -79,6 +80,7 @@ import Footer from '../components/Footer.astro';
       и потребовать их уточнения или удаления.
     </p>
     <p><button type="button" class="revoke" data-consent-revoke>Отозвать согласие на Метрику</button></p>
+    <Consent />
 
     <h2>Программа «Курсы валют»</h2>
     <p>
