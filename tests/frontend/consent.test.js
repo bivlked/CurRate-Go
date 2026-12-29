@@ -56,6 +56,28 @@ test('согласие на сравнение не включает главн�
   assert.equal(open(storage, kurs).tags.length, 0);
 });
 
+test('отзыв из вкладки с прежней политикой выключает и калькулятор', () => {
+  for (const home of [false, true]) {
+    const storage = new Map();
+    const kurs = { calculator: true, pilot: true };
+    if (home) open(storage).choose('yes');
+    const tab = open(storage, kurs);
+    tab.choose('yes');
+    assert.equal(tab.tags.length, 1);
+    // Предыдущая версия удаляла общий выбор и все ключи Метрики.
+    for (const key of [...storage.keys()]) {
+      if (key === 'curva-consent' || key.startsWith('_ym')) {
+        storage.delete(key);
+        tab.change(key);
+      }
+    }
+    assert.equal(tab.reloads(), 1);
+    assert.equal(open(storage, kurs).tags.length, 0);
+    open(storage).choose('yes');
+    assert.equal(open(storage, kurs).tags.length, 0);
+  }
+});
+
 test('новое согласие не запускает счётчик старой вкладки с расчётом', () => {
   const storage = new Map();
   const calc = open(storage, { calculator: true });

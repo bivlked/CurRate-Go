@@ -47,7 +47,8 @@ const t = {
 
 <script define:vars={{ COUNTER, PILOT, CAMPAIGNS }}>
   const KEY = 'curva-consent';
-  const KURS_KEY = 'curva-consent-kurs';
+  // В уже открытой старой политике отзыв удаляет общий выбор и ключи с префиксом _ym.
+  const KURS_KEY = '_ym_curva_consent_kurs';
   // Старая вкладка запускает счётчик при значении yes, пока расчёт ещё в адресе.
   const ACCEPTED = 'yes-v2';
   const ACCEPTED_KURS = 'yes-kurs-v1';

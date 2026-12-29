@@ -386,8 +386,26 @@ test('ручной расчёт и сравнение по запрошенны�
   assert.deepEqual(goals, ['calc-web', 'calc-manual-v1', 'compare-manual-v1']);
 });
 
+test('сравнение без суммы учитывается при раскрытии результата и только с прежним согласием', async () => {
+  for (const revoked of [false, true]) {
+    const { page, elements } = await calculator('');
+    const goals = watchGoals(page);
+    const box = elements.get('#k-ref-box');
+    box.open = false;
+    edit(elements, 'ref', '06.01.2025');
+    await flush();
+    assert.deepEqual(goals, []);
+    if (revoked) page.document.documentElement.dataset.statsSession = '2';
+    box.open = true;
+    box.dispatchEvent(new Event('toggle'));
+    box.dispatchEvent(new Event('toggle'));
+    assert.deepEqual(goals, revoked ? [] : ['compare-manual-v1']);
+  }
+});
+
 test('видимое ручное сравнение курсов без суммы учитывается один раз', async () => {
   const { page, elements } = await calculator('');
+  elements.get('#k-ref-box').open = true;
   const goals = watchGoals(page);
   edit(elements, 'ref', '07.01.2025');
   await flush();
