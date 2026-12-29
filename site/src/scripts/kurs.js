@@ -468,6 +468,11 @@ export function initKurs(root) {
         // Причина (нет курса на дату, неверная дата) уже видна под полем даты
         setResult(null);
         showError('');
+        // Разница курсов видна и без суммы. Не учитываем ошибочный ввод.
+        if (!raw && cmp && date !== ref && event?.isTrusted && changed &&
+            fields().every((value, i) => value === input[i])) {
+          goal('compare-manual-v1', started, true);
+        }
         return;
       }
       const resp = await backend.Convert({ amount, currency: cur, date, refDate: ref ?? '' });

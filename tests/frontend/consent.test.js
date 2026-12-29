@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const component = fs.readFileSync(path.join(__dirname, '../../site/src/components/Consent.astro'), 'utf8');
 const code = component.match(/<script define:vars=[^>]+>([\s\S]*?)<\/script>/)[1];
 
-function open(storage, { calculator = false, blocked = false } = {}) {
+function open(storage, { calculator = false, blocked = false, pilot = false } = {}) {
   const box = new EventTarget();
   const window = new EventTarget();
   const document = new EventTarget();
@@ -25,7 +25,7 @@ function open(storage, { calculator = false, blocked = false } = {}) {
     setItem(key, value) { if (blocked) throw new Error('denied'); storage.set(key, value); },
     removeItem(key) { storage.delete(key); },
   };
-  vm.runInNewContext(code, { window, document, location, localStorage, URL, COUNTER: 123, PILOT: false, CAMPAIGNS: [] });
+  vm.runInNewContext(code, { window, document, location, localStorage, URL, COUNTER: 123, PILOT: pilot, CAMPAIGNS: [] });
   function click(target, selector, consent) {
     const event = new Event('click');
     Object.defineProperty(event, 'target', { value: { closest: s => s === selector ? { dataset: { consent } } : null } });
@@ -38,6 +38,23 @@ function open(storage, { calculator = false, blocked = false } = {}) {
     change: key => window.dispatchEvent(Object.assign(new Event('storage'), { key })),
   };
 }
+
+test('согласие на сравнение не включает главную, отказ не отменяет её прежний выбор', () => {
+  const storage = new Map();
+  const kurs = { calculator: true, pilot: true };
+  open(storage, kurs).choose('yes');
+  assert.equal(open(storage, kurs).tags.length, 1);
+  assert.equal(open(storage, { pilot: true }).tags.length, 0);
+  open(storage).choose('yes');
+  assert.equal(open(storage, kurs).tags.length, 1);
+  open(storage, kurs).choose('no');
+  assert.equal(open(storage).tags.length, 1);
+  assert.equal(open(storage, kurs).tags.length, 0);
+  open(storage, kurs).choose('yes');
+  open(storage, { pilot: true }).revoke();
+  assert.equal(open(storage).tags.length, 0);
+  assert.equal(open(storage, kurs).tags.length, 0);
+});
 
 test('новое согласие не запускает счётчик старой вкладки с расчётом', () => {
   const storage = new Map();
