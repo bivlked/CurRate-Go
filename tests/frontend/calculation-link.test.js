@@ -258,7 +258,7 @@ test('очистка запрещена или предыдущая страни
 
 const campaign = 'utm_source=trial_a&utm_medium=demo&utm_campaign=synthetic';
 
-function metrics(suffix, { fail, referrer, choice = 'yes', pilot = true, delay = false, blocked = false } = {}) {
+function metrics(suffix, { fail, referrer, choice = 'yes-kurs-v1', pilot = true, delay = false, blocked = false } = {}) {
   const page = openPage(suffix, { fail, referrer });
   const { document, window, location } = page;
   const component = fs.readFileSync(path.join(__dirname, '../../site/src/components/Consent.astro'), 'utf8');
@@ -288,16 +288,16 @@ function metrics(suffix, { fail, referrer, choice = 'yes', pilot = true, delay =
 }
 
 test('сохранённое согласие само по себе не запускает счётчик на странице расчёта', () => {
-  for (const [suffix, fail, loads] of [['', false, 1], ['?cur=EUR', true, 0],
+  for (const [suffix, fail, loads] of [['', false, 1], ['?cur=EUR', false, 0], ['?cur=EUR', true, 0],
     ['?sum=12', false, 0], ['?ref=05.01.2025', false, 0], ['#v=1&cur=USD&sum=12&date=06.01.2025', false, 0]]) {
     const m = metrics(suffix, { fail });
-    assert.equal(m.goal('calc-web'), Boolean(loads), suffix);
+    assert.equal(m.goal('compare-manual-v1'), Boolean(loads), suffix);
     assert.equal(m.tags.length, loads, suffix);
     assert.deepEqual(m.calls.map(([name]) => name), loads ? ['init', 'hit', 'reachGoal'] : [], suffix);
     m.change(null);
     assert.equal(m.reloads(), loads, suffix);
-    assert.equal(m.goal('calc-web'), false);
-    assert.equal(m.calls.length, 3 * loads);
+    assert.equal(m.goal('compare-manual-v1'), false);
+    assert.equal(m.calls.length, 4 * loads);
   }
 });
 
@@ -325,10 +325,10 @@ test('позднее согласие в другой вкладке теряе�
   const m = metrics('?' + campaign, { choice: null });
   assert.equal(m.tags.length, 0);
   assert.equal(m.goal('copy-web'), false);
-  m.change('yes');
+  m.change('yes-kurs-v1');
   assert.equal(m.calls[1]?.[1], 'https://example.test/kurs/');
   const slow = metrics('', { delay: true });
-  assert.equal(slow.goal('copy-success-v1'), true);
+  assert.equal(slow.goal('compare-manual-v1'), true);
   slow.change(null);
   slow.tags[0].onload?.();
   assert.deepEqual(slow.calls, []);
@@ -336,7 +336,7 @@ test('позднее согласие в другой вкладке теряе�
 
 test('валюта без суммы, обычный якорь и переход по фрагменту в той же вкладке', () => {
   const p = openPage('?cur=kzt#faq');
-  assert.equal(p.allowed(), true);
+  assert.equal(p.allowed(), false);
   assert.equal(p.location.hash, '#faq');
   assert.deepEqual(p.read(), { cur: 'KZT' });
   p.navigate('#v=1&cur=USD&sum=100&date=06.01.2025');
@@ -384,6 +384,38 @@ test('ручной расчёт и сравнение по запрошенны�
   edit(elements, 'sum', '43');
   await flush();
   assert.deepEqual(goals, ['calc-web', 'calc-manual-v1', 'compare-manual-v1']);
+});
+
+test('сравнение без суммы учитывается при раскрытии результата и только с прежним согласием', async () => {
+  for (const revoked of [false, true]) {
+    const { page, elements } = await calculator('');
+    const goals = watchGoals(page);
+    const box = elements.get('#k-ref-box');
+    box.open = false;
+    edit(elements, 'ref', '06.01.2025');
+    await flush();
+    assert.deepEqual(goals, []);
+    if (revoked) page.document.documentElement.dataset.statsSession = '2';
+    box.open = true;
+    box.dispatchEvent(new Event('toggle'));
+    box.dispatchEvent(new Event('toggle'));
+    assert.deepEqual(goals, revoked ? [] : ['compare-manual-v1']);
+  }
+});
+
+test('видимое ручное сравнение курсов без суммы учитывается один раз', async () => {
+  const { page, elements } = await calculator('');
+  elements.get('#k-ref-box').open = true;
+  const goals = watchGoals(page);
+  edit(elements, 'ref', '07.01.2025');
+  await flush();
+  assert.deepEqual(goals, []);
+  edit(elements, 'ref', '06.01.2025');
+  await flush();
+  assert.deepEqual(goals, ['compare-manual-v1']);
+  edit(elements, 'sum', '42');
+  await flush();
+  assert.deepEqual(goals, ['compare-manual-v1', 'calc-web', 'calc-manual-v1']);
 });
 
 test('устаревший расчёт и смена согласия до ответа не дают ручных целей', async () => {
@@ -437,14 +469,14 @@ test('ошибка буфера, отмена и устаревший резул
 
 test('медленный счётчик получает раннее действие после просмотра, блокировка очищает очередь', () => {
   const m = metrics('', { delay: true });
-  assert.equal(m.goal('dl-setup'), true);
+  assert.equal(m.goal('compare-manual-v1'), true);
   assert.equal(m.goal('unknown'), false);
   assert.deepEqual(m.calls, []);
   m.tags[0].onload();
-  assert.deepEqual(m.calls.map(([name, value]) => name === 'reachGoal' ? value : name), ['init', 'hit', 'dl-setup']);
+  assert.deepEqual(m.calls.map(([name, value]) => name === 'reachGoal' ? value : name), ['init', 'hit', 'compare-manual-v1']);
   const denied = metrics('', { delay: true });
   denied.tags[0].onerror();
-  assert.equal(denied.goal('dl-setup'), false);
+  assert.equal(denied.goal('compare-manual-v1'), false);
   assert.deepEqual(denied.calls, []);
 });
 

@@ -40,8 +40,8 @@
     const query = url.searchParams;
     const fragment = calculationFragment(url);
     if (!fragment && !keys.some((key) => query.has(key))) return false;
-    if (hasPrivateFields(query) || fragment || query.getAll('cur').length > 1 ||
-        (query.has('cur') && !/^[a-z]{3}$/i.test(query.get('cur')))) allowStats = false;
+    // Даже одиночный код валюты после очистки адреса остаётся частью исходной ссылки.
+    allowStats = false;
     if (fragment) {
       // Во фрагменте дата обязательна, иначе завтра по той же ссылке получится другой результат.
       const v1 = fragment.getAll('v').length === 1 && fragment.get('v') === '1';
@@ -72,7 +72,18 @@
 
   // При смене фрагмента popstate может прийти первым. Даже после очистки
   // адреса следующее событие hashchange содержит исходную ссылку в newURL.
+  let leaving = false;
   function onNavigation(event) {
+    // Не заполняем поля из новой ссылки в документе, который уже загрузил тег.
+    if (leaving || (root.dataset.statsScript && calculationFragment(new URL(location.href)))) {
+      event.stopImmediatePropagation();
+      if (leaving) return;
+      leaving = true;
+      delete root.dataset.statsReady;
+      document.dispatchEvent(new Event('curva:stop'));
+      location.reload();
+      return;
+    }
     if (event.newURL && calculationFragment(new URL(event.newURL))) event.stopImmediatePropagation();
     if (!readLink()) return;
     event.stopImmediatePropagation();

@@ -2,6 +2,7 @@
 // Яндекс Метрика грузится только после согласия посетителя (152-ФЗ).
 // Выбор хранится в localStorage; цели шлются по кликам на элементах с data-goal
 // и по событию curva:goal (detail - имя цели) от скриптов страницы.
+import { PILOT, CAMPAIGNS } from '../data/measurement';
 import type { Lang } from '../i18n';
 
 interface Props {
@@ -9,13 +10,14 @@ interface Props {
 }
 const { lang = 'ru' } = Astro.props;
 const COUNTER = 114914402;
-// До проверки запросов и настройки целей калькулятор работает без счётчика.
-const PILOT = false;
-const CAMPAIGNS: string[] = [];
+const pilotPage = PILOT && Astro.url.pathname === '/kurs/';
 const t = {
   ru: {
     label: 'Cookies и статистика',
-    text: 'Разрешите Яндекс Метрике считать посещения и действия на сайте? Она использует cookies.',
+    text: pilotPage
+      ? 'Разрешите Яндекс Метрике учитывать просмотр этой страницы и первое ручное сравнение курсов на две даты? Метрика использует cookies. Сумма, валюта и даты в событие сравнения не входят.'
+      : 'Разрешите Яндекс Метрике считать посещения и действия на сайте? Она использует cookies.',
+    warning: 'Не удалось сохранить отказ. В этой вкладке статистика остановлена. Закройте другие вкладки сайта и удалите данные сайта в браузере.',
     more: 'Подробнее',
     yes: 'Разрешить',
     no: 'Не нужно',
@@ -23,6 +25,7 @@ const t = {
   en: {
     label: 'Cookies and statistics',
     text: 'Allow Yandex Metrica to count visits and actions on this site? It uses cookies.',
+    warning: 'Your choice could not be saved. Statistics have stopped in this tab. Close other tabs for this site and clear its data in your browser.',
     more: 'Details (in Russian)',
     yes: 'Allow',
     no: 'No, thanks',
@@ -40,26 +43,32 @@ const t = {
   </div>
 </div>
 
+<p id="consent-warning" class="consent" hidden role="alert">{t.warning}</p>
+
 <script define:vars={{ COUNTER, PILOT, CAMPAIGNS }}>
   const KEY = 'curva-consent';
+  // В уже открытой старой политике отзыв удаляет общий выбор и ключи с префиксом _ym.
+  const KURS_KEY = '_ym_curva_consent_kurs';
   // Старая вкладка запускает счётчик при значении yes, пока расчёт ещё в адресе.
   const ACCEPTED = 'yes-v2';
+  const ACCEPTED_KURS = 'yes-kurs-v1';
   const box = document.getElementById('consent');
   const calculator = document.getElementById('calc');
   const root = document.documentElement;
   const paths = ['/', '/en/', '/privacy/', '/kurs/', '/en/rates/', '/kurs/dollar/', '/kurs/euro/', '/kurs/yuan/', '/kurs/nalogi/'];
   const anchors = ['', '#features', '#faq', '#download', '#calc'];
-  const goals = new Set(['calc-web', 'copy-web', 'share-web', 'dl-setup', 'dl-exe', 'go-github', 'go-kurs']);
-  if (PILOT) {
-    for (const name of ['calc-manual-v1', 'compare-manual-v1', 'copy-success-v1', 'share-handoff-v1', 'go-kurs-header-v1']) goals.add(name);
-  }
+  const measure = PILOT && location.pathname === '/kurs/' && !!calculator;
+  const choiceKey = measure ? KURS_KEY : KEY;
+  const goals = new Set(measure ? ['compare-manual-v1'] :
+    ['calc-web', 'copy-web', 'share-web', 'dl-setup', 'dl-exe', 'go-github', 'go-kurs']);
 
   let localRefusal = false;
   function choice() {
     if (localRefusal) return 'no';
     try {
-      const value = localStorage.getItem(KEY);
-      if (value === ACCEPTED || value === 'yes') return 'yes';
+      const value = localStorage.getItem(choiceKey);
+      if (measure && value === null && localStorage.getItem(KEY) === 'no') return 'no';
+      if (measure ? value === ACCEPTED_KURS : value === ACCEPTED || value === 'yes') return 'yes';
       return value === 'no' ? 'no' : null;
     } catch { return null; }
   }
@@ -77,11 +86,13 @@ const t = {
   let campaign = '';
   function prepare() {
     if (!paths.includes(location.pathname) || !anchors.includes(location.hash) || !safeReferrer()) return false;
-    if (calculator && (!PILOT || root.dataset.statsReady !== 'yes')) return false;
+    if (calculator) {
+      if (!measure || root.dataset.statsReady !== 'yes') return false;
+    } else if (!['/', '/en/', '/privacy/'].includes(location.pathname)) return false;
     if (!location.search) return true;
     // Сравниваем всю строку, чтобы исключить произвольные значения, дубли и дополнительные поля.
     const match = CAMPAIGNS.find((query) => '?' + query === location.search);
-    if (!PILOT || !match) return false;
+    if (!measure || !match) return false;
     try {
       history.replaceState(history.state, '', location.pathname + location.hash);
       if (location.search) return false;
@@ -94,12 +105,17 @@ const t = {
   const page = location.origin + location.pathname;
   let consent = choice();
   let started = false;
+  let initialized = false;
   let ready = false;
   let generation = 0;
   // Пока загружается счётчик, храним только имена целей после согласия.
   const pending = [];
   function stop() {
     ready = false;
+    if (initialized) {
+      initialized = false;
+      try { window.ym(COUNTER, 'destruct'); } catch {}
+    }
     campaign = '';
     pending.length = 0;
     delete root.dataset.statsSession;
@@ -111,6 +127,7 @@ const t = {
   function load() {
     if (started || !canTrack() || document.prerendering) return;
     started = true;
+    if (measure) root.dataset.statsScript = 'yes';
     root.dataset.statsSession = String(++generation);
     const tag = document.createElement('script');
     tag.async = true;
@@ -123,7 +140,10 @@ const t = {
       if (ready || !root.dataset.statsSession) return;
       if (!canTrack()) return stop();
       try {
-        window.ym(COUNTER, 'init', { defer: true, clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false });
+        const options = { defer: true, clickmap: false, trackLinks: false, accurateTrackBounce: false, webvisor: false };
+        if (measure) Object.assign(options, { disableYtm: true, ecommerce: false });
+        window.ym(COUNTER, 'init', options);
+        initialized = true;
         window.ym(COUNTER, 'hit', page + campaign, { referer: '' });
         ready = true;
         for (const name of pending.splice(0)) send(name);
@@ -137,24 +157,55 @@ const t = {
   }
 
   function apply() {
-    box.hidden = consent !== null;
+    box.hidden = consent !== null || (calculator && !allowed);
     if (consent === 'no') campaign = '';
     if (started && consent !== 'yes') {
       stop();
       // Удаление тега не останавливает уже запущенный скрипт.
-      location.reload();
+      if (!localRefusal) location.reload();
     } else if (consent === 'yes') load();
+  }
+
+  // Если хранилище доступно только для чтения, события storage не будет.
+  let channel;
+  function refuseHere() {
+    localRefusal = true;
+    consent = 'no';
+    const warning = document.getElementById('consent-warning');
+    if (warning) warning.hidden = false;
+    apply();
+  }
+  try {
+    channel = new window.BroadcastChannel(KEY);
+    channel.onmessage = (e) => {
+      if (e.data === 'stop') refuseHere();
+    };
+  } catch {}
+
+  function forget(key) {
+    try { localStorage.removeItem(key); }
+    catch {
+      try { localStorage.setItem(key, 'no'); }
+      catch { localRefusal = true; }
+    }
   }
 
   function choose(value) {
     localRefusal = false;
     consent = value;
     if (value !== 'yes') campaign = '';
-    try {
-      if (value === null) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, value === 'yes' ? ACCEPTED : value);
-    } catch {
-      localRefusal = value === 'no';
+    if (value === null) {
+      forget(KURS_KEY);
+      forget(KEY);
+    } else {
+      const accepted = measure ? ACCEPTED_KURS : ACCEPTED;
+      try { localStorage.setItem(choiceKey, value === 'yes' ? accepted : 'no'); }
+      catch { localRefusal = value === 'no'; }
+    }
+    if (localRefusal) {
+      refuseHere();
+      try { channel?.postMessage('stop'); } catch {}
+      return;
     }
     apply();
   }
@@ -185,6 +236,7 @@ const t = {
     } catch { return false; }
   }
 
+  document.addEventListener('curva:stop', stop);
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-consent]');
     if (b) choose(b.dataset.consent);
@@ -196,11 +248,14 @@ const t = {
       return;
     }
     const a = e.target.closest('[data-goal]');
-    if (a) send(a.dataset.goal);
+    if (a && !calculator) send(a.dataset.goal);
   });
   // Отмена означает, что вызов принят локально. Доставку проверяют отдельно.
+  let comparisonAccepted = false;
   document.addEventListener('curva:goal', (e) => {
-    if (!e.defaultPrevented && send(e.detail)) e.preventDefault();
+    if (e.defaultPrevented || comparisonAccepted || !send(e.detail)) return;
+    if (measure) comparisonAccepted = true;
+    e.preventDefault();
   });
   function refresh() {
     campaign = '';
@@ -210,7 +265,7 @@ const t = {
     apply();
   }
   window.addEventListener('storage', (e) => {
-    if (e.key === KEY || e.key === null) refresh();
+    if (e.key === choiceKey || e.key === null || (measure && e.key === KEY && choice() !== consent)) refresh();
   });
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) refresh();

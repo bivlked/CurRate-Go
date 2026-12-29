@@ -401,7 +401,15 @@ export function initKurs(root) {
   const fields = () => [currency(), el.sum.value.trim(), el.date.value.trim(), el.ref.value.trim()];
   let previous = [];
   let revision = 0;
+  let pendingComparison;
+  function countVisibleComparison() {
+    if (!pendingComparison || !el.refBox.open || el.rateCmp.hidden) return;
+    goal('compare-manual-v1', pendingComparison, true);
+    pendingComparison = undefined;
+  }
+  el.refBox.addEventListener('toggle', countVisibleComparison);
   async function recalc(event) {
+    pendingComparison = undefined;
     const id = ++seq;
     const started = session();
     const input = fields();
@@ -468,6 +476,12 @@ export function initKurs(root) {
         // Причина (нет курса на дату, неверная дата) уже видна под полем даты
         setResult(null);
         showError('');
+        // Разница курсов видна и без суммы. Не учитываем ошибочный ввод.
+        if (!raw && cmp && date !== ref && event?.isTrusted && changed &&
+            fields().every((value, i) => value === input[i])) {
+          pendingComparison = started;
+          countVisibleComparison();
+        }
         return;
       }
       const resp = await backend.Convert({ amount, currency: cur, date, refDate: ref ?? '' });
