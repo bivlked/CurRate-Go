@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Window from './Window.astro';
+import Consent from './Consent.astro';
 import logo from '../assets/logo.png';
 import eur from '../assets/shots/app-result-eur.png';
 import weekend from '../assets/shots/app-result-weekend.png';
@@ -18,11 +19,11 @@ const t = {
     h1: 'Курс ЦБ на&nbsp;любую дату. Рубли <em>за&nbsp;секунду</em>.',
     lead: 'Выберите дату, введите сумму в долларах, евро или юанях и получите готовую строку для акта или счёта. Выходные и праздники программа учтёт сама.',
     main: 'Скачать для Windows',
-    mainSub: 'установщик для вашей учётной записи',
+    mainSub: 'Установщик · меню «Пуск»',
     exe: 'Без установки',
-    exeSub: 'один exe-файл',
+    exeSub: 'Windows · один EXE',
     online: 'Посчитать онлайн',
-    onlineSub: 'на телефоне и Mac, с выбором других валют',
+    onlineSub: 'Больше валют в браузере',
     trust: ['Без регистрации', 'Без прав администратора', 'Открытый код'],
     altWeekend: 'Программа: 1500 долларов на воскресенье 29.11.2026, курс ЦБ за субботу 28.11.2026',
     altEur: 'Программа: 2500 евро в рублях по курсу ЦБ на 03.12.2026',
@@ -33,12 +34,12 @@ const t = {
     chip: `Free · Windows 10 and 11 · version ${APP_VERSION}`,
     h1: 'Bank of Russia&nbsp;rate for&nbsp;any&nbsp;date. Rubles <em>in&nbsp;a&nbsp;second</em>.',
     lead: 'Pick a date, type an amount in US dollars, euros or Chinese yuan, and get a line ready to paste into an invoice or an acceptance act. It handles weekends and holidays itself. The interface is in Russian.',
-    main: 'Download for Windows',
-    mainSub: 'installer in Russian',
-    exe: 'No install',
-    exeSub: 'a single exe',
+    main: 'Windows installer',
+    mainSub: 'In Russian',
+    exe: 'Portable EXE',
+    exeSub: 'Windows · no install',
     online: 'Convert online',
-    onlineSub: 'more currencies on mobile and Mac',
+    onlineSub: 'More currencies in your browser',
     trust: ['No sign-up', 'No admin rights', 'Open source'],
     altWeekend: 'CurRate: 1,500 US dollars for Sunday 29.11.2026 at the Bank of Russia rate set for Saturday 28.11.2026',
     altEur: 'CurRate: 2,500 euros in rubles at the Bank of Russia rate for 03.12.2026',
@@ -52,7 +53,12 @@ const t = {
   <div class="copy">
     <span class="chip"><b aria-hidden="true"></b>{t.chip}</span>
     <h1 class:list={[lang]} set:html={t.h1} />
+    <p class="online">
+      <a href={kurs(lang)} data-goal="go-kurs">{t.online} <span aria-hidden="true">→</span></a>
+      <span>{t.onlineSub}</span>
+    </p>
     <p class="lead">{t.lead}</p>
+    <Consent lang={lang} />
     <div class="cta">
       <a class="btn p" href="/download/CurRate-Setup.exe" data-goal="dl-setup">
         <span class="winlogo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -60,10 +66,6 @@ const t = {
       </a>
       <a class="btn s" href="/download/CurRate.exe" data-goal="dl-exe"><span>{t.exe}<small>{t.exeSub}</small></span></a>
     </div>
-    <p class="online">
-      <a href={kurs(lang)} data-goal="go-kurs">{t.online} <span aria-hidden="true">→</span></a>
-      <span>{t.onlineSub}</span>
-    </p>
     <ul class="trust">
       {t.trust.map((s) => <li>{s}</li>)}
     </ul>
@@ -130,10 +132,9 @@ const t = {
   .cta {
     display: flex;
     gap: 14px;
-    margin: 34px 0 14px;
+    margin: 20px 0 14px;
     flex-wrap: wrap;
   }
-  /* Пересчёт онлайн - для тех, у кого нет Windows: кнопка заметная, но тише кнопок скачивания. */
   .online {
     display: flex;
     flex-wrap: wrap;
@@ -145,13 +146,12 @@ const t = {
     color: var(--ink-3);
   }
   .online a {
-    padding: 10px 18px;
-    border: 1.5px solid var(--accent);
-    border-radius: 999px;
-    background: var(--card);
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: var(--ink);
     font-weight: 800;
     font-size: 16px;
-    color: var(--accent-ink);
+    color: var(--card);
     transition: transform 0.15s;
   }
   .online a:hover {
@@ -161,7 +161,7 @@ const t = {
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 26px;
+    padding: 14px 16px;
     border-radius: 16px;
     font-weight: 800;
     font-size: 18px;
@@ -170,7 +170,7 @@ const t = {
   .btn small {
     display: block;
     font-weight: 600;
-    font-size: 12px;
+    font-size: 13px;
   }
   .btn.p {
     background: linear-gradient(180deg, var(--btn-1), var(--btn-2));
@@ -199,7 +199,7 @@ const t = {
   .trust {
     list-style: none;
     display: flex;
-    gap: 20px;
+    gap: 8px 16px;
     flex-wrap: wrap;
     font-weight: 600;
     font-size: 14px;
@@ -257,6 +257,30 @@ const t = {
     color: var(--accent-ink);
   }
 
+  @media (min-width: 1101px) {
+    .copy {
+      align-self: start;
+    }
+    h1,
+    h1.en {
+      font-size: clamp(42px, 3.8vw, 48px);
+    }
+    .lead {
+      font-size: 18px;
+    }
+    .cta,
+    .trust,
+    .copy :global(.consent) {
+      margin-right: 80px;
+    }
+  }
+  @media (min-width: 1101px) and (max-width: 1240px) {
+    .cta,
+    .trust,
+    .copy :global(.consent) {
+      margin-right: 36px;
+    }
+  }
   @media (max-width: 1240px) {
     .stage :global(.beaver) {
       left: -66px;
@@ -289,6 +313,17 @@ const t = {
     }
   }
   @media (max-width: 640px) {
+    .cta {
+      gap: 10px;
+    }
+    .online a {
+      width: 100%;
+      text-align: center;
+    }
+    .online {
+      justify-content: center;
+      text-align: center;
+    }
     .lead {
       font-size: 17px;
     }

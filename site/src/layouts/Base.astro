@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import { Font } from 'astro:assets';
-import Consent from '../components/Consent.astro';
 import calculationLink from '../scripts/calculation-link.js?raw';
 import type { Lang } from '../i18n';
 
@@ -65,6 +64,5 @@ const og = {
   </head>
   <body>
     <slot />
-    <Consent lang={lang} />
   </body>
 </html>

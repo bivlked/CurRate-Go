@@ -56,7 +56,10 @@ for (const [entry] of sitemap.matchAll(/<url>.*?<\/url>/gs)) {
   if (html.includes('id="calc"')) {
     check(app?.['@type'] === 'WebApplication' && app.inLanguage === lang && app.url === url, route, 'веб-приложение');
     const offer = html.match(/<section class="app"[^>]*>(.*?)<\/section>/s)?.[1];
-    check(['USD', 'EUR', 'CNY', 'CurRate-Setup.exe'].every((word) => offer?.includes(word)), route, 'валюты рядом с установщиком');
+    check(['USD', 'EUR', 'CNY'].every((word) => offer?.includes(word)), route, 'валюты рядом с загрузками');
+    for (const file of ['CurRate-Setup.exe', 'CurRate.exe']) {
+      check(offer?.includes(`href="/download/${file}"`), route, `нет ссылки на ${file}`);
+    }
   }
 }
 for (const route of expected) check(urls.has(route), route, 'нет в карте');
